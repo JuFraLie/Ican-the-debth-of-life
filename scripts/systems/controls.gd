@@ -1,0 +1,22 @@
+extends Node
+## Registers the prototype control scheme at runtime.
+
+func _ready() -> void:
+	_add("swim_left", KEY_A)
+	_add("swim_right", KEY_D)
+	_add("swim_up", KEY_W)
+	_add("swim_down", KEY_S)
+	_add("sprint", KEY_SHIFT)
+	_add("hide", KEY_H)
+	_add("interact", KEY_E)
+	_add("toggle_light", KEY_T)
+
+
+func _add(action: StringName, key: int) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action, 0.2)
+	if not InputMap.action_get_events(action).is_empty():
+		return
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	InputMap.action_add_event(action, event)
