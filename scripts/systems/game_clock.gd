@@ -1,14 +1,15 @@
 extends Node
-## The single run clock. One real second is one in-game minute:
-## 0:00 = noon, 7:00 = sunset, 9:30 = the latest the hunt can start.
+## The single run clock. One real second is one in-game minute.
+## The clock itself is hidden from the player: the light carries it.
+## 0:00 = noon, 6:00 = night falls, 9:30 = the hunt.
 
 signal time_changed(elapsed: float, clock_text: String)
 signal phase_changed(phase: int)
 
-enum Phase { NOON, SUNSET, NIGHT }
+enum Phase { NOON, NIGHT }
 
-const SUNSET_TIME := 420.0
-const HUNT_LATEST := 570.0
+const NIGHT_TIME := 360.0
+const RUN_LENGTH := 600.0
 const NOON_HOUR := 12
 
 var elapsed := 0.0
@@ -49,10 +50,8 @@ func _process(delta: float) -> void:
 
 
 func current_phase() -> int:
-	if Threat.hunt_active or elapsed >= Threat.hunt_time():
+	if Threat.hunt_active or elapsed >= NIGHT_TIME:
 		return Phase.NIGHT
-	if elapsed >= SUNSET_TIME:
-		return Phase.SUNSET
 	return Phase.NOON
 
 
@@ -66,8 +65,6 @@ func clock_text() -> String:
 
 func phase_name() -> String:
 	match phase:
-		Phase.SUNSET:
-			return "sunset"
 		Phase.NIGHT:
 			return "night"
 		_:

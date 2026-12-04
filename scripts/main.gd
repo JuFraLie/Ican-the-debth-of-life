@@ -64,7 +64,6 @@ func _ready() -> void:
 
 	Threat.hunt_warning.connect(_on_hunt_warning)
 	Threat.hunt_started.connect(_on_hunt_started)
-	player.drowned.connect(_on_drowned)
 	hud.intro_closed.connect(_start_run)
 
 	_update_background()
@@ -81,7 +80,7 @@ func _start_run() -> void:
 	_hunt_grace = 0.0
 	GameClock.running = true
 	player.locked = false
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.set_gameplay_visible(true)
 
 
@@ -102,8 +101,8 @@ func _process(delta: float) -> void:
 		_hunt_grace -= delta
 		if _hunt_grace <= 0.0:
 			_end_run(
-				"Ending B — The Sea Keeps Him",
-				"Raka waited too long. The thing from the Abyss found him before the boat.\n\n"
+				"Ending 3 — Eaten",
+				"Raka never reached the boat. Something rose from the dark and took him whole.\n\n"
 				+ "The bill is still on the table. The sea does not negotiate."
 			)
 			return
@@ -186,23 +185,17 @@ func _complete_exit() -> void:
 	Economy.deposit_all()
 
 	var money := Economy.boat_money
-	var title := "Ending A — Alive, But Not Enough"
-	if money >= Economy.TIER_TWO:
-		title = "Ending A — More Than Enough"
-	elif money >= Economy.TIER_ONE:
-		title = "Ending A — The Bill Is Paid"
-
-	var body := "Raka reached the boat and pulled the cord. The engine caught.\n\n"
-	body += "The hospital bill is %s. He brought back %s." % [
-		Economy.format_rp(Economy.TIER_ONE),
+	var title := "Ending 2 — Not Enough"
+	var body := "Raka reached the boat with %s. The bill is %s.\n\n" % [
 		Economy.format_rp(money),
+		Economy.format_rp(Economy.TIER_ONE),
 	]
 	if money >= Economy.TIER_ONE:
-		body += "\n\nThe surgery will happen. The debt is another story."
+		title = "Ending 1 — You Got the Money"
+		body = "Raka reached the boat with %s. The bill is paid.\n\n" % Economy.format_rp(money)
+		body += "The surgery will happen. Behind the boat, the water broke once, then went still."
 	else:
-		body += "\n\nThe surgery will not happen tonight."
-	if Threat.hunt_active:
-		body += "\n\nBehind the boat, the water broke once, then went still."
+		body += "The surgery will not happen tonight."
 
 	_end_run(title, body)
 
@@ -219,17 +212,6 @@ func _end_run(title: String, body: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.set_prompt("")
 	hud.show_ending(title, body)
-
-
-func _on_drowned() -> void:
-	if _ending:
-		return
-	var body := (
-		"Raka's air ran out in the %s at %d m.\n\n"
-		% [player.zone_name(), int(player.depth)]
-		+ "The sea is patient. The bill is not."
-	)
-	_end_run("The Water Keeps Him", body)
 
 
 func _on_hunt_warning() -> void:
@@ -306,14 +288,6 @@ func _build_seabed() -> void:
 	floor_visual.color = Color(0.075, 0.1, 0.095)
 	floor_visual.z_index = 0
 	add_child(floor_visual)
-
-	var rim := Line2D.new()
-	rim.points = top
-	rim.width = 4.0
-	rim.default_color = Color(0.19, 0.29, 0.25)
-	rim.antialiased = true
-	rim.z_index = 1
-	add_child(rim)
 
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
@@ -401,43 +375,19 @@ func _build_boat() -> void:
 	boat.position = Vector2(0.0, -8.0)
 	boat.z_index = 8
 
-	# PLACEHOLDER: boat is three rectangles and one light.
-	var wood := Color(0.2, 0.13, 0.08)
-	var wood_light := Color(0.32, 0.21, 0.12)
-	var wood_dark := Color(0.11, 0.07, 0.045)
-
+	# PLACEHOLDER: the boat is one block. The warm light is the only comfort.
 	var hull := Polygon2D.new()
-	hull.polygon = _rect_polygon(Rect2(-104.0, -8.0, 208.0, 40.0))
-	hull.color = wood
+	hull.polygon = _rect_polygon(Rect2(-120.0, -22.0, 240.0, 44.0))
+	hull.color = Color(0.24, 0.15, 0.09)
 	boat.add_child(hull)
 
-	var rim := Polygon2D.new()
-	rim.polygon = _rect_polygon(Rect2(-104.0, -8.0, 208.0, 8.0))
-	rim.color = wood_light
-	boat.add_child(rim)
-
-	var cabin := Polygon2D.new()
-	cabin.polygon = _rect_polygon(Rect2(-30.0, -46.0, 62.0, 38.0))
-	cabin.color = wood_dark
-	boat.add_child(cabin)
-
-	var lantern := Node2D.new()
-	lantern.name = "Lantern"
-	lantern.position = Vector2(1.0, -50.0)
-	boat.add_child(lantern)
-
-	var lamp := Polygon2D.new()
-	lamp.polygon = _rect_polygon(Rect2(-5.0, -5.0, 10.0, 10.0))
-	lamp.color = Color(1.0, 0.72, 0.34, 0.95)
-	lantern.add_child(lamp)
-
 	var light := PointLight2D.new()
-	light.name = "LanternLight"
-	light.color = Color(1.0, 0.68, 0.32)
-	light.energy = 1.35
-	light.texture_scale = 2.4
+	light.position = Vector2(0.0, -26.0)
+	light.color = Color(1.0, 0.66, 0.32)
+	light.energy = 1.6
+	light.texture_scale = 3.2
 	light.texture = _make_light_texture()
-	lantern.add_child(light)
+	boat.add_child(light)
 
 	add_child(boat)
 
@@ -518,34 +468,41 @@ func _update_background() -> void:
 	var cam_depth := maxf(0.0, player.camera.global_position.y / PIXELS_PER_METER)
 	var underwater := cam_depth > 0.4
 
+	# At 6:00 the run turns from noon to night over 90 seconds.
 	var t: float = GameClock.elapsed
-	var dusk := clampf((t - 330.0) / 150.0, 0.0, 1.0)
-	var night := clampf((t - 480.0) / 90.0, 0.0, 1.0)
+	var night := clampf((t - 360.0) / 90.0, 0.0, 1.0)
 
-	var sky_top: Color = Color(0.18, 0.4, 0.65).lerp(Color(0.35, 0.16, 0.14), dusk).lerp(Color(0.006, 0.012, 0.03), night)
-	var sky_bottom: Color = Color(0.48, 0.68, 0.82).lerp(Color(0.82, 0.34, 0.15), dusk).lerp(Color(0.02, 0.03, 0.07), night)
+	# Above the surface: warm noon sky, then a cold night.
+	var sky_top: Color = Color(0.24, 0.5, 0.72).lerp(Color(0.015, 0.03, 0.08), night)
+	var sky_bottom: Color = Color(0.66, 0.85, 0.92).lerp(Color(0.04, 0.06, 0.13), night)
 
 	var top := sky_top
 	var bottom := sky_bottom
 
 	if underwater:
-		var d := clampf(cam_depth / 88.0, 0.0, 1.0)
-		top = Color(0.06, 0.28, 0.45).lerp(Color(0.004, 0.012, 0.028), d)
-		bottom = top.darkened(0.62)
-		top = top.lerp(Color(0.36, 0.18, 0.1), dusk * (1.0 - d) * 0.45)
-		bottom = bottom.lerp(Color(0.14, 0.06, 0.05), dusk * (1.0 - d) * 0.3)
-		top = top.lerp(Color(0.02, 0.04, 0.08), night * 0.7)
-		bottom = bottom.lerp(Color(0.002, 0.006, 0.015), night * 0.8)
+		var d := clampf(cam_depth / 85.0, 0.0, 1.0)
+		# Cozy shallow water near the surface, near-black at the bottom.
+		top = Color(0.11, 0.48, 0.56).lerp(Color(0.004, 0.01, 0.025), d)
+		bottom = top.darkened(0.55)
+
+		# A small warm pool of noon light right under the boat.
+		var cozy := (1.0 - d) * (1.0 - night)
+		top = top.lerp(Color(0.66, 0.45, 0.22), cozy * 0.2)
+		bottom = bottom.lerp(Color(0.2, 0.13, 0.08), cozy * 0.12)
+
+		# Night swallows whatever light is left.
+		top = top.lerp(Color(0.01, 0.02, 0.05), night * 0.8)
+		bottom = bottom.lerp(Color(0.002, 0.004, 0.01), night * 0.88)
 
 	bg_mat.set_shader_parameter("top_color", top)
 	bg_mat.set_shader_parameter("bottom_color", bottom)
 
-	var day := lerpf(0.88, 0.1, night)
-	var deep := clampf(cam_depth / 50.0, 0.0, 1.0)
+	var day := lerpf(0.92, 0.1, night)
+	var deep := clampf(cam_depth / 42.0, 0.0, 1.0)
 	var deep_curve := deep * deep * (3.0 - 2.0 * deep)
-	var modulate := Color(1.0, 1.0, 1.0).lerp(Color(0.08, 0.12, 0.18), deep_curve)
-	var abyss := clampf((cam_depth - 50.0) / 35.0, 0.0, 1.0)
-	modulate = modulate.lerp(Color(0.035, 0.05, 0.075), abyss * 0.55)
+	var modulate := Color(1.0, 0.98, 0.93).lerp(Color(0.08, 0.12, 0.18), deep_curve)
+	var abyss := clampf((cam_depth - 50.0) / 34.0, 0.0, 1.0)
+	modulate = modulate.lerp(Color(0.025, 0.04, 0.07), abyss * 0.6)
 	modulate = modulate * day
 	canvas_modulate.color = modulate
 

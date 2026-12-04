@@ -36,10 +36,6 @@ var _belt: Label
 var _depth: Label
 var _zone: Label
 var _spear: Label
-var _air_label: Label
-var _air_status: Label
-var _air_bar: ProgressBar
-var _air_fill: StyleBoxFlat
 var _vignette_mat: ShaderMaterial
 var _debug: Label
 
@@ -127,47 +123,6 @@ func _build() -> void:
 	_spear = _make_label(depth_box, "SPEAR ready", 13, Color(0.75, 0.78, 0.6))
 	_gameplay.append(depth_box)
 
-	# Oxygen, bottom right: a thin wrist gauge, not a health bar.
-	var air_panel := PanelContainer.new()
-	air_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	air_panel.offset_left = -286.0
-	air_panel.offset_top = -126.0
-	air_panel.offset_right = -28.0
-	air_panel.offset_bottom = -28.0
-	air_panel.add_theme_stylebox_override("panel", _panel_style())
-	_root.add_child(air_panel)
-
-	var air_box := VBoxContainer.new()
-	air_box.add_theme_constant_override("separation", 5)
-	air_panel.add_child(air_box)
-
-	var air_head := HBoxContainer.new()
-	air_box.add_child(air_head)
-	_air_label = _make_label(air_head, "AIR", 12, Color(0.64, 0.82, 0.8))
-	_air_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_air_status = _make_label(air_head, "steady", 12, Color(0.55, 0.7, 0.68))
-	_air_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-
-	_air_bar = ProgressBar.new()
-	_air_bar.min_value = 0.0
-	_air_bar.max_value = 100.0
-	_air_bar.value = 100.0
-	_air_bar.show_percentage = false
-	_air_bar.custom_minimum_size = Vector2(220.0, 8.0)
-	_air_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.03, 0.08, 0.09, 0.9)
-	bg.set_corner_radius_all(4)
-	bg.content_margin_top = 2.0
-	bg.content_margin_bottom = 2.0
-	_air_fill = StyleBoxFlat.new()
-	_air_fill.bg_color = Color(0.45, 0.86, 0.75)
-	_air_fill.set_corner_radius_all(4)
-	_air_bar.add_theme_stylebox_override("background", bg)
-	_air_bar.add_theme_stylebox_override("fill", _air_fill)
-	air_box.add_child(_air_bar)
-	_gameplay.append(air_panel)
-
 	# Interaction prompt, bottom centre.
 	_prompt = _make_label(_root, "", 19, Color(0.96, 0.9, 0.72))
 	_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -242,15 +197,15 @@ func _build_intro() -> void:
 	var body := _make_label(box,
 		"Raka's child needs surgery. The hospital bill is %s, due by morning.\n\n"
 		% Economy.format_rp(Economy.TIER_ONE)
-		+ "The sea is calm and blue at noon. One dive. One boat. "
-		+ "The deeper you go, the more it pays — and the darker it gets.",
+		+ "Noon is warm and blue. One dive. One boat. But the clock is hidden, "
+		+ "the light drains at 6:00, and at 9:30 something comes up from the dark.",
 		18, Color(0.86, 0.85, 0.76))
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(780.0, 0.0)
 
 	var controls := _make_label(box,
-		"[WASD] swim  ·  [SPACE] / click spear  ·  [SHIFT] fast kick\n"
+		"[WASD] swim  ·  [MOUSE] aim the spear gun  ·  [CLICK / SPACE] shoot\n"
 		+ "[H] hide   [T] torch   [E] unload / board   ·   the sky is the clock",
 		14, Color(0.52, 0.68, 0.66))
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -327,19 +282,6 @@ func _process(delta: float) -> void:
 	if not _started or _ended or player == null:
 		return
 
-	var air: float = float(player.oxygen_fraction())
-	_air_bar.value = air * 100.0
-	_air_label.text = "AIR  %d%%" % int(round(air * 100.0))
-	_air_fill.bg_color = Color(0.45, 0.86, 0.75).lerp(Color(0.9, 0.35, 0.22), clampf((0.45 - air) / 0.45, 0.0, 1.0))
-
-	var air_status := "steady"
-	if air < 0.18:
-		air_status = "BURNING"
-	elif air < 0.4:
-		air_status = "short"
-	_air_status.text = air_status
-	_air_status.add_theme_color_override("font_color", Color(0.9, 0.4, 0.25) if air < 0.25 else Color(0.55, 0.7, 0.68))
-
 	_depth.text = "%d m" % int(player.depth)
 	var return_s := int(ceil(player.depth / 2.6)) + 1
 	var still := "  ·  HOLDING STILL" if player.hiding else ""
@@ -366,28 +308,28 @@ func _process(delta: float) -> void:
 		_spear.text = "SPEAR  reloading %d%%" % int(round(player.reload_fraction() * 100.0))
 		_spear.add_theme_color_override("font_color", Color(0.85, 0.7, 0.45))
 
-	# Tunnel vision: oxygen first, then the feeling of being watched.
-	var urgency := clampf(1.0 - air / 0.35, 0.0, 1.0)
+	# Cozy at the top, oppressive at the bottom. The dark closes in with depth.
+	var depth_pressure := clampf(player.depth / 78.0, 0.0, 1.0)
 	var watched := 0.0
 	if Threat.is_stalking():
 		watched = clampf((Threat.value - 50.0) / 50.0, 0.0, 1.0)
-	var pulse_speed := lerpf(2.0, 8.0, urgency)
-	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * pulse_speed)
-	var intensity := 0.2 + urgency * (0.42 + 0.3 * pulse) + watched * 0.18
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0012)
+	var intensity := depth_pressure * (0.5 + 0.18 * pulse) + watched * 0.2
+	if Threat.hunt_active:
+		intensity += 0.18 + 0.1 * pulse
 	_vignette_mat.set_shader_parameter("intensity", clampf(intensity, 0.0, 1.0))
 
 	_check_radio()
 
 	if _debug_visible:
-		_debug.text = "clock %s (%s)\nthreat %.1f  state %d  zone %d\nhunt %.1fs  jitter %.1fs\noxygen %.1f  depth %.1f  torch %.0fs\ncarried %d  boat %s" % [
+		_debug.text = "clock %s (%s)\nthreat %.1f  state %d  zone %d\nhunt at %.0fs  now %.0fs\ndepth %.1f  torch %.0fs\ncarried %d  boat %s" % [
 			GameClock.clock_text(),
 			GameClock.phase_name(),
 			Threat.value,
 			Threat.state,
 			Threat.current_zone,
 			Threat.hunt_time(),
-			Threat._jitter,
-			player.oxygen,
+			GameClock.elapsed,
 			player.depth,
 			player.torch_battery,
 			Economy.carried.size(),
@@ -458,10 +400,10 @@ func _update_warning(delta: float) -> void:
 
 
 func _on_phase_changed(phase: int) -> void:
-	# Phase.SUNSET == 1 in game_clock.gd
+	# Phase.NIGHT == 1 in game_clock.gd
 	if phase == 1 and not _radio_sunset:
 		_radio_sunset = true
-		show_radio("The light is going. The water has turned to gold.")
+		show_radio("The light is gone. The sea is black now.", 7.0)
 
 
 func _on_hunt_warning() -> void:
