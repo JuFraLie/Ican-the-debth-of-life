@@ -33,7 +33,7 @@ var hiding := false
 var sprinting := false
 var moving := false
 var locked := false
-var torch_battery := 180.0
+var light_battery := 180.0
 var carry_weight := 0.0
 var carried_count := 0
 var world_bounds := Rect2(-6200.0, -70.0, 12400.0, 5000.0)
@@ -53,22 +53,22 @@ var _return_timer := 0.0
 
 @onready var visual: Node2D = $Visual
 @onready var camera: Camera2D = $Camera
-@onready var torch: PointLight2D = $Torch
+@onready var flashlight: PointLight2D = $SpearGun/Flashlight
 @onready var gun: Node2D = $SpearGun
 @onready var cable: Node2D = $SpearCable
 
 
 func _ready() -> void:
 	add_to_group("player")
-	torch.visible = false
-	torch.texture = _make_light_texture()
+	flashlight.visible = false
+	flashlight.texture = _make_flashlight_texture()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if locked:
 		return
 	if event.is_action_pressed("toggle_light"):
-		torch.visible = not torch.visible
+		flashlight.visible = not flashlight.visible
 	if event.is_action_pressed("spear"):
 		_shoot_spear()
 
@@ -84,7 +84,7 @@ func _physics_process(delta: float) -> void:
 	reeling = Input.is_action_pressed("reel")
 	_update_spear(delta)
 	_update_zone()
-	_update_torch(delta)
+	_update_flashlight(delta)
 
 	hiding = Input.is_action_pressed("hide")
 	var wish := Input.get_vector("swim_left", "swim_right", "swim_up", "swim_down")
@@ -328,15 +328,15 @@ func _update_zone() -> void:
 		_was_underwater = false
 
 
-func _update_torch(delta: float) -> void:
-	if not torch.visible:
+func _update_flashlight(delta: float) -> void:
+	if not flashlight.visible:
 		return
-	torch_battery = maxf(0.0, torch_battery - delta)
-	if torch_battery <= 0.0:
-		torch.visible = false
+	light_battery = maxf(0.0, light_battery - delta)
+	if light_battery <= 0.0:
+		flashlight.visible = false
 		return
-	if torch_battery < 20.0:
-		torch.energy = 0.9 * (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.02))
+	if light_battery < 20.0:
+		flashlight.energy = 1.5 * (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.02))
 
 
 func _update_camera(delta: float) -> void:
@@ -361,19 +361,19 @@ func is_underwater() -> bool:
 	return depth > 0.5
 
 
-func _make_light_texture() -> GradientTexture2D:
-	var gradient := Gradient.new()
-	gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	gradient.colors = PackedColorArray([
-		Color(1.0, 1.0, 1.0, 1.0),
-		Color(1.0, 1.0, 1.0, 0.4),
-		Color(1.0, 1.0, 1.0, 0.0),
-	])
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.width = 128
-	texture.height = 128
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(1.0, 0.5)
-	return texture
+func _make_flashlight_texture() -> ImageTexture:
+	var w := 256
+	var h := 128
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		var ny := (float(y) / float(h - 1)) * 2.0 - 1.0
+		for x in range(w):
+			var nx := float(x) / float(w - 1)
+			# Narrow cone expanding from the left edge (x=0) toward +X.
+			var half_width := 0.06 + nx * 0.42
+			var lateral := absf(ny) / half_width
+			var radial := 1.0 - clampf(lateral, 0.0, 1.0)
+			var dist_fade := 1.0 - clampf(nx, 0.0, 1.0)
+			var alpha := radial * radial * dist_fade
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	return ImageTexture.create_from_image(img)

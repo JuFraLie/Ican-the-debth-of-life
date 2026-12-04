@@ -206,7 +206,7 @@ func _build_intro() -> void:
 
 	var controls := _make_label(box,
 		"[WASD] swim  ·  [MOUSE] aim  ·  [CLICK / SPACE] fire the harpoon\n"
-		+ "[R / RIGHT-CLICK] reel the cable  ·  [H] hide  ·  [T] torch  ·  [E] unload / board",
+		+ "[R / RIGHT-CLICK] reel the cable  ·  [H] hide  ·  [T] flashlight  ·  [E] unload / board",
 		14, Color(0.52, 0.68, 0.66))
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -316,7 +316,7 @@ func _process(delta: float) -> void:
 	_check_radio()
 
 	if _debug_visible:
-		_debug.text = "clock %s (%s)\nthreat %.1f  state %d  zone %d\nhunt at %.0fs  now %.0fs\ndepth %.1f  torch %.0fs\ncarried %d  boat %s" % [
+		_debug.text = "clock %s (%s)\nthreat %.1f  state %d  zone %d\nhunt at %.0fs  now %.0fs\ndepth %.1f  light %.0fs\ncarried %d  boat %s" % [
 			GameClock.clock_text(),
 			GameClock.phase_name(),
 			Threat.value,
@@ -325,7 +325,7 @@ func _process(delta: float) -> void:
 			Threat.hunt_time(),
 			GameClock.elapsed,
 			player.depth,
-			player.torch_battery,
+			player.light_battery,
 			Economy.carried.size(),
 			Economy.format_rp(Economy.boat_money),
 		]

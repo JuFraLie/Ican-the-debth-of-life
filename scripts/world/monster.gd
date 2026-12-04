@@ -8,10 +8,7 @@ signal caught_player
 const CHASE_SPEED := 148.0
 const CONTACT_RADIUS := 120.0
 const SPAWN_OFFSET := Vector2(-1050.0, 900.0)
-const BODY_COLOR := Color(0.012, 0.02, 0.03)
-const FIN_COLOR := Color(0.03, 0.045, 0.06)
-const EYE_COLOR := Color(0.95, 0.62, 0.34)
-const GILL_COLOR := Color(0.08, 0.11, 0.13)
+const BODY_COLOR := Color(0.055, 0.07, 0.08)
 
 var active := false
 var target: Node2D = null
@@ -75,52 +72,5 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# Forward is +X. Everything is flat, chunky, and hand-placed.
-	# Main body.
-	draw_rect(Rect2(-150.0, -70.0, 300.0, 140.0), BODY_COLOR)
-	# Tapered snout.
-	draw_colored_polygon(
-		PackedVector2Array([
-			Vector2(150.0, -70.0),
-			Vector2(255.0, -20.0),
-			Vector2(255.0, 20.0),
-			Vector2(150.0, 70.0),
-		]),
-		BODY_COLOR
-	)
-	# Tail.
-	draw_colored_polygon(
-		PackedVector2Array([
-			Vector2(-150.0, -72.0),
-			Vector2(-285.0, 0.0),
-			Vector2(-150.0, 72.0),
-		]),
-		FIN_COLOR
-	)
-	# Dorsal fin.
-	draw_colored_polygon(
-		PackedVector2Array([
-			Vector2(-90.0, -70.0),
-			Vector2(10.0, -160.0),
-			Vector2(95.0, -70.0),
-		]),
-		FIN_COLOR
-	)
-	# Lower fin.
-	draw_colored_polygon(
-		PackedVector2Array([
-			Vector2(-70.0, 70.0),
-			Vector2(0.0, 140.0),
-			Vector2(80.0, 70.0),
-		]),
-		FIN_COLOR
-	)
-	# Gills, a few flat slashes.
-	for i in range(3):
-		var x := -55.0 + i * 26.0
-		draw_rect(Rect2(x, -44.0, 7.0, 88.0), GILL_COLOR)
-	# Eyes. The only warm thing in the dark.
-	draw_rect(Rect2(168.0, -40.0, 30.0, 24.0), EYE_COLOR)
-	draw_rect(Rect2(168.0, 16.0, 30.0, 24.0), EYE_COLOR)
-	# Mouth.
-	draw_line(Vector2(190.0, 0.0), Vector2(255.0, 0.0), Color(0.12, 0.02, 0.02), 6.0)
+	# PLACEHOLDER: one big block. No eyes, fins, or extra shapes.
+	draw_rect(Rect2(-170.0, -85.0, 340.0, 170.0), BODY_COLOR)
