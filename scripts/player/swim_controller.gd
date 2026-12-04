@@ -6,8 +6,8 @@ class_name SwimController
 signal spear_result(hit: bool, label: String)
 
 const PIXELS_PER_METER := 32.0
-const SWIM_SPEED := 112.0
-const SPRINT_SPEED := 190.0
+const SWIM_SPEED := 132.0
+const SPRINT_SPEED := 225.0
 const ACCEL := 3.4
 const DRAG := 2.6
 const SPEAR_RANGE := 320.0
@@ -23,7 +23,7 @@ var locked := false
 var torch_battery := 180.0
 var carry_weight := 0.0
 var carried_count := 0
-var world_bounds := Rect2(-1850.0, -60.0, 3700.0, 3040.0)
+var world_bounds := Rect2(-6200.0, -70.0, 12400.0, 5000.0)
 var spear_ready := true
 var spear_reload := 0.0
 
@@ -203,7 +203,7 @@ func _update_torch(delta: float) -> void:
 		torch.visible = false
 		return
 	if torch_battery < 20.0:
-		torch.energy = 2.2 * (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.02))
+		torch.energy = 0.9 * (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.02))
 
 
 func _update_camera(delta: float) -> void:

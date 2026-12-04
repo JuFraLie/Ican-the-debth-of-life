@@ -52,7 +52,7 @@ The run lasts about 10 real minutes. A hidden counter runs the whole time.
 | 9:30 | The monster begins to hunt. |
 | 10:00 | The run is over. |
 
-Swimming too deep (60 m or below) wakes the monster **early**. Once the hunt
+Swimming too deep (100 m or below) wakes the monster **early**. Once the hunt
 starts you have about 40 seconds to reach the boat before Ending 3.
 
 ## The three endings
@@ -68,12 +68,15 @@ thing below.
 
 ## What is in the slice
 
+- A much bigger ocean to explore: about **390 m wide** and **150 m deep**.
 - 2D side-view swimming with inertia, drag, belt weight and camera follow.
 - One hidden 10-minute clock: 6:00 night, 9:30 hunt, deep water wakes it early.
 - Depth zones: Shallows, Reef, Drop-off, Abyss.
 - **Mouse-aimed spear gun**, kept as its own block/node so it can get its own
   asset later. 2 s reload, range 10 m, shots make noise.
-- 20 catchable fish across Zones 1–3 with size and depth value bonuses.
+- 76 catchable fish across four depth bands, with size and depth value bonuses.
+- Flat colour bands instead of gradients; chunky blocks and pillars for
+  landmarks. No smooth shader glow.
 - Belt weight slows the swimmer; catch is only money once unloaded at the boat.
 - Interruptible 8-second boat escape.
 - Three endings only: got the money, not enough, eaten.

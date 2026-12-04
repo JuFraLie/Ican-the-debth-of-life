@@ -10,29 +10,29 @@ const FishScript := preload("res://scripts/world/fish.gd")
 const PIXELS_PER_METER := 32.0
 const EXIT_DURATION := 8.0
 const HUNT_GRACE := 40.0
-const WORLD_LEFT := -1850.0
-const WORLD_RIGHT := 1850.0
-const WORLD_TOP := -60.0
-const WORLD_BOTTOM := 3060.0
-const FLOOR_BOTTOM := 3200.0
+# A much bigger ocean to explore: ~390 m wide and up to ~150 m deep.
+const WORLD_LEFT := -6200.0
+const WORLD_RIGHT := 6200.0
+const WORLD_TOP := -70.0
+const WORLD_BOTTOM := 5000.0
+const FLOOR_BOTTOM := 5400.0
 
-const BG_SHADER := """
-shader_type canvas_item;
-uniform vec4 top_color : source_color = vec4(0.16, 0.48, 0.52, 1.0);
-uniform vec4 bottom_color : source_color = vec4(0.01, 0.03, 0.05, 1.0);
-
-void fragment() {
-	float g = smoothstep(0.0, 1.0, UV.y);
-	COLOR = vec4(mix(top_color.rgb, bottom_color.rgb, g), 1.0);
-}
-"""
+## Flat colour bands, one per 25 m of depth. No gradients.
+const DEPTH_BANDS := [
+	Color(0.16, 0.52, 0.63),
+	Color(0.12, 0.43, 0.55),
+	Color(0.09, 0.33, 0.45),
+	Color(0.06, 0.23, 0.34),
+	Color(0.035, 0.14, 0.23),
+	Color(0.015, 0.07, 0.13),
+	Color(0.008, 0.035, 0.075),
+]
 
 var player: Node
 var hud: CanvasLayer
 var boat: Node2D
 
 var background: ColorRect
-var bg_mat: ShaderMaterial
 var canvas_modulate: CanvasModulate
 
 var _exiting := false
@@ -252,11 +252,7 @@ func _build_background() -> void:
 	background = ColorRect.new()
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg_mat = ShaderMaterial.new()
-	var shader := Shader.new()
-	shader.code = BG_SHADER
-	bg_mat.shader = shader
-	background.material = bg_mat
+	background.color = DEPTH_BANDS[0]
 	layer.add_child(background)
 
 	canvas_modulate = CanvasModulate.new()
@@ -270,13 +266,20 @@ func _build_water_surface() -> void:
 	surface.z_index = 4
 	add_child(surface)
 
+	# A flat warm band under the surface, so the top of the sea feels cozy.
+	var sun_band := Polygon2D.new()
+	sun_band.polygon = _rect_polygon(Rect2(WORLD_LEFT, 0.0, WORLD_RIGHT - WORLD_LEFT, 150.0))
+	sun_band.color = Color(0.6, 0.68, 0.42, 0.16)
+	sun_band.z_index = 3
+	add_child(sun_band)
+
 
 func _build_seabed() -> void:
 	var top := PackedVector2Array()
 	var x := WORLD_LEFT
 	while x <= WORLD_RIGHT:
 		top.append(Vector2(x, _floor_y(x)))
-		x += 16.0
+		x += 110.0
 	top.append(Vector2(WORLD_RIGHT, _floor_y(WORLD_RIGHT)))
 
 	var polygon := top.duplicate()
@@ -285,7 +288,7 @@ func _build_seabed() -> void:
 
 	var floor_visual := Polygon2D.new()
 	floor_visual.polygon = polygon
-	floor_visual.color = Color(0.075, 0.1, 0.095)
+	floor_visual.color = Color(0.07, 0.09, 0.1)
 	floor_visual.z_index = 0
 	add_child(floor_visual)
 
@@ -302,17 +305,20 @@ func _build_seabed() -> void:
 
 func _floor_depth(x: float) -> float:
 	var ax := absf(x)
-	var d := 13.5
-	if ax < 480.0:
-		d = 13.5 + sin(x * 0.012) * 0.6
-	elif ax < 720.0:
-		var t := (ax - 480.0) / 240.0
-		d = lerpf(13.5, 42.0, t * t * (3.0 - 2.0 * t))
-	elif ax < 1000.0:
-		var t2 := (ax - 720.0) / 280.0
-		d = lerpf(42.0, 82.0, t2 * t2 * (3.0 - 2.0 * t2))
+	var d := 14.0
+	if ax < 900.0:
+		d = 14.0 + sin(x * 0.01) * 0.6
+	elif ax < 1300.0:
+		var t := (ax - 900.0) / 400.0
+		d = lerpf(14.0, 52.0, t * t * (3.0 - 2.0 * t))
+	elif ax < 1900.0:
+		var t2 := (ax - 1300.0) / 600.0
+		d = lerpf(52.0, 105.0, t2 * t2 * (3.0 - 2.0 * t2))
+	elif ax < 2800.0:
+		var t3 := (ax - 1900.0) / 900.0
+		d = lerpf(105.0, 135.0, t3 * t3 * (3.0 - 2.0 * t3))
 	else:
-		d = 82.0 + sin(x * 0.003) * 2.0 + cos(x * 0.0017) * 1.4
+		d = 135.0 + sin(x * 0.002) * 3.0
 	return d
 
 
@@ -323,26 +329,36 @@ func _floor_y(x: float) -> float:
 func _scatter_floor_rocks() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 90421
-	for i in range(14):
-		var x := rng.randf_range(WORLD_LEFT + 40.0, WORLD_RIGHT - 40.0)
+	for i in range(92):
+		var x := rng.randf_range(WORLD_LEFT + 60.0, WORLD_RIGHT - 60.0)
 		var y := _floor_y(x)
-		# PLACEHOLDER: rocks are single blocks.
-		var w := rng.randf_range(30.0, 110.0)
-		var h := rng.randf_range(16.0, 58.0)
+		# PLACEHOLDER: rocks and pillars are single blocks.
+		var w := rng.randf_range(50.0, 190.0)
+		var h := rng.randf_range(20.0, 170.0)
 		var rock := Polygon2D.new()
 		rock.polygon = _rect_polygon(Rect2(-w * 0.5, -h, w, h))
-		rock.color = Color(0.055, 0.08, 0.09)
+		rock.color = Color(0.05, 0.075, 0.09)
 		rock.position = Vector2(x, y)
 		rock.z_index = 2
 		add_child(rock)
 
 
 func _build_ledges() -> void:
+	_add_ledge(-4400.0, 72.0, 820.0, 46.0)
+	_add_ledge(-3300.0, 44.0, 700.0, 40.0)
+	_add_ledge(-2400.0, 34.0, 620.0, 36.0)
+	_add_ledge(-1500.0, 22.0, 520.0, 30.0)
 	_add_ledge(-840.0, 30.0, 420.0, 30.0)
 	_add_ledge(860.0, 22.0, 360.0, 26.0)
-	_add_ledge(-1220.0, 50.0, 500.0, 34.0)
-	_add_ledge(1210.0, 46.0, 460.0, 30.0)
-	_add_ledge(1500.0, 64.0, 520.0, 34.0)
+	_add_ledge(1650.0, 46.0, 600.0, 34.0)
+	_add_ledge(2600.0, 68.0, 700.0, 40.0)
+	_add_ledge(3500.0, 96.0, 900.0, 50.0)
+	_add_ledge(4200.0, 60.0, 820.0, 44.0)
+	_add_ledge(4700.0, 118.0, 1000.0, 54.0)
+	_add_ledge(5600.0, 84.0, 760.0, 44.0)
+	_add_ledge(-5200.0, 100.0, 900.0, 50.0)
+	_add_ledge(-700.0, 44.0, 520.0, 34.0)
+	_add_ledge(700.0, 42.0, 520.0, 34.0)
 
 
 func _add_ledge(center_x: float, depth_m: float, width: float, thickness: float) -> void:
@@ -395,15 +411,17 @@ func _build_boat() -> void:
 ## Playable fish roster. Values are the GDD base prices; depth bonus is applied
 ## by Economy.catch_value() using the fish's zone.
 const FISH_TABLE := [
-	{"name": "Sardine", "value": 5_000, "weight": 0.3, "zone": 1, "scale": 0.8, "speed": 46.0, "color": Color(0.42, 0.62, 0.6, 0.8), "count": 3},
-	{"name": "Rabbitfish", "value": 10_000, "weight": 0.7, "zone": 1, "scale": 1.0, "speed": 26.0, "color": Color(0.55, 0.66, 0.55, 0.8), "count": 2},
-	{"name": "Mackerel", "value": 12_000, "weight": 0.8, "zone": 1, "scale": 1.0, "speed": 52.0, "color": Color(0.35, 0.5, 0.6, 0.8), "count": 2},
-	{"name": "Red snapper", "value": 18_000, "weight": 1.2, "zone": 2, "scale": 1.1, "speed": 30.0, "color": Color(0.6, 0.36, 0.3, 0.85), "count": 2},
-	{"name": "Small grouper", "value": 22_000, "weight": 1.5, "zone": 2, "scale": 1.2, "speed": 20.0, "color": Color(0.38, 0.45, 0.32, 0.85), "count": 2},
-	{"name": "Yellowfin tuna", "value": 60_000, "weight": 4.0, "zone": 2, "scale": 1.6, "speed": 60.0, "color": Color(0.32, 0.46, 0.58, 0.9), "count": 3},
-	{"name": "Tiger grouper", "value": 75_000, "weight": 5.0, "zone": 3, "scale": 1.8, "speed": 18.0, "color": Color(0.5, 0.42, 0.28, 0.9), "count": 2},
-	{"name": "Barracuda", "value": 70_000, "weight": 4.2, "zone": 3, "scale": 1.7, "speed": 54.0, "color": Color(0.42, 0.5, 0.5, 0.9), "count": 2},
-	{"name": "Giant trevally", "value": 90_000, "weight": 6.0, "zone": 3, "scale": 1.9, "speed": 48.0, "color": Color(0.46, 0.54, 0.42, 0.9), "count": 2},
+	{"name": "Sardine", "value": 5_000, "weight": 0.3, "zone": 1, "scale": 0.8, "speed": 46.0, "color": Color(0.42, 0.62, 0.6, 0.8), "count": 12},
+	{"name": "Rabbitfish", "value": 10_000, "weight": 0.7, "zone": 1, "scale": 1.0, "speed": 26.0, "color": Color(0.55, 0.66, 0.55, 0.8), "count": 8},
+	{"name": "Mackerel", "value": 12_000, "weight": 0.8, "zone": 1, "scale": 1.0, "speed": 52.0, "color": Color(0.35, 0.5, 0.6, 0.8), "count": 8},
+	{"name": "Red snapper", "value": 18_000, "weight": 1.2, "zone": 2, "scale": 1.1, "speed": 30.0, "color": Color(0.6, 0.36, 0.3, 0.85), "count": 8},
+	{"name": "Small grouper", "value": 22_000, "weight": 1.5, "zone": 2, "scale": 1.2, "speed": 20.0, "color": Color(0.38, 0.45, 0.32, 0.85), "count": 8},
+	{"name": "Yellowfin tuna", "value": 60_000, "weight": 4.0, "zone": 2, "scale": 1.6, "speed": 60.0, "color": Color(0.32, 0.46, 0.58, 0.9), "count": 8},
+	{"name": "Tiger grouper", "value": 75_000, "weight": 5.0, "zone": 3, "scale": 1.8, "speed": 18.0, "color": Color(0.5, 0.42, 0.28, 0.9), "count": 6},
+	{"name": "Barracuda", "value": 70_000, "weight": 4.2, "zone": 3, "scale": 1.7, "speed": 54.0, "color": Color(0.42, 0.5, 0.5, 0.9), "count": 6},
+	{"name": "Giant trevally", "value": 90_000, "weight": 6.0, "zone": 3, "scale": 1.9, "speed": 48.0, "color": Color(0.46, 0.54, 0.42, 0.9), "count": 6},
+	{"name": "Hollow fish", "value": 190_000, "weight": 3.0, "zone": 4, "scale": 1.4, "speed": 34.0, "color": Color(0.62, 0.66, 0.6, 0.95), "count": 3},
+	{"name": "Lantern fish", "value": 210_000, "weight": 2.0, "zone": 4, "scale": 1.2, "speed": 28.0, "color": Color(0.72, 0.6, 0.3, 0.95), "count": 3},
 ]
 
 
@@ -436,8 +454,10 @@ func _zone_depth_range(zone: int) -> Vector2:
 			return Vector2(4.0, 13.0)
 		2:
 			return Vector2(17.0, 33.0)
-		_:
+		3:
 			return Vector2(37.0, 58.0)
+		_:
+			return Vector2(64.0, 96.0)
 
 
 func _spawn_player() -> void:
@@ -462,49 +482,26 @@ func _build_hud() -> void:
 
 
 func _update_background() -> void:
-	if player == null or bg_mat == null:
+	if player == null or background == null:
 		return
 
 	var cam_depth := maxf(0.0, player.camera.global_position.y / PIXELS_PER_METER)
-	var underwater := cam_depth > 0.4
 
 	# At 6:00 the run turns from noon to night over 90 seconds.
 	var t: float = GameClock.elapsed
 	var night := clampf((t - 360.0) / 90.0, 0.0, 1.0)
 
-	# Above the surface: warm noon sky, then a cold night.
-	var sky_top: Color = Color(0.24, 0.5, 0.72).lerp(Color(0.015, 0.03, 0.08), night)
-	var sky_bottom: Color = Color(0.66, 0.85, 0.92).lerp(Color(0.04, 0.06, 0.13), night)
+	# One flat colour per depth band. No gradients, no shader.
+	var band := int(clampf(floor(cam_depth / 24.0), 0.0, float(DEPTH_BANDS.size() - 1)))
+	var base: Color = DEPTH_BANDS[band]
+	if cam_depth < 0.4:
+		base = Color(0.47, 0.7, 0.82)
+	base = base.lerp(Color(0.01, 0.02, 0.05), night * 0.85)
+	background.color = base
 
-	var top := sky_top
-	var bottom := sky_bottom
-
-	if underwater:
-		var d := clampf(cam_depth / 85.0, 0.0, 1.0)
-		# Cozy shallow water near the surface, near-black at the bottom.
-		top = Color(0.11, 0.48, 0.56).lerp(Color(0.004, 0.01, 0.025), d)
-		bottom = top.darkened(0.55)
-
-		# A small warm pool of noon light right under the boat.
-		var cozy := (1.0 - d) * (1.0 - night)
-		top = top.lerp(Color(0.66, 0.45, 0.22), cozy * 0.2)
-		bottom = bottom.lerp(Color(0.2, 0.13, 0.08), cozy * 0.12)
-
-		# Night swallows whatever light is left.
-		top = top.lerp(Color(0.01, 0.02, 0.05), night * 0.8)
-		bottom = bottom.lerp(Color(0.002, 0.004, 0.01), night * 0.88)
-
-	bg_mat.set_shader_parameter("top_color", top)
-	bg_mat.set_shader_parameter("bottom_color", bottom)
-
-	var day := lerpf(0.92, 0.1, night)
-	var deep := clampf(cam_depth / 42.0, 0.0, 1.0)
-	var deep_curve := deep * deep * (3.0 - 2.0 * deep)
-	var modulate := Color(1.0, 0.98, 0.93).lerp(Color(0.08, 0.12, 0.18), deep_curve)
-	var abyss := clampf((cam_depth - 50.0) / 34.0, 0.0, 1.0)
-	modulate = modulate.lerp(Color(0.025, 0.04, 0.07), abyss * 0.6)
-	modulate = modulate * day
-	canvas_modulate.color = modulate
+	# Night also dims the objects themselves. Daytime keeps them flat and clear.
+	var dim := lerpf(1.0, 0.3, night)
+	canvas_modulate.color = Color(dim, dim, dim)
 
 
 func _make_light_texture() -> GradientTexture2D:

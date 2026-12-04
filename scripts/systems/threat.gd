@@ -12,7 +12,7 @@ enum State { CALM, SIGNS, STALKING, ATTACK }
 
 const HUNT_TIME := 570.0
 const WARNING_LEAD := 30.0
-const DEEP_HUNT_DEPTH := 60.0
+const DEEP_HUNT_DEPTH := 100.0
 
 const ZONE_RATES := {1: 0.0, 2: 0.2, 3: 0.6, 4: 1.5}
 const HIDE_RELIEF := 2.0

@@ -53,10 +53,10 @@ func _process(delta: float) -> void:
 	position.x += _direction * current_speed * delta
 	position.y = _base_y
 
-	if position.x < -1830.0:
-		position.x = 1830.0
-	elif position.x > 1830.0:
-		position.x = -1830.0
+	if position.x < -6200.0:
+		position.x = 6200.0
+	elif position.x > 6200.0:
+		position.x = -6200.0
 
 
 ## Called by the player's spear. Returns the catch record.

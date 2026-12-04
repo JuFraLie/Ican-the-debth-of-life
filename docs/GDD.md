@@ -99,7 +99,7 @@ The clock is **hidden** from the player. The light carries it.
 | 9:30 | The monster hunts everywhere, including the shallows and the surface. |
 | 10:00 | The run ends. |
 
-The hunt is at a fixed 9:30. **Swimming to 60 m or deeper wakes the monster
+The hunt is at a fixed 9:30. **Swimming to 100 m or deeper wakes the monster
 early.** Threat changes mood and sound, not the hunt time.
 
 `Threat/sec = ZoneRate + NoiseInput + BloodInput + CarryInput − HidingRelief`
@@ -108,8 +108,8 @@ early.** Threat changes mood and sound, not the hunt time.
 | --- | --- | --- | --- |
 | 1 Shallows | 0–15 m | 0 | Hunt at 9:30. Safe before that. |
 | 2 Reef | 15–35 m | 0.2 | Hunt at 9:00. First sound cues, distant shadows. |
-| 3 Drop-off | 35–60 m | 0.6 | Hunt at 8:00. Darkness, uncanny fish. |
-| 4 Abyss | 60 m+ | 1.5 | The monster's territory. Entering it wakes the hunt. |
+| 3 Drop-off | 35–60 m | 0.6 | Darkness, uncanny fish. |
+| 4 Abyss | 60 m+ | 1.5 | The monster's territory. Entering 100 m wakes the hunt. |
 
 - **NoiseInput:** spear shot +4, thrashing wounded fish +1.5/s, fast swimming +0.5/s.
 - **BloodInput:** each wounded fish on the belt +0.4/s.
@@ -208,7 +208,7 @@ templates: school, ambush, aggressive. Uncanny fish get one scripted trait each.
 
 1. **0:00–6:00:** warm noon, normal fish, Zones 1–3 open, cozy surface.
 2. **6:00:** the sea turns to night; the water darkens rapidly.
-3. **9:30:** the monster hunts. Swimming to 60 m or deeper wakes it early.
+3. **9:30:** the monster hunts. Swimming to 100 m or deeper wakes it early.
 4. **Ending 1 — You Got the Money:** Raka reaches the boat with at least
    Rp 800.000. The bill is paid; something moves under the boat.
 5. **Ending 2 — Not Enough:** Raka reaches the boat with less than Rp 800.000.
@@ -239,9 +239,9 @@ There are no other endings. No drowning, no oxygen failure.
   - Depth zones with no oxygen and no drowning.
   - Hidden 10-minute clock: noon → night at 6:00 → hunt at 9:30.
   - Threat mood driven by zone, depth, sprint noise and hiding.
-  - Deep-water trigger: 60 m or below wakes the monster early.
+  - Deep-water trigger: 100 m or below wakes the monster early.
   - Boat exit with an interruptible 8-second engine pull.
-  - Fish roster across Zones 1–3 with flee behaviour and spear hits.
+  - Fish roster across four depth bands with flee behaviour and spear hits.
   - Mouse-aimed spear gun as its own block, 2 s reload, catch value, belt weight.
   - Unloading catch at the boat for money; deposit only on the boat.
   - Exactly three endings: money, not enough, eaten.
@@ -273,7 +273,7 @@ There are no other endings. No drowning, no oxygen failure.
 - **Child:** off screen, through radio only.
 - **Clock:** hidden; light and water colour carry time. No digital timer in the HUD.
 - **Dive length:** one dive, about 10 minutes; the dive is the whole game.
-- **Hunt:** fixed at 9:30; 60 m or deeper wakes the monster early.
+- **Hunt:** fixed at 9:30; 100 m or deeper wakes the monster early.
 - **Hunt escape window:** 40 seconds from hunt start to reach the boat.
 - **Endings:** exactly three — money, not enough, eaten.
 - **Monster:** one presence, the Sea King; not shown fully in the slice.

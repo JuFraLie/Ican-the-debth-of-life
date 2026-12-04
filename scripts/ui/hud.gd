@@ -308,15 +308,14 @@ func _process(delta: float) -> void:
 		_spear.text = "SPEAR  reloading %d%%" % int(round(player.reload_fraction() * 100.0))
 		_spear.add_theme_color_override("font_color", Color(0.85, 0.7, 0.45))
 
-	# Cozy at the top, oppressive at the bottom. The dark closes in with depth.
-	var depth_pressure := clampf(player.depth / 78.0, 0.0, 1.0)
+	# Cozy at the top, oppressive at the bottom. Kept weak and flat.
+	var depth_pressure := clampf(player.depth / 140.0, 0.0, 1.0)
 	var watched := 0.0
 	if Threat.is_stalking():
 		watched = clampf((Threat.value - 50.0) / 50.0, 0.0, 1.0)
-	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0012)
-	var intensity := depth_pressure * (0.5 + 0.18 * pulse) + watched * 0.2
+	var intensity := depth_pressure * 0.45 + watched * 0.15
 	if Threat.hunt_active:
-		intensity += 0.18 + 0.1 * pulse
+		intensity += 0.12
 	_vignette_mat.set_shader_parameter("intensity", clampf(intensity, 0.0, 1.0))
 
 	_check_radio()
