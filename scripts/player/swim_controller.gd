@@ -8,6 +8,8 @@ signal depth_changed(depth: float, zone: int)
 signal zone_changed(zone: int)
 signal drowned
 signal surfaced
+## hit = true means a fish was speared; label is ready for the HUD.
+signal spear_result(hit: bool, label: String)
 
 const PIXELS_PER_METER := 32.0
 const MAX_OXYGEN := 90.0
@@ -15,7 +17,13 @@ const SWIM_SPEED := 112.0
 const SPRINT_SPEED := 190.0
 const ACCEL := 3.4
 const DRAG := 2.6
+const SPEAR_RANGE := 300.0
+const SPEAR_CONE := 0.74
+const SPEAR_RELOAD := 2.4
 
+var spear_ready := true
+var spear_reload := 0.0
+var carried_count := 0
 var oxygen := MAX_OXYGEN
 var max_oxygen := MAX_OXYGEN
 var depth := 0.0
@@ -52,6 +60,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("toggle_light"):
 		torch.visible = not torch.visible
+	if event.is_action_pressed("spear"):
+		_shoot_spear()
 
 
 func _physics_process(delta: float) -> void:
@@ -61,6 +71,8 @@ func _physics_process(delta: float) -> void:
 
 	depth = maxf(0.0, global_position.y / PIXELS_PER_METER)
 	carry_weight = Economy.carried_weight()
+	carried_count = Economy.carried.size()
+	_update_spear(delta)
 	_update_zone()
 	_update_oxygen(delta)
 	_update_torch(delta)
@@ -98,6 +110,88 @@ func _physics_process(delta: float) -> void:
 
 	var sprint_noise := 0.5 if sprinting else 0.0
 	Threat.report_player(zone, depth, sprint_noise, hiding)
+
+
+func _update_spear(delta: float) -> void:
+	if spear_ready:
+		return
+	spear_reload = maxf(0.0, spear_reload - delta)
+	if spear_reload <= 0.0:
+		spear_ready = true
+
+
+func reload_fraction() -> float:
+	if spear_ready:
+		return 1.0
+	return clampf(1.0 - spear_reload / SPEAR_RELOAD, 0.0, 1.0)
+
+
+func aim_direction() -> Vector2:
+	var vertical := Input.get_axis("swim_up", "swim_down")
+	var aim := Vector2(_facing, vertical * 0.9)
+	if aim.length() < 0.1:
+		return Vector2(_facing, 0.0)
+	return aim.normalized()
+
+
+func _shoot_spear() -> void:
+	if locked or not _alive or not spear_ready:
+		return
+
+	spear_ready = false
+	spear_reload = SPEAR_RELOAD
+
+	var aim := aim_direction()
+	var origin := global_position
+	var best = null
+	var best_score := -1.0
+	for node in get_tree().get_nodes_in_group("fish"):
+		var fish = node
+		if fish == null or not fish.alive:
+			continue
+		var to_fish: Vector2 = fish.global_position - origin
+		var dist: float = to_fish.length()
+		if dist < 1.0 or dist > SPEAR_RANGE:
+			continue
+		var facing_dot: float = to_fish.normalized().dot(aim)
+		if facing_dot < SPEAR_CONE:
+			continue
+		var score := facing_dot - (dist / SPEAR_RANGE) * 0.25
+		if score > best_score:
+			best_score = score
+			best = fish
+
+	var end_point := origin + aim * SPEAR_RANGE
+	Threat.report_player(zone, depth, 0.0, hiding)
+	if best != null:
+		var data: Dictionary = best.spear_hit()
+		Economy.add_catch(data)
+		carried_count = Economy.carried.size()
+		end_point = best.global_position
+		var value: int = int(data.get("value", 0))
+		spear_result.emit(true, "%s  +%s" % [String(data.get("name", "Fish")), Economy.format_rp(value)])
+		Threat.pulse_threat(3.5 + float(data.get("weight", 1.0)) * 0.5)
+		best.queue_free()
+	else:
+		spear_result.emit(false, "The spear comes back empty.")
+		Threat.pulse_threat(1.5)
+
+	_draw_spear_line(origin, end_point)
+
+
+func _draw_spear_line(from: Vector2, to: Vector2) -> void:
+	var parent := get_parent()
+	if parent == null:
+		return
+	var line := Line2D.new()
+	line.points = PackedVector2Array([from, to])
+	line.width = 2.0
+	line.default_color = Color(0.86, 0.78, 0.55, 0.95)
+	line.z_index = 7
+	parent.add_child(line)
+	var tween := line.create_tween()
+	tween.tween_property(line, "modulate:a", 0.0, 0.16)
+	tween.tween_callback(line.queue_free)
 
 
 func _update_zone() -> void:
@@ -157,7 +251,7 @@ func _update_torch(delta: float) -> void:
 		torch.visible = false
 		return
 	if torch_battery < 20.0:
-		torch.energy = 1.8 * (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.02))
+		torch.energy = 2.2 * (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.02))
 
 
 func _update_visual(delta: float) -> void:

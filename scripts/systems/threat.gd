@@ -65,6 +65,17 @@ func set_carry_input(amount: float) -> void:
 	carry_input = maxf(0.0, amount)
 
 
+## One-off noise spike (a spear shot, a struggle). Ignored once the hunt runs.
+func pulse_threat(amount: float) -> void:
+	if hunt_active:
+		return
+	value = clampf(value + amount, 0.0, 100.0)
+	if absf(value - _last_emitted) >= 0.5:
+		_last_emitted = value
+		threat_changed.emit(value)
+	_update_state()
+
+
 ## Base hunt time for the deepest zone reached, pulled earlier by Threat.
 func hunt_time() -> float:
 	var base: float = float(BASE_HUNT.get(deepest_zone, 570.0))

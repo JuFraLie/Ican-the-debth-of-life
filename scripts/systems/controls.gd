@@ -10,6 +10,8 @@ func _ready() -> void:
 	_add("hide", KEY_H)
 	_add("interact", KEY_E)
 	_add("toggle_light", KEY_T)
+	_add("spear", KEY_SPACE)
+	_add_mouse("spear", MOUSE_BUTTON_LEFT)
 
 
 func _add(action: StringName, key: int) -> void:
@@ -19,4 +21,12 @@ func _add(action: StringName, key: int) -> void:
 		return
 	var event := InputEventKey.new()
 	event.physical_keycode = key
+	InputMap.action_add_event(action, event)
+
+
+func _add_mouse(action: StringName, button: int) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action, 0.2)
+	var event := InputEventMouseButton.new()
+	event.button_index = button
 	InputMap.action_add_event(action, event)

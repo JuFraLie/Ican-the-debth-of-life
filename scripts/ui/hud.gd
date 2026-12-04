@@ -35,6 +35,7 @@ var _target: Label
 var _belt: Label
 var _depth: Label
 var _zone: Label
+var _spear: Label
 var _air_label: Label
 var _air_status: Label
 var _air_bar: ProgressBar
@@ -68,6 +69,8 @@ func setup(target_player: Node) -> void:
 	Threat.hunt_started.connect(_on_hunt_started)
 	Economy.target_reached.connect(_on_target_reached)
 	Economy.money_changed.connect(_on_money_changed)
+	if player != null and player.has_signal("spear_result"):
+		player.spear_result.connect(_on_spear_result)
 
 
 func _build() -> void:
@@ -121,6 +124,7 @@ func _build() -> void:
 	_root.add_child(depth_box)
 	_depth = _make_label(depth_box, "0 m", 26, Color(0.86, 0.93, 0.91))
 	_zone = _make_label(depth_box, "SHALLOWS  ·  ↑ ~0s", 13, Color(0.55, 0.72, 0.7))
+	_spear = _make_label(depth_box, "SPEAR ready", 13, Color(0.75, 0.78, 0.6))
 	_gameplay.append(depth_box)
 
 	# Oxygen, bottom right: a thin wrist gauge, not a health bar.
@@ -246,8 +250,8 @@ func _build_intro() -> void:
 	body.custom_minimum_size = Vector2(780.0, 0.0)
 
 	var controls := _make_label(box,
-		"[WASD] swim   [SHIFT] fast kick   [H] hold still & hide\n"
-		+ "[T] torch   [E] board the boat   ·   the sky is the clock",
+		"[WASD] swim  ·  [SPACE] / click spear  ·  [SHIFT] fast kick\n"
+		+ "[H] hide   [T] torch   [E] unload / board   ·   the sky is the clock",
 		14, Color(0.52, 0.68, 0.66))
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -349,7 +353,18 @@ func _process(delta: float) -> void:
 	if Economy.carried.is_empty():
 		_belt.text = "BELT  empty"
 	else:
-		_belt.text = "BELT  %s  ·  %d fish" % [Economy.format_rp(Economy.carried_value()), Economy.carried.size()]
+		_belt.text = "BELT  %s  ·  %d fish  ·  %.1f kg" % [
+			Economy.format_rp(Economy.carried_value()),
+			Economy.carried.size(),
+			Economy.carried_weight(),
+		]
+
+	if player.spear_ready:
+		_spear.text = "SPEAR  ready"
+		_spear.add_theme_color_override("font_color", Color(0.7, 0.85, 0.62))
+	else:
+		_spear.text = "SPEAR  reloading %d%%" % int(round(player.reload_fraction() * 100.0))
+		_spear.add_theme_color_override("font_color", Color(0.85, 0.7, 0.45))
 
 	# Tunnel vision: oxygen first, then the feeling of being watched.
 	var urgency := clampf(1.0 - air / 0.35, 0.0, 1.0)
@@ -467,6 +482,13 @@ func _on_target_reached(tier: int) -> void:
 
 func _on_money_changed(_total: int) -> void:
 	pass
+
+
+func _on_spear_result(hit: bool, label: String) -> void:
+	if hit:
+		show_radio(label, 3.5)
+	elif not Threat.is_stalking():
+		show_radio(label, 2.0)
 
 
 func _make_label(parent: Node, text: String, size: int, color: Color) -> Label:

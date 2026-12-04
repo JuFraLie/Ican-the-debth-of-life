@@ -1,9 +1,14 @@
 extends Node2D
-## PLACEHOLDER ART: a plain block diver. Replace this scene/script later.
+## PLACEHOLDER DIVER: a plain block with one flapping fin and a nose.
+## Replace this whole script/scene when real art exists.
 
 var kick := 0.0
 var swim_power := 0.0
 var hiding := false
+
+const BODY := Color(0.16, 0.26, 0.33)
+const FIN := Color(0.24, 0.38, 0.44)
+const MASK := Color(0.62, 0.82, 0.86)
 
 
 func _process(_delta: float) -> void:
@@ -11,29 +16,20 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	var body := Color(0.13, 0.22, 0.28)
-	var edge := Color(0.36, 0.52, 0.58)
-	var block := Color(0.2, 0.32, 0.38)
-	var swing := sin(kick) * (3.0 + swim_power * 5.0)
+	var swing := sin(kick) * (2.0 + swim_power * 4.0)
 	if hiding:
 		swing *= 0.2
 
-	# Fins: two small blocks that flap.
-	draw_rect(Rect2(-34.0, -9.0 + swing, 10.0, 5.0), block)
-	draw_rect(Rect2(-34.0, 4.0 - swing, 10.0, 5.0), block)
+	# Fins (two small blocks).
+	draw_rect(Rect2(-29.0, -8.0 + swing, 9.0, 5.0), FIN)
+	draw_rect(Rect2(-29.0, 3.0 - swing, 9.0, 5.0), FIN)
 
-	# Body block.
-	draw_rect(Rect2(-24.0, -11.0, 46.0, 22.0), body)
-	draw_rect(Rect2(-24.0, -11.0, 46.0, 22.0), edge, false, 2.0)
+	# Body.
+	draw_rect(Rect2(-21.0, -10.0, 42.0, 20.0), BODY)
 
-	# Head / mask block.
-	draw_rect(Rect2(22.0, -8.0, 14.0, 14.0), block)
-	draw_rect(Rect2(22.0, -8.0, 14.0, 14.0), edge, false, 1.5)
-	draw_rect(Rect2(29.0, -4.0, 4.0, 4.0), Color(0.65, 0.85, 0.9))
+	# Mask block.
+	draw_rect(Rect2(18.0, -7.0, 13.0, 14.0), FIN)
+	draw_rect(Rect2(25.0, -3.0, 4.0, 4.0), MASK)
 
-	# Direction nose.
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(36.0, -1.0),
-		Vector2(44.0, 1.0),
-		Vector2(36.0, 3.0),
-	]), edge)
+	# Nose marker for facing.
+	draw_rect(Rect2(31.0, -1.0, 6.0, 3.0), MASK)

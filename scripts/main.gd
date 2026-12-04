@@ -5,7 +5,7 @@ const PlayerScene := preload("res://scenes/player.tscn")
 const HUDScript := preload("res://scripts/ui/hud.gd")
 const BoatScript := preload("res://scripts/world/boat.gd")
 const SurfaceScript := preload("res://scripts/world/water_surface.gd")
-const FishScript := preload("res://scripts/world/fish_ambient.gd")
+const FishScript := preload("res://scripts/world/fish.gd")
 
 const PIXELS_PER_METER := 32.0
 const EXIT_DURATION := 8.0
@@ -118,15 +118,34 @@ func _update_boat_interaction() -> void:
 	var distance: float = player.global_position.distance_to(boat.global_position)
 	var can_board: bool = distance < 235.0 and player.depth < 5.0
 
-	if can_board:
-		if Threat.hunt_active:
-			hud.set_prompt("[E] GET ON THE BOAT   ·   hold E to pull the cord")
-		else:
-			hud.set_prompt("[E] Climb aboard and leave")
+	if not can_board:
+		hud.set_prompt("")
+		return
+
+	if Threat.hunt_active:
+		hud.set_prompt("[E] GET ON THE BOAT   ·   hold E to pull the cord")
 		if Input.is_action_just_pressed("interact"):
 			_begin_exit()
+	elif not Economy.carried.is_empty():
+		var count := Economy.carried.size()
+		var value := Economy.carried_value()
+		hud.set_prompt("[E] unload %d fish  ·  %s" % [count, Economy.format_rp(value)])
+		if Input.is_action_just_pressed("interact"):
+			_unload_catch()
 	else:
-		hud.set_prompt("")
+		hud.set_prompt("[E] Climb aboard and leave")
+		if Input.is_action_just_pressed("interact"):
+			_begin_exit()
+
+
+func _unload_catch() -> void:
+	var count := Economy.carried.size()
+	var value := Economy.carried_value()
+	if count <= 0:
+		return
+	Economy.deposit_all()
+	hud.show_radio("Unloaded %d fish for %s." % [count, Economy.format_rp(value)], 5.0)
+	Threat.set_blood_input(0.0)
 
 
 func _begin_exit() -> void:
@@ -330,15 +349,15 @@ func _floor_y(x: float) -> float:
 func _scatter_floor_rocks() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 90421
-	for i in range(34):
+	for i in range(14):
 		var x := rng.randf_range(WORLD_LEFT + 40.0, WORLD_RIGHT - 40.0)
 		var y := _floor_y(x)
-		# PLACEHOLDER: rocks are blocks.
-		var w := rng.randf_range(20.0, 92.0)
-		var h := rng.randf_range(12.0, 54.0)
+		# PLACEHOLDER: rocks are single blocks.
+		var w := rng.randf_range(30.0, 110.0)
+		var h := rng.randf_range(16.0, 58.0)
 		var rock := Polygon2D.new()
 		rock.polygon = _rect_polygon(Rect2(-w * 0.5, -h, w, h))
-		rock.color = Color(0.05, 0.075, 0.09).lerp(Color(0.1, 0.13, 0.14), rng.randf())
+		rock.color = Color(0.055, 0.08, 0.09)
 		rock.position = Vector2(x, y)
 		rock.z_index = 2
 		add_child(rock)
@@ -372,17 +391,6 @@ func _add_ledge(center_x: float, depth_m: float, width: float, thickness: float)
 	visual.z_index = 0
 	body.add_child(visual)
 
-	var top_line := Line2D.new()
-	top_line.points = PackedVector2Array([
-		Vector2(-width * 0.5, 0.0),
-		Vector2(width * 0.5, 0.0),
-	])
-	top_line.width = 3.0
-	top_line.default_color = Color(0.2, 0.3, 0.26)
-	top_line.antialiased = true
-	top_line.z_index = 1
-	body.add_child(top_line)
-
 	add_child(body)
 
 
@@ -393,10 +401,10 @@ func _build_boat() -> void:
 	boat.position = Vector2(0.0, -8.0)
 	boat.z_index = 8
 
-	# PLACEHOLDER: boat is a stack of blocks.
-	var wood := Color(0.18, 0.11, 0.07)
-	var wood_light := Color(0.29, 0.19, 0.11)
-	var wood_dark := Color(0.1, 0.06, 0.04)
+	# PLACEHOLDER: boat is three rectangles and one light.
+	var wood := Color(0.2, 0.13, 0.08)
+	var wood_light := Color(0.32, 0.21, 0.12)
+	var wood_dark := Color(0.11, 0.07, 0.045)
 
 	var hull := Polygon2D.new()
 	hull.polygon = _rect_polygon(Rect2(-104.0, -8.0, 208.0, 40.0))
@@ -409,25 +417,19 @@ func _build_boat() -> void:
 	boat.add_child(rim)
 
 	var cabin := Polygon2D.new()
-	cabin.polygon = _rect_polygon(Rect2(-34.0, -50.0, 70.0, 42.0))
+	cabin.polygon = _rect_polygon(Rect2(-30.0, -46.0, 62.0, 38.0))
 	cabin.color = wood_dark
 	boat.add_child(cabin)
 
-	var mast := Line2D.new()
-	mast.points = PackedVector2Array([Vector2(72.0, -8.0), Vector2(72.0, -100.0)])
-	mast.width = 4.0
-	mast.default_color = Color(0.15, 0.09, 0.05)
-	boat.add_child(mast)
-
 	var lantern := Node2D.new()
 	lantern.name = "Lantern"
-	lantern.position = Vector2(72.0, -106.0)
+	lantern.position = Vector2(1.0, -50.0)
 	boat.add_child(lantern)
 
-	var glow := Polygon2D.new()
-	glow.polygon = _ellipse_points(9.0, 9.0, 12)
-	glow.color = Color(1.0, 0.72, 0.34, 0.95)
-	lantern.add_child(glow)
+	var lamp := Polygon2D.new()
+	lamp.polygon = _rect_polygon(Rect2(-5.0, -5.0, 10.0, 10.0))
+	lamp.color = Color(1.0, 0.72, 0.34, 0.95)
+	lantern.add_child(lamp)
 
 	var light := PointLight2D.new()
 	light.name = "LanternLight"
@@ -437,43 +439,55 @@ func _build_boat() -> void:
 	light.texture = _make_light_texture()
 	lantern.add_child(light)
 
-	var rope := Line2D.new()
-	rope.points = PackedVector2Array([
-		Vector2(96.0, -4.0),
-		Vector2(128.0, 10.0),
-		Vector2(122.0, 40.0),
-		Vector2(136.0, 66.0),
-	])
-	rope.width = 1.6
-	rope.default_color = Color(0.5, 0.45, 0.32, 0.75)
-	rope.antialiased = true
-	boat.add_child(rope)
-
 	add_child(boat)
+
+
+## Playable fish roster. Values are the GDD base prices; depth bonus is applied
+## by Economy.catch_value() using the fish's zone.
+const FISH_TABLE := [
+	{"name": "Sardine", "value": 5_000, "weight": 0.3, "zone": 1, "scale": 0.8, "speed": 46.0, "color": Color(0.42, 0.62, 0.6, 0.8), "count": 3},
+	{"name": "Rabbitfish", "value": 10_000, "weight": 0.7, "zone": 1, "scale": 1.0, "speed": 26.0, "color": Color(0.55, 0.66, 0.55, 0.8), "count": 2},
+	{"name": "Mackerel", "value": 12_000, "weight": 0.8, "zone": 1, "scale": 1.0, "speed": 52.0, "color": Color(0.35, 0.5, 0.6, 0.8), "count": 2},
+	{"name": "Red snapper", "value": 18_000, "weight": 1.2, "zone": 2, "scale": 1.1, "speed": 30.0, "color": Color(0.6, 0.36, 0.3, 0.85), "count": 2},
+	{"name": "Small grouper", "value": 22_000, "weight": 1.5, "zone": 2, "scale": 1.2, "speed": 20.0, "color": Color(0.38, 0.45, 0.32, 0.85), "count": 2},
+	{"name": "Yellowfin tuna", "value": 60_000, "weight": 4.0, "zone": 2, "scale": 1.6, "speed": 60.0, "color": Color(0.32, 0.46, 0.58, 0.9), "count": 3},
+	{"name": "Tiger grouper", "value": 75_000, "weight": 5.0, "zone": 3, "scale": 1.8, "speed": 18.0, "color": Color(0.5, 0.42, 0.28, 0.9), "count": 2},
+	{"name": "Barracuda", "value": 70_000, "weight": 4.2, "zone": 3, "scale": 1.7, "speed": 54.0, "color": Color(0.42, 0.5, 0.5, 0.9), "count": 2},
+	{"name": "Giant trevally", "value": 90_000, "weight": 6.0, "zone": 3, "scale": 1.9, "speed": 48.0, "color": Color(0.46, 0.54, 0.42, 0.9), "count": 2},
+]
 
 
 func _spawn_fish() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 44117
-	var colors := [
-		Color(0.42, 0.62, 0.6, 0.5),
-		Color(0.55, 0.66, 0.55, 0.42),
-		Color(0.35, 0.5, 0.55, 0.55),
-	]
-	for i in range(18):
-		var fish := Node2D.new()
-		fish.set_script(FishScript)
-		var x := rng.randf_range(WORLD_LEFT + 100.0, WORLD_RIGHT - 100.0)
-		var max_depth := _floor_depth(x) - 2.5
-		var fish_depth := minf(rng.randf_range(7.0, 76.0), max_depth)
-		if fish_depth < 3.0:
-			continue
-		var y := fish_depth * PIXELS_PER_METER
-		fish.position = Vector2(x, y)
-		fish.z_index = -2
-		add_child(fish)
-		fish.setup(y, -1.0 if rng.randf() < 0.5 else 1.0, rng.randf_range(14.0, 34.0), rng.randf_range(0.7, 1.5), colors[rng.randi_range(0, colors.size() - 1)])
-		_fish.append(fish)
+	for entry in FISH_TABLE:
+		var count: int = int(entry.get("count", 1))
+		for i in range(count):
+			var zone: int = int(entry.get("zone", 1))
+			var depth_range := _zone_depth_range(zone)
+			var x := rng.randf_range(WORLD_LEFT + 120.0, WORLD_RIGHT - 120.0)
+			var y := rng.randf_range(depth_range.x, depth_range.y) * PIXELS_PER_METER
+			var max_y := _floor_y(x) - 60.0
+			if y > max_y:
+				y = max_y
+			if y < 3.0 * PIXELS_PER_METER:
+				y = 3.0 * PIXELS_PER_METER
+			var fish := Node2D.new()
+			fish.set_script(FishScript)
+			fish.position = Vector2(x, y)
+			add_child(fish)
+			fish.configure(entry)
+			_fish.append(fish)
+
+
+func _zone_depth_range(zone: int) -> Vector2:
+	match zone:
+		1:
+			return Vector2(4.0, 13.0)
+		2:
+			return Vector2(17.0, 33.0)
+		_:
+			return Vector2(37.0, 58.0)
 
 
 func _spawn_player() -> void:
@@ -563,9 +577,4 @@ func _rect_polygon(rect: Rect2) -> PackedVector2Array:
 	])
 
 
-func _ellipse_points(rx: float, ry: float, segments: int) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in range(segments):
-		var angle := TAU * float(i) / float(segments)
-		points.append(Vector2(cos(angle) * rx, sin(angle) * ry))
-	return points
+

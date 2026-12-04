@@ -244,11 +244,14 @@ templates: school, ambush, aggressive. Uncanny fish get one scripted trait each.
   - Dive clock (noon → sunset → hunt) with sky/water colour shifts.
   - Threat meter driven by zone, depth, sprint noise and hiding.
   - Boat exit with an interruptible 8-second engine pull.
+  - Fish roster across Zones 1–3 with flee behaviour and spear hits.
+  - One-range spear with 2.4 s reload, catch value and belt weight.
+  - Unloading catch at the boat for money; deposit only on the boat.
   - Radio messages, intro, ending screens and restart.
-  - Procedural seabed, drop-off, ledges, ambient fish and boat.
+  - Procedural seabed, drop-off, ledges, fish and boat, all blocks.
   - Debug overlay (F1), debug money (F2) and forced hunt (F4).
-- **Next:** fish AI and schools, spear/line, catch values, belt weight, monster
-  silhouette and attack, audio.
+- **Next:** the Sea King silhouette and attack, wounded-fish struggles and
+  blood, spear-line retrieval, audio, then the real art pass.
 
 ## 11. Risks
 
@@ -268,6 +271,7 @@ templates: school, ambush, aggressive. Uncanny fish get one scripted trait each.
 - **Darkness:** the water starts blue and darkens aggressively with depth; the
   torch is required in the lower zones.
 - **Placeholder art:** blocks and rectangles only until the real asset pass.
+  Gameplay systems get built first; art is deliberately disposable.
 - **Money target:** Rp 800.000 (Tier 1), Rp 1.600.000 (Tier 2).
 - **Child:** off screen, through radio only.
 - **Clock:** no digital timer in the HUD; light, water colour and radio carry time.

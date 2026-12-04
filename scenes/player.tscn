@@ -29,5 +29,5 @@ position_smoothing_speed = 5.0
 visible = false
 position = Vector2(14, 4)
 color = Color(1, 0.91, 0.72, 1)
-energy = 1.8
-texture_scale = 5.0
+energy = 2.2
+texture_scale = 6.5

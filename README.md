@@ -33,7 +33,8 @@ godot --path .
 | **Shift** | Fast kick (more oxygen, more noise) |
 | **H** | Hold still and hide |
 | **T** | Torch on/off (limited battery) |
-| **E** | Board the boat (hold ~8 s to pull the cord) |
+| **Space / Left click** | Throw the spear |
+| **E** | Unload catch at the boat, then board (hold ~8 s to pull the cord) |
 | **R** | Dive again from an ending screen |
 
 There is no digital clock. Watch the light and listen to the radio. The boat
@@ -50,17 +51,21 @@ prompt appears when you are near the surface under it.
 - Threat: zone rate + sprint noise, hiding relief, earlier hunt time.
 - Interruptible 8-second boat escape and two ending families (leave / caught).
 - Radio story beats at 3:00 and 6:00, sunset message, hunt warning.
-- Procedural seabed with a shallow shelf and drop-off, floating ledges, ambient
-  fish, block boat with lantern.
-- Minimal HUD: money, surgery target, depth, zone, return estimate, oxygen.
+- Procedural seabed with a shallow shelf and drop-off, floating ledges, block
+  boat with lantern.
+- **Playable catch loop:** 20 fish across Zones 1–3, one tethered-range spear,
+  2.4 s reload, catch value with size/depth bonus, belt weight slowing the
+  swimmer, and unloading at the boat for money.
+- Spear shots add threat; missing still makes noise.
+- Minimal HUD: money, surgery target, belt, depth, zone, return estimate,
+  oxygen and spear state.
 - All art is placeholder blocks; see the warning above.
 
 ## Current scope limits
 
-Fish, spears, catch values, the belt and the monster are **not playable yet**.
-They are scaffolded in `scripts/systems/economy.gd` and `scripts/systems/threat.gd`
-ready for the next step. The boat exit currently ends the run with Rp 0 unless
-you use the debug credit.
+The Sea King, spear-line retrieval and wounded-fish states are **not playable
+yet**. The monster's pressure is present through Threat and the hunt, but there
+is no creature body or attack to see.
 
 ## Development keys
 
@@ -89,7 +94,10 @@ scripts/
     threat.gd            threat accumulation and hunt trigger
     economy.gd           money, tiers, catch value, deposit
   ui/hud.gd              minimal HUD, intro, radio, endings, vignette
-  world/                 water surface, boat bob, ambient fish
+  world/
+    fish.gd              placeholder fish: data, flee behaviour, spear hit
+    water_surface.gd     one flat animated surface line
+    boat.gd              bobbing boat
 docs/GDD.md              living design document (2D, v0.2)
 ```
 
@@ -101,7 +109,6 @@ through desktop screenshots.
 
 ## Next step
 
-Build the fish and spear loop on top of this frame: 3 behaviour templates
-(school, ambush, aggressive), one tethered spear, catch value using
-`Economy.catch_value()`, belt weight slowing the swimmer, and deposits on the
-boat. The Sea King comes after the economy can actually tempt the player.
+The money loop works, so the next layer is danger: the Sea King silhouette and
+attack, wounded-fish struggles and blood, spear-line retrieval, and then the
+first audio pass. Art stays placeholder until the loop is proven.
