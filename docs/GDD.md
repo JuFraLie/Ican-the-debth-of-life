@@ -55,25 +55,27 @@ different decisions and endings, not from more dives.
 **No oxygen meter.** The hidden 10-minute clock is the only pressure. The
 player cannot drown; only money or the monster ends the dive.
 
-### 4.2 Spear shooting and reloading
+### 4.2 The tethered harpoon
 
 - The spear gun is its own object, aimed with the **mouse**. It is a separate
   block in the prototype so it can get its own asset later.
-- One spear loaded at a time. Reload takes about 2 seconds.
-- Range is about 10 m; aiming is direct, no line simulation yet.
-- Shooting makes noise (adds to Threat).
+- There is **no automatic reload**. The spear is tied to a cable that is
+  simulated as a verlet rope: it sags when slack and snaps straight when taut.
+- Range is about 11 m. Shooting makes noise (adds to Threat).
 
-### 4.3 Hit, miss and retrieving
+### 4.3 Hook, run and reel
 
 | Result | What happens |
 | --- | --- |
-| Head / vital hit | Clean kill. Full value, low noise. |
-| Body hit | Fish survives, thrashes on the line. Wounded: reduced value, blood and loud struggle. Needs a finishing blow or release. |
-| Tail / fin hit | Fish tears free with the spear tip, the line snaps, and the spear is lost. Costs money to replace. |
-| Miss | Spear hits the seabed or drifts. Reel in (3–4 s). If stuck on rock, cut the line and lose the spear. |
+| Hit | The fish is **hooked, not caught**. It bolts away and pays line out. |
+| Running fish | The cable is a hard limit; the fish drags the line and tugs the diver. |
+| Reeling | Hold **R / right click** to win line back. The fish is pulled toward the diver. |
+| Landed | When the fish reaches the diver it joins the belt and the spear comes back. |
+| Miss | The empty spear flies out and returns on its own after a short moment. |
 
-Caught fish go on a belt or net. Capacity is limited (weight slows swimming).
-Raka can drop fish to move faster.
+The core loop is physical: shoot, let the fish run, then reel against it. While
+reeling the diver is slower and the Sea King can close in. Caught fish go on a
+belt or net; weight slows swimming and Raka can drop fish to move faster.
 
 ### 4.4 Catch value calculation
 
@@ -186,12 +188,15 @@ templates: school, ambush, aggressive. Uncanny fish get one scripted trait each.
 ## 6. Monster Design
 
 - **Name:** Sea King.
-- Never fully visible until the attack state. Reveal through sound, silence of
-  fish, pressure waves and large silhouettes.
-- Patrols the Abyss, follows sound and blood; before the hunt it loses interest
-  if Raka is still and silent. Once the hunt starts it never gives up.
-- Attack is fast and unfair on purpose, but always preceded by clear signs.
-  The player should feel: “I knew and I went anyway.”
+- A huge flat-shaded silhouette: long body, tail, dorsal and lower fins, gills,
+  and two warm eyes in the dark. Simplified, not a texture.
+- It stays out of the run until the hunt. Then it rises from the Abyss and
+  physically chases Raka, homing on his position.
+- Touching Raka ends the run (Ending 3 — Eaten). The 40-second grace is a
+  hard cap; the creature itself usually gets there first if Raka keeps fishing.
+- It is slower than a sprint but faster than a normal swim, so the diver can
+  kite it but cannot ignore it while reeling a fish.
+- The design goal: “I knew and I went anyway.”
 
 ## 7. Progression and Economy
 
@@ -241,22 +246,23 @@ There are no other endings. No drowning, no oxygen failure.
   - Threat mood driven by zone, depth, sprint noise and hiding.
   - Deep-water trigger: 100 m or below wakes the monster early.
   - Boat exit with an interruptible 8-second engine pull.
-  - Fish roster across four depth bands with flee behaviour and spear hits.
-  - Mouse-aimed spear gun as its own block, 2 s reload, catch value, belt weight.
+  - Fish roster across four depth bands with flee and hooked-run behaviour.
+  - Mouse-aimed harpoon with a verlet cable: hook, payout, reel, land.
+  - The Sea King: a large silhouette that chases and eats the diver.
   - Unloading catch at the boat for money; deposit only on the boat.
   - Exactly three endings: money, not enough, eaten.
   - Radio messages, intro, ending screens and restart.
   - Procedural seabed, drop-off, ledges, fish and boat, all blocks.
   - Debug overlay (F1), debug money (F2) and forced hunt (F4).
-- **Next:** the Sea King silhouette and attack, wounded-fish struggles and
-  blood, spear-line retrieval, audio, then the real art pass.
+- **Next:** the Sea King attack beat and audio, wounded-fish struggles and
+  blood, then the real art pass.
 
 ## 11. Risks
 
 | Risk | Mitigation |
 | --- | --- |
 | Underwater movement feels bad | Swim prototype first, before any fish. |
-| Spear and line physics are buggy | Fixed line length, no rope simulation. |
+| Spear and line physics are buggy | Verlet rope with clamped payout; tune reel vs pull speeds. |
 | 15 unique fish is too much art | Reuse shapes, vary colour, scale and silhouette. |
 | Monster feels cheap | Always give 3 warning signs before the attack. |
 | Player never feels tempted to go deeper | Tune the money curve so the target is reached at a moment the player still wants more. |
@@ -268,7 +274,8 @@ There are no other endings. No drowning, no oxygen failure.
 - **Start:** the run begins at the surface at noon; the player swims down from the boat.
 - **Vibes:** warm and cozy at the surface, dark and oppressive at the bottom.
 - **Night:** at 6:00 the sea transitions from noon to night and darkens fast.
-- **Placeholder art:** every asset is one block, no animation. Gameplay first.
+- **Art:** every fish, the diver and the world are flat blocks. The Sea King is a
+  larger flat-shaded silhouette. No sprites, no animation. Gameplay first.
 - **Money target:** Rp 800.000 (Tier 1). Tier 2 is not used by the endings yet.
 - **Child:** off screen, through radio only.
 - **Clock:** hidden; light and water colour carry time. No digital timer in the HUD.
@@ -276,7 +283,8 @@ There are no other endings. No drowning, no oxygen failure.
 - **Hunt:** fixed at 9:30; 100 m or deeper wakes the monster early.
 - **Hunt escape window:** 40 seconds from hunt start to reach the boat.
 - **Endings:** exactly three — money, not enough, eaten.
-- **Monster:** one presence, the Sea King; not shown fully in the slice.
+- **Monster:** one visible Sea King that rises at the hunt, chases and eats.
+- **Harpoon:** tethered with a simulated cable; reeling replaces auto-reload.
 
 ## 13. Open Questions
 

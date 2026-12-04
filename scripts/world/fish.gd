@@ -1,11 +1,14 @@
 extends Node2D
-## PLACEHOLDER FISH: one block. No animation. Replace later.
+## PLACEHOLDER FISH: one block. No idle animation.
+## A speared fish is hooked, not caught: it runs and drags the line until the
+## player reels it in.
 
 signal caught(fish: Node2D)
 
 const PIXELS_PER_METER := 32.0
 const FLEE_RADIUS := 74.0
 const CALM_SPEED := 24.0
+const RUN_SPEED := 78.0
 
 var fish_name := "Fish"
 var base_value := 10_000
@@ -16,9 +19,13 @@ var speed := CALM_SPEED
 var body_scale := 1.0
 var tint := Color(0.45, 0.6, 0.58, 0.85)
 var alive := true
+var hooked := false
+var line_length := 0.0
 
 var _direction := -1.0
 var _base_y := 0.0
+var _hook_player: Node = null
+var _run_phase := 0.0
 
 
 func configure(data: Dictionary) -> void:
@@ -37,8 +44,12 @@ func configure(data: Dictionary) -> void:
 	queue_redraw()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not alive:
+		return
+
+	if hooked:
+		_run(delta)
 		return
 
 	var fleeing := false
@@ -59,16 +70,47 @@ func _process(delta: float) -> void:
 		position.x = -6200.0
 
 
-## Called by the player's spear. Returns the catch record.
-func spear_hit() -> Dictionary:
-	alive = false
-	var value: int = Economy.catch_value(base_value, size_mult, 1.0, zone)
-	var data := {
+## A speared fish bolts away from the diver and drags the cable with it.
+func _run(delta: float) -> void:
+	_run_phase += delta
+	if _hook_player == null or not is_instance_valid(_hook_player):
+		return
+
+	var away: Vector2 = global_position - _hook_player.global_position
+	if away.length() < 1.0:
+		away = Vector2.RIGHT
+	var dir := away.normalized()
+
+	# Dart straight away, with a little panic wobble.
+	dir = dir.rotated(sin(_run_phase * 5.0) * 0.35)
+	var run_speed := RUN_SPEED + speed * 1.6
+	position += dir * run_speed * delta
+
+	# Never leave the ocean while thrashing.
+	position.x = clampf(position.x, -6180.0, 6180.0)
+	position.y = clampf(position.y, 96.0, 5000.0)
+
+
+func hook(player_node: Node) -> void:
+	hooked = true
+	_hook_player = player_node
+	_run_phase = randf() * TAU
+	z_index = 5
+
+
+func catch_data() -> Dictionary:
+	return {
 		"name": fish_name,
-		"value": value,
+		"value": Economy.catch_value(base_value, size_mult, 1.0, zone),
 		"weight": weight,
 		"condition": 1.0,
 	}
+
+
+## Legacy entry point kept for anything that still calls it directly.
+func spear_hit() -> Dictionary:
+	alive = false
+	var data := catch_data()
 	caught.emit(self)
 	return data
 

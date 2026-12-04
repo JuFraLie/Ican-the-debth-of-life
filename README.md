@@ -31,7 +31,8 @@ godot --path .
 | --- | --- |
 | **WASD** | Swim |
 | **Mouse** | Aim the spear gun |
-| **Left click / Space** | Fire the spear |
+| **Left click / Space** | Fire the harpoon |
+| **R / Right click** | Reel the spear cable in |
 | **Shift** | Fast kick (more noise) |
 | **H** | Hold still and hide |
 | **T** | Torch on/off (limited battery) |
@@ -72,8 +73,13 @@ thing below.
 - 2D side-view swimming with inertia, drag, belt weight and camera follow.
 - One hidden 10-minute clock: 6:00 night, 9:30 hunt, deep water wakes it early.
 - Depth zones: Shallows, Reef, Drop-off, Abyss.
-- **Mouse-aimed spear gun**, kept as its own block/node so it can get its own
-  asset later. 2 s reload, range 10 m, shots make noise.
+- **Mouse-aimed harpoon with a simulated cable.** The line has verlet physics:
+  it sags when slack and snaps straight when taut. There is no automatic reload.
+- A speared fish is **hooked, not caught**. It bolts away and pays the cable
+  out. Hold **R / right click** to reel it in; the line drags on the diver and
+  the fish is only landed when it reaches you.
+- **The Sea King**, a huge flat-shaded monster, rises during the hunt and
+  physically chases the diver. Touching it ends the run.
 - 76 catchable fish across four depth bands, with size and depth value bonuses.
 - Flat colour bands instead of gradients; chunky blocks and pillars for
   landmarks. No smooth shader glow.
@@ -86,9 +92,9 @@ thing below.
 
 ## Current scope limits
 
-The Sea King is a presence, not yet a visible creature. Wounded-fish struggles,
-spear-line retrieval, audio and the real art pass are not implemented. All
-blocks are placeholders.
+The Sea King has a placeholder body built from flat shapes: it chases and eats,
+but has no attack animation or audio yet. Wounded-fish struggles, audio and the
+real art pass are not implemented.
 
 ## Development keys
 
@@ -105,13 +111,14 @@ These only work in debug builds and should be removed or gated before shipping.
 ```text
 scenes/
   main.tscn              empty Node2D; main.gd builds the world
-  player.tscn            CharacterBody2D, camera, torch, visual, spear gun
+  player.tscn            CharacterBody2D, camera, torch, visual, gun, cable
 scripts/
   main.gd                world assembly, light/night, boat exit, endings
   player/
-    swim_controller.gd   2D movement, depth zones, spear firing, torch
+    swim_controller.gd   2D movement, harpoon state, hook/reel, torch
     diver_visual.gd      one-block player placeholder
     spear_gun.gd         one-block mouse-aimed gun placeholder
+    spear_cable.gd       verlet rope + spear tip (real cable physics)
   systems/
     controls.gd          runtime input map
     game_clock.gd        hidden 10-minute clock and noon/night phase
@@ -119,7 +126,8 @@ scripts/
     economy.gd           money, tiers, catch value, deposit
   ui/hud.gd              minimal HUD, intro, radio, endings, vignette
   world/
-    fish.gd              one-block fish: data, flee behaviour, spear hit
+    fish.gd              one-block fish; flees, then runs once hooked
+    monster.gd           the Sea King: flat-shaded chaser
     water_surface.gd     one-block surface
     boat.gd              static boat block
 docs/GDD.md              living design document
@@ -127,12 +135,12 @@ docs/GDD.md              living design document
 
 ## Debug validation
 
-Smoke-tested with Godot 4.7.2 headless: spear catch, belt, unloading, 6:00
-night phase, deep-water hunt trigger, and all three endings. Visuals were
-checked through desktop screenshots.
+Smoke-tested with Godot 4.7.2 headless: hook, cable payout, reeling, landing,
+missed-shot return, 6:00 night phase, deep-water hunt trigger, the Sea King
+chase and contact ending, and all three endings. Visuals were checked through
+desktop screenshots.
 
 ## Next step
 
-Turn the Sea King into a real threat (silhouette, approach, attack), then add
-wounded-fish struggles and the first audio pass. Art stays placeholder until
-the loop is proven.
+Give the Sea King an attack beat and audio, add wounded-fish struggles and the
+first sound pass. Art stays placeholder until the loop is proven.

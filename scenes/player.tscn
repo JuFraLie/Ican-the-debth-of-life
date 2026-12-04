@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/swim_controller.gd" id="1_swim"]
 [ext_resource type="Script" path="res://scripts/player/diver_visual.gd" id="2_visual"]
 [ext_resource type="Script" path="res://scripts/player/spear_gun.gd" id="3_gun"]
+[ext_resource type="Script" path="res://scripts/player/spear_cable.gd" id="4_cable"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1"]
 radius = 10.0
@@ -23,6 +24,11 @@ script = ExtResource("2_visual")
 [node name="SpearGun" type="Node2D" parent="."]
 z_index = 1
 script = ExtResource("3_gun")
+
+[node name="SpearCable" type="Node2D" parent="."]
+top_level = true
+z_index = 9
+script = ExtResource("4_cable")
 
 [node name="Camera" type="Camera2D" parent="."]
 position = Vector2(0, -46)

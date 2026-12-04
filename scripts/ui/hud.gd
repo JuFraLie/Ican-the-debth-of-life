@@ -205,8 +205,8 @@ func _build_intro() -> void:
 	body.custom_minimum_size = Vector2(780.0, 0.0)
 
 	var controls := _make_label(box,
-		"[WASD] swim  ·  [MOUSE] aim the spear gun  ·  [CLICK / SPACE] shoot\n"
-		+ "[H] hide   [T] torch   [E] unload / board   ·   the sky is the clock",
+		"[WASD] swim  ·  [MOUSE] aim  ·  [CLICK / SPACE] fire the harpoon\n"
+		+ "[R / RIGHT-CLICK] reel the cable  ·  [H] hide  ·  [T] torch  ·  [E] unload / board",
 		14, Color(0.52, 0.68, 0.66))
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -283,9 +283,8 @@ func _process(delta: float) -> void:
 		return
 
 	_depth.text = "%d m" % int(player.depth)
-	var return_s := int(ceil(player.depth / 2.6)) + 1
 	var still := "  ·  HOLDING STILL" if player.hiding else ""
-	_zone.text = "%s  ·  ↑ ~%ds%s" % [ZONE_NAMES[player.zone - 1], return_s, still]
+	_zone.text = "%s%s" % [ZONE_NAMES[player.zone - 1], still]
 
 	_money.text = "BOAT  " + Economy.format_rp(Economy.boat_money)
 	var target_reached := Economy.boat_money >= Economy.TIER_ONE
@@ -301,12 +300,8 @@ func _process(delta: float) -> void:
 			Economy.carried_weight(),
 		]
 
-	if player.spear_ready:
-		_spear.text = "SPEAR  ready"
-		_spear.add_theme_color_override("font_color", Color(0.7, 0.85, 0.62))
-	else:
-		_spear.text = "SPEAR  reloading %d%%" % int(round(player.reload_fraction() * 100.0))
-		_spear.add_theme_color_override("font_color", Color(0.85, 0.7, 0.45))
+	_spear.text = player.spear_status_text()
+	_spear.add_theme_color_override("font_color", player.spear_status_color())
 
 	# Cozy at the top, oppressive at the bottom. Kept weak and flat.
 	var depth_pressure := clampf(player.depth / 140.0, 0.0, 1.0)
@@ -411,8 +406,8 @@ func _on_hunt_warning() -> void:
 
 
 func _on_hunt_started() -> void:
-	show_warning("GET TO THE BOAT", 8.0)
-	show_radio("Something is rising from the Abyss.")
+	show_warning("THE SEA KING IS COMING", 8.0)
+	show_radio("Something huge is rising from the Abyss. Get to the boat.")
 
 
 func _on_target_reached(tier: int) -> void:

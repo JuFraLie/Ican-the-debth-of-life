@@ -2,6 +2,10 @@ extends CharacterBody2D
 class_name SwimController
 ## 2D side-view swimming. No oxygen: the hidden 10-minute clock is the only
 ## pressure. The spear gun is a separate box aimed with the mouse.
+##
+## The spear is a tethered harpoon. It no longer reloads by itself:
+##   shoot -> the fish is hooked -> the fish runs and pays out the cable
+##   -> hold REEL to drag it back -> the fish is landed and the spear returns.
 
 signal spear_result(hit: bool, label: String)
 
@@ -10,9 +14,18 @@ const SWIM_SPEED := 132.0
 const SPRINT_SPEED := 225.0
 const ACCEL := 3.4
 const DRAG := 2.6
-const SPEAR_RANGE := 320.0
+const SPEAR_RANGE := 360.0
 const SPEAR_CONE := 0.72
-const SPEAR_RELOAD := 2.0
+
+const MAX_LINE := 520.0
+const MIN_LINE := 46.0
+const LINE_PULL := 118.0
+const REEL_SPEED := 250.0
+const CATCH_DIST := 62.0
+const FLY_TIME := 0.12
+const MISS_RETURN := 0.35
+
+enum SpearState { READY, FLYING, HOOKED, RETURNING }
 
 var depth := 0.0
 var zone := 1
@@ -24,17 +37,25 @@ var torch_battery := 180.0
 var carry_weight := 0.0
 var carried_count := 0
 var world_bounds := Rect2(-6200.0, -70.0, 12400.0, 5000.0)
+
+var spear_state: int = SpearState.READY
 var spear_ready := true
-var spear_reload := 0.0
+var line_length := 0.0
+var hooked_fish: Node2D = null
+var reeling := false
 
 var _last_zone := 0
 var _was_underwater := false
-var _kick_time := 0.0
+var _fly_start := Vector2.ZERO
+var _fly_target := Vector2.ZERO
+var _fly_timer := 0.0
+var _return_timer := 0.0
 
 @onready var visual: Node2D = $Visual
 @onready var camera: Camera2D = $Camera
 @onready var torch: PointLight2D = $Torch
 @onready var gun: Node2D = $SpearGun
+@onready var cable: Node2D = $SpearCable
 
 
 func _ready() -> void:
@@ -60,6 +81,7 @@ func _physics_process(delta: float) -> void:
 	depth = maxf(0.0, global_position.y / PIXELS_PER_METER)
 	carry_weight = Economy.carried_weight()
 	carried_count = Economy.carried.size()
+	reeling = Input.is_action_pressed("reel")
 	_update_spear(delta)
 	_update_zone()
 	_update_torch(delta)
@@ -79,6 +101,14 @@ func _physics_process(delta: float) -> void:
 		speed = SPRINT_SPEED
 	speed *= clampf(1.0 - carry_weight * 0.06, 0.55, 1.0)
 
+	# A taut line drags on the diver.
+	var tug := 0.0
+	if spear_state == SpearState.HOOKED and hooked_fish != null:
+		if global_position.distance_to(hooked_fish.global_position) > line_length * 0.9:
+			tug = 0.22
+	if tug > 0.0:
+		speed *= 1.0 - tug
+
 	if wish.y < -0.05 and carry_weight > 0.0:
 		speed *= 0.85
 
@@ -96,32 +126,70 @@ func _physics_process(delta: float) -> void:
 	Threat.report_player(zone, depth, sprint_noise, hiding)
 
 
+# ---------------------------------------------------------------------------
+# Tethered spear
+# ---------------------------------------------------------------------------
+
+func _gun_tip() -> Vector2:
+	var aim := aim_direction()
+	if gun != null:
+		return gun.global_position + aim * 30.0
+	return global_position + aim * 30.0
+
+
 func _update_spear(delta: float) -> void:
-	if spear_ready:
+	match spear_state:
+		SpearState.HOOKED:
+			_update_hooked(delta)
+		SpearState.FLYING:
+			_update_flying(delta)
+		SpearState.RETURNING:
+			_return_timer = maxf(0.0, _return_timer - delta)
+			if _return_timer <= 0.0:
+				_reset_spear()
+
+
+func _update_hooked(delta: float) -> void:
+	if hooked_fish == null or not is_instance_valid(hooked_fish) or not hooked_fish.alive:
+		_reset_spear()
 		return
-	spear_reload = maxf(0.0, spear_reload - delta)
-	if spear_reload <= 0.0:
-		spear_ready = true
+
+	var anchor := _gun_tip()
+
+	# The fish keeps paying line out while it runs.
+	line_length = minf(MAX_LINE, line_length + LINE_PULL * delta)
+
+	# The player wins line back by reeling.
+	if reeling:
+		line_length = maxf(MIN_LINE, line_length - REEL_SPEED * delta)
+
+	var to_fish: Vector2 = hooked_fish.global_position - anchor
+	var dist: float = to_fish.length()
+
+	# The cable is a hard limit: the fish can never get farther than the line.
+	if dist > line_length and dist > 0.001:
+		hooked_fish.global_position = anchor + to_fish.normalized() * line_length
+		dist = line_length
+
+	cable.update_rope(anchor, hooked_fish.global_position, line_length, delta)
+
+	if dist <= CATCH_DIST:
+		_land_fish()
 
 
-func reload_fraction() -> float:
-	if spear_ready:
-		return 1.0
-	return clampf(1.0 - spear_reload / SPEAR_RELOAD, 0.0, 1.0)
-
-
-func aim_direction() -> Vector2:
-	if gun != null and gun.has_method("aim_direction"):
-		return gun.aim_direction()
-	return Vector2.RIGHT
+func _update_flying(delta: float) -> void:
+	_fly_timer += delta
+	var t := clampf(_fly_timer / FLY_TIME, 0.0, 1.0)
+	var tip := _fly_start.lerp(_fly_target, t)
+	cable.update_rope(_gun_tip(), tip, maxf(_gun_tip().distance_to(tip), 1.0), delta)
+	if t >= 1.0:
+		spear_state = SpearState.RETURNING
+		_return_timer = MISS_RETURN
 
 
 func _shoot_spear() -> void:
-	if locked or not spear_ready:
+	if locked or spear_state != SpearState.READY:
 		return
-
-	spear_ready = false
-	spear_reload = SPEAR_RELOAD
 
 	var aim := aim_direction()
 	var origin := global_position + aim * 22.0
@@ -129,7 +197,7 @@ func _shoot_spear() -> void:
 	var best_score := -1.0
 	for node in get_tree().get_nodes_in_group("fish"):
 		var fish = node
-		if fish == null or not fish.alive:
+		if fish == null or not fish.alive or fish.hooked:
 			continue
 		var to_fish: Vector2 = fish.global_position - origin
 		var dist: float = to_fish.length()
@@ -143,35 +211,100 @@ func _shoot_spear() -> void:
 			best_score = score
 			best = fish
 
-	var end_point := origin + aim * SPEAR_RANGE
 	Threat.report_player(zone, depth, 0.0, hiding)
+	var anchor := _gun_tip()
+
 	if best != null:
-		var data: Dictionary = best.spear_hit()
-		Economy.add_catch(data)
-		carried_count = Economy.carried.size()
-		end_point = best.global_position
-		var value: int = int(data.get("value", 0))
-		spear_result.emit(true, "%s  +%s" % [String(data.get("name", "Fish")), Economy.format_rp(value)])
-		Threat.pulse_threat(3.5 + float(data.get("weight", 1.0)) * 0.5)
-		best.queue_free()
+		hooked_fish = best
+		hooked_fish.hook(self)
+		line_length = clampf(anchor.distance_to(hooked_fish.global_position), MIN_LINE, MAX_LINE)
+		cable.attach(anchor, hooked_fish.global_position, line_length)
+		spear_state = SpearState.HOOKED
+		spear_ready = false
+		var data: Dictionary = hooked_fish.catch_data()
+		spear_result.emit(true, "Hooked %s — hold R to reel it in" % String(data.get("name", "fish")))
+		Threat.pulse_threat(3.0 + float(data.get("weight", 1.0)) * 0.5)
 	else:
-		spear_result.emit(false, "The spear comes back empty.")
+		_fly_start = anchor
+		_fly_target = origin + aim * SPEAR_RANGE
+		_fly_timer = 0.0
+		spear_state = SpearState.FLYING
+		spear_ready = false
+		cable.attach(anchor, _fly_start, 1.0)
+		spear_result.emit(false, "The spear flies wide. Reeling the empty line.")
 		Threat.pulse_threat(1.5)
 
-	_draw_spear_line(origin, end_point)
 
-
-func _draw_spear_line(from: Vector2, to: Vector2) -> void:
-	var parent := get_parent()
-	if parent == null:
+func _land_fish() -> void:
+	if hooked_fish == null or not is_instance_valid(hooked_fish):
+		_reset_spear()
 		return
-	var line := Line2D.new()
-	line.points = PackedVector2Array([from, to])
-	line.width = 2.0
-	line.default_color = Color(0.86, 0.78, 0.55, 0.95)
-	line.z_index = 7
-	parent.add_child(line)
-	get_tree().create_timer(0.08).timeout.connect(line.queue_free)
+
+	var data: Dictionary = hooked_fish.catch_data()
+	Economy.add_catch(data)
+	carried_count = Economy.carried.size()
+	carry_weight = Economy.carried_weight()
+	spear_result.emit(
+		true,
+		"Landed %s  +%s" % [
+			String(data.get("name", "Fish")),
+			Economy.format_rp(int(data.get("value", 0))),
+		]
+	)
+	Threat.pulse_threat(1.0 + float(data.get("weight", 1.0)) * 0.3)
+
+	hooked_fish.alive = false
+	hooked_fish.queue_free()
+	hooked_fish = null
+	cable.hide_rope()
+	spear_state = SpearState.READY
+	spear_ready = true
+	line_length = 0.0
+
+
+func _reset_spear() -> void:
+	hooked_fish = null
+	cable.hide_rope()
+	spear_state = SpearState.READY
+	spear_ready = true
+	line_length = 0.0
+
+
+func spear_status_text() -> String:
+	match spear_state:
+		SpearState.READY:
+			return "SPEAR  ready"
+		SpearState.FLYING:
+			return "SPEAR  flying"
+		SpearState.HOOKED:
+			var metres := line_length / PIXELS_PER_METER
+			if reeling:
+				return "REELING  %.1f m  ·  hold R" % metres
+			return "FISH HOOKED  %.1f m  ·  hold R to reel" % metres
+		_:
+			return "SPEAR  returning"
+
+
+func spear_status_color() -> Color:
+	match spear_state:
+		SpearState.READY:
+			return Color(0.7, 0.85, 0.62)
+		SpearState.HOOKED:
+			return Color(0.95, 0.72, 0.42)
+		_:
+			return Color(0.85, 0.7, 0.45)
+
+
+func reload_fraction() -> float:
+	if spear_state == SpearState.HOOKED:
+		return clampf(1.0 - (line_length - CATCH_DIST) / (MAX_LINE - CATCH_DIST), 0.0, 1.0)
+	return 1.0 if spear_state == SpearState.READY else 0.0
+
+
+func aim_direction() -> Vector2:
+	if gun != null and gun.has_method("aim_direction"):
+		return gun.aim_direction()
+	return Vector2.RIGHT
 
 
 func _update_zone() -> void:

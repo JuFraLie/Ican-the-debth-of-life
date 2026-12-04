@@ -6,6 +6,7 @@ const HUDScript := preload("res://scripts/ui/hud.gd")
 const BoatScript := preload("res://scripts/world/boat.gd")
 const SurfaceScript := preload("res://scripts/world/water_surface.gd")
 const FishScript := preload("res://scripts/world/fish.gd")
+const MonsterScript := preload("res://scripts/world/monster.gd")
 
 const PIXELS_PER_METER := 32.0
 const EXIT_DURATION := 8.0
@@ -31,6 +32,7 @@ const DEPTH_BANDS := [
 var player: Node
 var hud: CanvasLayer
 var boat: Node2D
+var monster: Node2D
 
 var background: ColorRect
 var canvas_modulate: CanvasModulate
@@ -56,6 +58,7 @@ func _ready() -> void:
 	_build_boat()
 	_spawn_fish()
 	_spawn_player()
+	_build_monster()
 	_build_hud()
 
 	GameClock.running = false
@@ -80,6 +83,8 @@ func _start_run() -> void:
 	_hunt_grace = 0.0
 	GameClock.running = true
 	player.locked = false
+	if monster != null:
+		monster.end_hunt()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.set_gameplay_visible(true)
 
@@ -209,6 +214,8 @@ func _end_run(title: String, body: String) -> void:
 	GameClock.running = false
 	if player != null:
 		player.locked = true
+	if monster != null:
+		monster.end_hunt()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.set_prompt("")
 	hud.show_ending(title, body)
@@ -221,6 +228,18 @@ func _on_hunt_warning() -> void:
 func _on_hunt_started() -> void:
 	_hunt_grace_active = true
 	_hunt_grace = HUNT_GRACE
+	if monster != null:
+		monster.begin_hunt()
+
+
+func _on_monster_caught() -> void:
+	if _ending:
+		return
+	_end_run(
+		"Ending 3 — Eaten",
+		"The Sea King came up out of the dark and took Raka whole.\n\n"
+		+ "The bill is still on the table. The sea does not negotiate."
+	)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -475,6 +494,17 @@ func _spawn_player() -> void:
 	camera.limit_smoothed = true
 
 
+func _build_monster() -> void:
+	monster = Node2D.new()
+	monster.name = "SeaKing"
+	monster.set_script(MonsterScript)
+	monster.z_index = 7
+	monster.scale = Vector2(1.35, 1.35)
+	add_child(monster)
+	monster.setup(player)
+	monster.caught_player.connect(_on_monster_caught)
+
+
 func _build_hud() -> void:
 	hud = HUDScript.new()
 	add_child(hud)
@@ -490,6 +520,9 @@ func _update_background() -> void:
 	# At 6:00 the run turns from noon to night over 90 seconds.
 	var t: float = GameClock.elapsed
 	var night := clampf((t - 360.0) / 90.0, 0.0, 1.0)
+	# The hunt always drags the sea into darkness, even if it woke early.
+	if Threat.hunt_active:
+		night = maxf(night, 0.85)
 
 	# One flat colour per depth band. No gradients, no shader.
 	var band := int(clampf(floor(cam_depth / 24.0), 0.0, float(DEPTH_BANDS.size() - 1)))

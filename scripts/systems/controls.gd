@@ -12,6 +12,8 @@ func _ready() -> void:
 	_add("toggle_light", KEY_T)
 	_add("spear", KEY_SPACE)
 	_add_mouse("spear", MOUSE_BUTTON_LEFT)
+	_add("reel", KEY_R)
+	_add_mouse("reel", MOUSE_BUTTON_RIGHT)
 
 
 func _add(action: StringName, key: int) -> void:
