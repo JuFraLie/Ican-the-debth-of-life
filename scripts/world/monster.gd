@@ -2,13 +2,27 @@ extends Node2D
 ## The Sea King. A huge flat-shaded silhouette that hunts the diver once the
 ## hidden clock runs out or the diver goes too deep. It does not teleport:
 ## it rises from the dark and physically chases, and touches to end the run.
+## All tuning lives in the inspector (scenes/world/monster.tscn).
 
 signal caught_player
 
-const CHASE_SPEED := 148.0
-const CONTACT_RADIUS := 120.0
-const SPAWN_OFFSET := Vector2(-1050.0, 900.0)
-const BODY_COLOR := Color(0.055, 0.07, 0.08)
+@export_group("Chase")
+@export var chase_speed := 148.0
+@export var surge_amount := 0.14
+@export var surge_rate := 1.7
+@export var turn_speed := 5.0
+@export var contact_radius := 120.0
+@export var spawn_offset := Vector2(-1050.0, 900.0)
+
+@export_group("Bounds")
+@export var chase_min := Vector2(-6000.0, 200.0)
+@export var chase_max := Vector2(6000.0, 4980.0)
+@export var spawn_min := Vector2(-5800.0, 900.0)
+@export var spawn_max := Vector2(5800.0, 4900.0)
+
+@export_group("Placeholder Art")
+@export var body_size := Vector2(340.0, 170.0)
+@export var body_color := Color(0.055, 0.07, 0.08)
 
 var active := false
 var target: Node2D = null
@@ -30,9 +44,9 @@ func begin_hunt() -> void:
 	_caught = false
 	visible = true
 	_time = 0.0
-	global_position = target.global_position + SPAWN_OFFSET
-	global_position.x = clampf(global_position.x, -5800.0, 5800.0)
-	global_position.y = clampf(global_position.y, 900.0, 4900.0)
+	global_position = target.global_position + spawn_offset
+	global_position.x = clampf(global_position.x, spawn_min.x, spawn_max.x)
+	global_position.y = clampf(global_position.y, spawn_min.y, spawn_max.y)
 	rotation = (target.global_position - global_position).angle()
 	set_physics_process(true)
 
@@ -57,14 +71,14 @@ func _physics_process(delta: float) -> void:
 
 	var dir := to_player / dist
 	# A slow surge, not a smooth glide.
-	var speed := CHASE_SPEED * (1.0 + 0.14 * sin(_time * 1.7))
+	var speed := chase_speed * (1.0 + surge_amount * sin(_time * surge_rate))
 	global_position += dir * speed * delta
-	rotation = lerp_angle(rotation, dir.angle(), 1.0 - exp(-5.0 * delta))
+	rotation = lerp_angle(rotation, dir.angle(), 1.0 - exp(-turn_speed * delta))
 
-	global_position.x = clampf(global_position.x, -6000.0, 6000.0)
-	global_position.y = clampf(global_position.y, 200.0, 4980.0)
+	global_position.x = clampf(global_position.x, chase_min.x, chase_max.x)
+	global_position.y = clampf(global_position.y, chase_min.y, chase_max.y)
 
-	if dist < CONTACT_RADIUS:
+	if dist < contact_radius:
 		_caught = true
 		active = false
 		set_physics_process(false)
@@ -73,4 +87,4 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	# PLACEHOLDER: one big block. No eyes, fins, or extra shapes.
-	draw_rect(Rect2(-170.0, -85.0, 340.0, 170.0), BODY_COLOR)
+	draw_rect(Rect2(-body_size * 0.5, body_size), body_color)

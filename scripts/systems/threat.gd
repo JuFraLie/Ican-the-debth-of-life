@@ -10,13 +10,13 @@ signal hunt_started
 
 enum State { CALM, SIGNS, STALKING, ATTACK }
 
-const HUNT_TIME := 570.0
-const WARNING_LEAD := 30.0
-const DEEP_HUNT_DEPTH := 100.0
+var HUNT_TIME := 570.0
+var WARNING_LEAD := 30.0
+var DEEP_HUNT_DEPTH := 100.0
 
-const ZONE_RATES := {1: 0.0, 2: 0.2, 3: 0.6, 4: 1.5}
-const HIDE_RELIEF := 2.0
-const SHALLOW_DECAY := 0.3
+var ZONE_RATES := {1: 0.0, 2: 0.2, 3: 0.6, 4: 1.5}
+var HIDE_RELIEF := 2.0
+var SHALLOW_DECAY := 0.3
 
 var value := 0.0
 var state: int = State.CALM
@@ -32,6 +32,17 @@ var hunt_active := false
 
 var warning_sent := false
 var _last_emitted := -1.0
+
+
+func apply_tuning(tuning: GameTuning) -> void:
+	if tuning == null:
+		return
+	HUNT_TIME = tuning.hunt_time
+	WARNING_LEAD = tuning.warning_lead
+	DEEP_HUNT_DEPTH = tuning.deep_hunt_depth
+	ZONE_RATES = tuning.zone_rates
+	HIDE_RELIEF = tuning.hide_relief
+	SHALLOW_DECAY = tuning.shallow_decay
 
 
 func reset_run() -> void:

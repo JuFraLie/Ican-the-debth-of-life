@@ -3,14 +3,19 @@ class_name SpearCable
 ## The spear line. A small verlet rope with real sag and tension.
 ## One end is pinned to the spear gun, the other to the spear tip / hooked fish.
 ## Nothing here is animated by hand: the rope is simulated every frame.
+## Rope feel and colours are exported on the Player/SpearCable node.
 
-const SEGMENTS := 18
-const GRAVITY := 70.0
-const DAMPING := 0.9
-const ITERATIONS := 4
-
-const ROPE_COLOR := Color(0.82, 0.75, 0.55, 0.95)
-const SPEAR_COLOR := Color(0.72, 0.66, 0.5)
+@export_range(1, 64) var segments := 18
+@export var gravity := 70.0
+@export var damping := 0.9
+@export var iterations := 4
+@export var line_width := 1.8
+@export var rope_color := Color(0.82, 0.75, 0.55, 0.95)
+@export var spear_color := Color(0.72, 0.66, 0.5)
+@export var tip_length := 24.0
+@export var tip_thickness := 4.0
+@export var spear_head_length := 14.0
+@export var spear_head_width := 5.0
 
 var active := false
 var length := 0.0
@@ -28,8 +33,8 @@ func _ready() -> void:
 	z_index = 9
 	position = Vector2.ZERO
 	_line = Line2D.new()
-	_line.width = 1.8
-	_line.default_color = ROPE_COLOR
+	_line.width = line_width
+	_line.default_color = rope_color
 	_line.joint_mode = Line2D.LINE_JOINT_ROUND
 	_line.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	_line.end_cap_mode = Line2D.LINE_CAP_ROUND
@@ -43,10 +48,10 @@ func attach(start: Vector2, end: Vector2, total_length: float) -> void:
 	visible = true
 	length = maxf(total_length, 1.0)
 	_show_tip = true
-	_points.resize(SEGMENTS + 1)
-	_prev.resize(SEGMENTS + 1)
-	for i in range(SEGMENTS + 1):
-		var p := start.lerp(end, float(i) / float(SEGMENTS))
+	_points.resize(segments + 1)
+	_prev.resize(segments + 1)
+	for i in range(segments + 1):
+		var p := start.lerp(end, float(i) / float(segments))
 		_points[i] = p
 		_prev[i] = p
 	_tip_pos = end
@@ -63,7 +68,7 @@ func update_rope(start: Vector2, end: Vector2, total_length: float, delta: float
 	_tip_pos = end
 	_tip_angle = (end - start).angle()
 
-	var n := SEGMENTS
+	var n := segments
 	var seg := length / float(n)
 	var dist := start.distance_to(end)
 
@@ -74,17 +79,17 @@ func update_rope(start: Vector2, end: Vector2, total_length: float, delta: float
 			_points[i] = p
 			_prev[i] = p
 	else:
-		var gravity := GRAVITY * delta * delta
+		var gravity_step := gravity * delta * delta
 		for i in range(1, n):
 			var p: Vector2 = _points[i]
-			var velocity: Vector2 = (p - _prev[i]) * DAMPING
+			var velocity: Vector2 = (p - _prev[i]) * damping
 			_prev[i] = p
-			_points[i] = p + velocity + Vector2(0.0, gravity)
+			_points[i] = p + velocity + Vector2(0.0, gravity_step)
 
 		_points[0] = start
 		_points[n] = end
 
-		for _iter in range(ITERATIONS):
+		for _iter in range(iterations):
 			_points[0] = start
 			for i in range(n):
 				var a: Vector2 = _points[i]
@@ -104,7 +109,8 @@ func update_rope(start: Vector2, end: Vector2, total_length: float, delta: float
 func hide_rope() -> void:
 	active = false
 	visible = false
-	_line.points = PackedVector2Array()
+	if _line != null:
+		_line.points = PackedVector2Array()
 
 
 func _update_line() -> void:
@@ -119,13 +125,13 @@ func _draw() -> void:
 	var b: Vector2 = _points[_points.size() - 1]
 	var ang: float = (b - a).angle() if b.distance_to(a) > 0.01 else _tip_angle
 	draw_set_transform(b, ang, Vector2.ONE)
-	draw_rect(Rect2(-24.0, -2.0, 24.0, 4.0), SPEAR_COLOR)
+	draw_rect(Rect2(-tip_length, -tip_thickness * 0.5, tip_length, tip_thickness), spear_color)
 	draw_colored_polygon(
 		PackedVector2Array([
-			Vector2(0.0, -5.0),
-			Vector2(14.0, 0.0),
-			Vector2(0.0, 5.0),
+			Vector2(0.0, -spear_head_width),
+			Vector2(spear_head_length, 0.0),
+			Vector2(0.0, spear_head_width),
 		]),
-		SPEAR_COLOR
+		spear_color
 	)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

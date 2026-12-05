@@ -28,10 +28,10 @@ script = ExtResource("3_gun")
 [node name="Flashlight" type="PointLight2D" parent="SpearGun"]
 visible = false
 position = Vector2(34, 0)
-offset = Vector2(128, 0)
+offset = Vector2(256, 0)
 color = Color(1, 0.94, 0.8, 1)
-energy = 1.5
-texture_scale = 2.6
+energy = 1.2
+texture_scale = 2.0
 
 [node name="SpearCable" type="Node2D" parent="."]
 top_level = true

@@ -33,7 +33,7 @@ horror comes from a decision the player made.
 
 1. Start on the boat at noon. See the hospital bill and the money target.
 2. Dive, hunt fish, and surface whenever needed to breathe and drop fish on the boat.
-3. Watch the light and the radio. Night falls at 6:00; the hunt begins at 9:30.
+3. Watch the light and the radio. The sun becomes the moon at 9:00; the hunt begins at 9:30.
 4. When the target is reached, choose: leave now or stay for more money.
 5. Leave by boat before the hunt reaches Raka, or be hunted.
 
@@ -97,21 +97,21 @@ The clock is **hidden** from the player. The light carries it.
 | Time | Event |
 | --- | --- |
 | 0:00 | Noon. Warm, bright water, calm fish. |
-| 6:00 | Night begins. Light and water darken quickly. |
+| 9:00 | The sun becomes the moon. Light and water darken quickly. |
 | 9:30 | The monster hunts everywhere, including the shallows and the surface. |
 | 10:00 | The run ends. |
 
-The hunt is at a fixed 9:30. **Swimming to 100 m or deeper wakes the monster
+The hunt is at a fixed 9:30. **Swimming to 190 m or deeper wakes the monster
 early.** Threat changes mood and sound, not the hunt time.
 
 `Threat/sec = ZoneRate + NoiseInput + BloodInput + CarryInput − HidingRelief`
 
 | Zone | Depth | ZoneRate (per sec) | Notes |
 | --- | --- | --- | --- |
-| 1 Shallows | 0–15 m | 0 | Hunt at 9:30. Safe before that. |
-| 2 Reef | 15–35 m | 0.2 | Hunt at 9:00. First sound cues, distant shadows. |
-| 3 Drop-off | 35–60 m | 0.6 | Darkness, uncanny fish. |
-| 4 Abyss | 60 m+ | 1.5 | The monster's territory. Entering 100 m wakes the hunt. |
+| 1 Shallows | 0–20 m | 0 | Hunt at 9:30. Safe before that. |
+| 2 Reef | 20–45 m | 0.2 | Hunt at 9:00. First sound cues, distant shadows. |
+| 3 Drop-off | 45–85 m | 0.6 | Darkness, uncanny fish. |
+| 4 Abyss | 85 m+ | 1.5 | The monster's territory. Entering 190 m wakes the hunt. |
 
 - **NoiseInput:** spear shot +4, thrashing wounded fish +1.5/s, fast swimming +0.5/s.
 - **BloodInput:** each wounded fish on the belt +0.4/s.
@@ -201,7 +201,7 @@ templates: school, ambush, aggressive. Uncanny fish get one scripted trait each.
 ## 7. Progression and Economy
 
 - **Money target:** Rp 800.000 (hospital bill). Tune so a careful player reaches
-  it before 6:00, just before the sea turns to night.
+  it before 9:00, just before the sun gives way to the moon.
 - **Tier 2:** Rp 1.600.000 (recovery, clears the debt).
 - **Spear replacement:** Rp 15.000.
 - No upgrades during the dive. Optional starting gear choice before the dive.
@@ -211,9 +211,9 @@ templates: school, ambush, aggressive. Uncanny fish get one scripted trait each.
 
 ## 8. Story Structure and Endings
 
-1. **0:00–6:00:** warm noon, normal fish, Zones 1–3 open, cozy surface.
-2. **6:00:** the sea turns to night; the water darkens rapidly.
-3. **9:30:** the monster hunts. Swimming to 100 m or deeper wakes it early.
+1. **0:00–9:00:** warm noon, normal fish, Zones 1–3 open, cozy surface.
+2. **9:00:** the sun becomes the moon; the water darkens rapidly.
+3. **9:30:** the monster hunts. Swimming to 190 m or deeper wakes it early.
 4. **Ending 1 — You Got the Money:** Raka reaches the boat with at least
    Rp 800.000. The bill is paid; something moves under the boat.
 5. **Ending 2 — Not Enough:** Raka reaches the boat with less than Rp 800.000.
@@ -226,12 +226,12 @@ There are no other endings. No drowning, no oxygen failure.
 
 - **Audio is the main horror tool:** muffled breathing, heartbeat, creaking,
   sudden silence. (Audio is still placeholder in the slice.)
-- **Light:** warm, cozy noon at the surface; night falls at 6:00; light fades
-  hard with depth; a torch with limited battery; near-black abyss. The water
-  colour and the sky are the clock; there is no digital timer.
-- **Art:** every visual is **exactly one block with no animation** — the diver,
-  the spear gun (its own block), fish, boat, rocks, ledges and surface. These
-  are deliberate placeholders to be replaced one at a time later.
+- **Light:** warm, cozy noon and sun at the surface; the moon takes over at
+  9:00; light fades hard with depth; a torch with limited battery; near-black
+  abyss. The water colour and the sky are the clock; there is no digital timer.
+- **Art:** the diver, spear gun, fish and boat are still simple blocks with no
+  animation. Rocks, coral and kelp are natural seafloor scenery now, but the
+  real art pass is still to come.
 - **UI:** minimal. No oxygen gauge. Money, belt, depth, zone and spear state
   only. No big HUD bars and no visible clock.
 
@@ -242,9 +242,9 @@ There are no other endings. No drowning, no oxygen failure.
 - **Systems already in the slice:**
   - 2D swimming controller with inertia, drag, sprint and hold-still.
   - Depth zones with no oxygen and no drowning.
-  - Hidden 10-minute clock: noon → night at 6:00 → hunt at 9:30.
+  - Hidden 10-minute clock: noon → moon at 9:00 → hunt at 9:30.
   - Threat mood driven by zone, depth, sprint noise and hiding.
-  - Deep-water trigger: 100 m or below wakes the monster early.
+  - Deep-water trigger: 190 m or below wakes the monster early.
   - Boat exit with an interruptible 8-second engine pull.
   - Fish roster across four depth bands with flee and hooked-run behaviour.
   - Mouse-aimed harpoon with a verlet cable: hook, payout, reel, land.
@@ -252,7 +252,7 @@ There are no other endings. No drowning, no oxygen failure.
   - Unloading catch at the boat for money; deposit only on the boat.
   - Exactly three endings: money, not enough, eaten.
   - Radio messages, intro, ending screens and restart.
-  - Procedural seabed, drop-off, ledges, fish and boat, all blocks.
+  - Procedural seabed and drop-off, irregular rocks, coral and kelp, fish and boat.
   - Debug overlay (F1), debug money (F2) and forced hunt (F4).
 - **Next:** the Sea King attack beat and audio, wounded-fish struggles and
   blood, then the real art pass.
@@ -273,14 +273,14 @@ There are no other endings. No drowning, no oxygen failure.
 - **View:** 2D side-view. Depth is vertical.
 - **Start:** the run begins at the surface at noon; the player swims down from the boat.
 - **Vibes:** warm and cozy at the surface, dark and oppressive at the bottom.
-- **Night:** at 6:00 the sea transitions from noon to night and darkens fast.
+- **Night:** at 9:00 the sun becomes the moon and the sea darkens fast.
 - **Art:** every fish, the diver and the world are flat blocks. The Sea King is a
   larger flat-shaded silhouette. No sprites, no animation. Gameplay first.
 - **Money target:** Rp 800.000 (Tier 1). Tier 2 is not used by the endings yet.
 - **Child:** off screen, through radio only.
 - **Clock:** hidden; light and water colour carry time. No digital timer in the HUD.
 - **Dive length:** one dive, about 10 minutes; the dive is the whole game.
-- **Hunt:** fixed at 9:30; 100 m or deeper wakes the monster early.
+- **Hunt:** fixed at 9:30; 190 m or deeper wakes the monster early.
 - **Hunt escape window:** 40 seconds from hunt start to reach the boat.
 - **Endings:** exactly three — money, not enough, eaten.
 - **Monster:** one visible Sea King that rises at the hunt, chases and eats.

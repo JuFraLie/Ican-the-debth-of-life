@@ -1,10 +1,20 @@
 extends Node2D
 ## PLACEHOLDER SPEAR GUN: its own single block, aimed with the mouse.
 ## Kept as a separate node so it can be swapped for a real asset later.
+## Length, thickness and colour are exported on the Player/SpearGun node.
 
-const LENGTH := 34.0
-const THICKNESS := 8.0
-const COLOR := Color(0.62, 0.56, 0.4)
+@export var length := 34.0:
+	set(value):
+		length = value
+		queue_redraw()
+@export var thickness := 8.0:
+	set(value):
+		thickness = value
+		queue_redraw()
+@export var color := Color(0.62, 0.56, 0.4):
+	set(value):
+		color = value
+		queue_redraw()
 
 
 func _process(_delta: float) -> void:
@@ -18,4 +28,4 @@ func aim_direction() -> Vector2:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0.0, -THICKNESS * 0.5, LENGTH, THICKNESS), COLOR)
+	draw_rect(Rect2(0.0, -thickness * 0.5, length, thickness), color)

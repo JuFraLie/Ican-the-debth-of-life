@@ -6,13 +6,23 @@ signal money_changed(boat_total: int)
 signal target_reached(tier: int)
 signal catch_deposited(value: int)
 
-const TIER_ONE := 800_000
-const TIER_TWO := 1_600_000
-const SPEAR_REPLACEMENT := 15_000
+var TIER_ONE := 800_000
+var TIER_TWO := 1_600_000
+var SPEAR_REPLACEMENT := 15_000
+var ZONE_VALUE_BONUS := {1: 1.0, 2: 1.3, 3: 1.8, 4: 2.5}
 
 var boat_money := 0
 var carried: Array[Dictionary] = []
 var tier_reached := 0
+
+
+func apply_tuning(tuning: GameTuning) -> void:
+	if tuning == null:
+		return
+	TIER_ONE = tuning.tier_one
+	TIER_TWO = tuning.tier_two
+	SPEAR_REPLACEMENT = tuning.spear_replacement
+	ZONE_VALUE_BONUS = tuning.zone_value_bonus
 
 
 func reset_run() -> void:
@@ -81,14 +91,7 @@ func _check_tier() -> void:
 
 ## Value = base * size * condition * depth bonus (GDD 4.4).
 func catch_value(base_value: int, size_mult: float, condition_mult: float, zone: int) -> int:
-	var depth_bonus := 1.0
-	match zone:
-		2:
-			depth_bonus = 1.3
-		3:
-			depth_bonus = 1.8
-		4:
-			depth_bonus = 2.5
+	var depth_bonus: float = float(ZONE_VALUE_BONUS.get(zone, 1.0))
 	return int(round(base_value * size_mult * condition_mult * depth_bonus))
 
 

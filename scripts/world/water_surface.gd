@@ -1,6 +1,21 @@
+@tool
 extends Node2D
-## PLACEHOLDER: the surface is one long block. No animation.
+class_name WaterSurface
+## The flat line of the sea surface. Edit the length or colour in the inspector.
+
+@export var length := 12500.0:
+	set(value):
+		length = value
+		queue_redraw()
+@export var thickness := 4.0:
+	set(value):
+		thickness = value
+		queue_redraw()
+@export var fill_color := Color(0.4, 0.72, 0.85, 0.7):
+	set(value):
+		fill_color = value
+		queue_redraw()
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-6250.0, -2.0, 12500.0, 4.0), Color(0.4, 0.72, 0.85, 0.7))
+	draw_rect(Rect2(-length * 0.5, -thickness * 0.5, length, thickness), fill_color)

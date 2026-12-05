@@ -10,22 +10,52 @@ class_name SwimController
 signal spear_result(hit: bool, label: String)
 
 const PIXELS_PER_METER := 32.0
-const SWIM_SPEED := 132.0
-const SPRINT_SPEED := 225.0
-const ACCEL := 3.4
-const DRAG := 2.6
-const SPEAR_RANGE := 360.0
-const SPEAR_CONE := 0.72
-
-const MAX_LINE := 520.0
-const MIN_LINE := 46.0
-const LINE_PULL := 118.0
-const REEL_SPEED := 250.0
-const CATCH_DIST := 62.0
-const FLY_TIME := 0.12
-const MISS_RETURN := 0.35
 
 enum SpearState { READY, FLYING, HOOKED, RETURNING }
+
+@export_group("Swimming")
+@export var swim_speed := 132.0
+@export var sprint_speed := 225.0
+@export var acceleration := 3.4
+@export var drag := 2.6
+@export var carry_weight_slowdown := 0.06
+@export var carry_min_speed_multiplier := 0.55
+
+@export_group("Harpoon")
+@export var spear_range := 360.0
+@export var spear_cone := 0.72
+@export var max_line := 520.0
+@export var min_line := 46.0
+@export var line_pull := 118.0
+@export var reel_speed := 250.0
+@export var catch_distance := 62.0
+@export var fly_time := 0.12
+@export var miss_return_time := 0.35
+
+@export_group("Flashlight")
+@export var light_battery := 180.0
+@export var flashlight_energy := 1.2
+@export var flashlight_low_battery := 20.0
+@export var flashlight_flicker_speed := 0.02
+## Half-width of the cone at the lens and at the far edge, as a fraction of
+## half the texture height. The cone widens smoothly from near to far.
+@export var flashlight_cone_near := 0.03
+@export var flashlight_cone_far := 0.95
+## Brightness at the middle of the beam vs. its soft outer edge.
+@export var flashlight_center_strength := 0.9
+@export var flashlight_edge_strength := 0.15
+## How quickly the light fades with distance. Higher = shorter useful throw.
+@export_range(0.5, 4.0) var flashlight_falloff := 1.4
+@export var flashlight_texture_width := 256
+@export var flashlight_texture_height := 128
+
+@export_group("Depths")
+@export var reef_depth := 20.0
+@export var dropoff_depth := 45.0
+@export var abyss_depth := 85.0
+
+@export_group("World")
+@export var world_bounds := Rect2(-6200.0, -70.0, 12400.0, 5000.0)
 
 var depth := 0.0
 var zone := 1
@@ -33,10 +63,8 @@ var hiding := false
 var sprinting := false
 var moving := false
 var locked := false
-var light_battery := 180.0
 var carry_weight := 0.0
 var carried_count := 0
-var world_bounds := Rect2(-6200.0, -70.0, 12400.0, 5000.0)
 
 var spear_state: int = SpearState.READY
 var spear_ready := true
@@ -61,7 +89,9 @@ var _return_timer := 0.0
 func _ready() -> void:
 	add_to_group("player")
 	flashlight.visible = false
+	flashlight.energy = flashlight_energy
 	flashlight.texture = _make_flashlight_texture()
+	_anchor_flashlight_beam()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -75,7 +105,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if locked:
-		velocity = velocity.move_toward(Vector2.ZERO, DRAG * 24.0 * delta)
+		velocity = velocity.move_toward(Vector2.ZERO, drag * 24.0 * delta)
 		return
 
 	depth = maxf(0.0, global_position.y / PIXELS_PER_METER)
@@ -96,10 +126,10 @@ func _physics_process(delta: float) -> void:
 	moving = wish.length() > 0.05
 	sprinting = moving and Input.is_action_pressed("sprint") and not hiding
 
-	var speed := SWIM_SPEED
+	var speed := swim_speed
 	if sprinting:
-		speed = SPRINT_SPEED
-	speed *= clampf(1.0 - carry_weight * 0.06, 0.55, 1.0)
+		speed = sprint_speed
+	speed *= clampf(1.0 - carry_weight * carry_weight_slowdown, carry_min_speed_multiplier, 1.0)
 
 	# A taut line drags on the diver.
 	var tug := 0.0
@@ -113,7 +143,7 @@ func _physics_process(delta: float) -> void:
 		speed *= 0.85
 
 	var target := wish * speed
-	var rate := ACCEL if moving else DRAG
+	var rate := acceleration if moving else drag
 	velocity = velocity.lerp(target, 1.0 - exp(-rate * delta))
 	move_and_slide()
 
@@ -157,11 +187,11 @@ func _update_hooked(delta: float) -> void:
 	var anchor := _gun_tip()
 
 	# The fish keeps paying line out while it runs.
-	line_length = minf(MAX_LINE, line_length + LINE_PULL * delta)
+	line_length = minf(max_line, line_length + line_pull * delta)
 
 	# The player wins line back by reeling.
 	if reeling:
-		line_length = maxf(MIN_LINE, line_length - REEL_SPEED * delta)
+		line_length = maxf(min_line, line_length - reel_speed * delta)
 
 	var to_fish: Vector2 = hooked_fish.global_position - anchor
 	var dist: float = to_fish.length()
@@ -173,18 +203,18 @@ func _update_hooked(delta: float) -> void:
 
 	cable.update_rope(anchor, hooked_fish.global_position, line_length, delta)
 
-	if dist <= CATCH_DIST:
+	if dist <= catch_distance:
 		_land_fish()
 
 
 func _update_flying(delta: float) -> void:
 	_fly_timer += delta
-	var t := clampf(_fly_timer / FLY_TIME, 0.0, 1.0)
+	var t := clampf(_fly_timer / fly_time, 0.0, 1.0)
 	var tip := _fly_start.lerp(_fly_target, t)
 	cable.update_rope(_gun_tip(), tip, maxf(_gun_tip().distance_to(tip), 1.0), delta)
 	if t >= 1.0:
 		spear_state = SpearState.RETURNING
-		_return_timer = MISS_RETURN
+		_return_timer = miss_return_time
 
 
 func _shoot_spear() -> void:
@@ -201,12 +231,12 @@ func _shoot_spear() -> void:
 			continue
 		var to_fish: Vector2 = fish.global_position - origin
 		var dist: float = to_fish.length()
-		if dist < 1.0 or dist > SPEAR_RANGE:
+		if dist < 1.0 or dist > spear_range:
 			continue
 		var facing_dot: float = to_fish.normalized().dot(aim)
-		if facing_dot < SPEAR_CONE:
+		if facing_dot < spear_cone:
 			continue
-		var score := facing_dot - (dist / SPEAR_RANGE) * 0.25
+		var score := facing_dot - (dist / spear_range) * 0.25
 		if score > best_score:
 			best_score = score
 			best = fish
@@ -217,7 +247,7 @@ func _shoot_spear() -> void:
 	if best != null:
 		hooked_fish = best
 		hooked_fish.hook(self)
-		line_length = clampf(anchor.distance_to(hooked_fish.global_position), MIN_LINE, MAX_LINE)
+		line_length = clampf(anchor.distance_to(hooked_fish.global_position), min_line, max_line)
 		cable.attach(anchor, hooked_fish.global_position, line_length)
 		spear_state = SpearState.HOOKED
 		spear_ready = false
@@ -226,7 +256,7 @@ func _shoot_spear() -> void:
 		Threat.pulse_threat(3.0 + float(data.get("weight", 1.0)) * 0.5)
 	else:
 		_fly_start = anchor
-		_fly_target = origin + aim * SPEAR_RANGE
+		_fly_target = origin + aim * spear_range
 		_fly_timer = 0.0
 		spear_state = SpearState.FLYING
 		spear_ready = false
@@ -297,7 +327,7 @@ func spear_status_color() -> Color:
 
 func reload_fraction() -> float:
 	if spear_state == SpearState.HOOKED:
-		return clampf(1.0 - (line_length - CATCH_DIST) / (MAX_LINE - CATCH_DIST), 0.0, 1.0)
+		return clampf(1.0 - (line_length - catch_distance) / (max_line - catch_distance), 0.0, 1.0)
 	return 1.0 if spear_state == SpearState.READY else 0.0
 
 
@@ -309,11 +339,11 @@ func aim_direction() -> Vector2:
 
 func _update_zone() -> void:
 	var next := 1
-	if depth >= 60.0:
+	if depth >= abyss_depth:
 		next = 4
-	elif depth >= 35.0:
+	elif depth >= dropoff_depth:
 		next = 3
-	elif depth >= 15.0:
+	elif depth >= reef_depth:
 		next = 2
 
 	if next != _last_zone:
@@ -335,8 +365,8 @@ func _update_flashlight(delta: float) -> void:
 	if light_battery <= 0.0:
 		flashlight.visible = false
 		return
-	if light_battery < 20.0:
-		flashlight.energy = 1.5 * (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.02))
+	if light_battery < flashlight_low_battery:
+		flashlight.energy = flashlight_energy * (0.55 + 0.45 * sin(Time.get_ticks_msec() * flashlight_flicker_speed))
 
 
 func _update_camera(delta: float) -> void:
@@ -361,19 +391,30 @@ func is_underwater() -> bool:
 	return depth > 0.5
 
 
+func _anchor_flashlight_beam() -> void:
+	# PointLight2D draws its texture centred on `offset`. Put the bright left
+	# edge of the cone at the gun muzzle so none of the beam is wasted behind
+	# the diver. Increase the Flashlight node's texture_scale for more range.
+	var texture_size := flashlight.texture.get_size()
+	flashlight.offset = Vector2(texture_size.x * flashlight.texture_scale * 0.5, 0.0)
+
+
 func _make_flashlight_texture() -> ImageTexture:
-	var w := 256
-	var h := 128
+	var w := flashlight_texture_width
+	var h := flashlight_texture_height
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	for y in range(h):
 		var ny := (float(y) / float(h - 1)) * 2.0 - 1.0
 		for x in range(w):
 			var nx := float(x) / float(w - 1)
-			# Narrow cone expanding from the left edge (x=0) toward +X.
-			var half_width := 0.06 + nx * 0.42
-			var lateral := absf(ny) / half_width
-			var radial := 1.0 - clampf(lateral, 0.0, 1.0)
-			var dist_fade := 1.0 - clampf(nx, 0.0, 1.0)
-			var alpha := radial * radial * dist_fade
+			# The cone starts narrow at the lens and widens toward the far edge.
+			var half_width := lerpf(flashlight_cone_near, flashlight_cone_far, nx)
+			var lateral := clampf(absf(ny) / maxf(half_width, 0.001), 0.0, 1.0)
+			# Soft round beam: bright in the middle, zero outside the cone rim.
+			var cone := 1.0 - lateral
+			var angular := lerpf(flashlight_edge_strength, flashlight_center_strength, smoothstep(0.0, 0.7, cone)) * cone
+			# Real flashlights lose strength steadily as the beam travels.
+			var dist_fade := pow(1.0 - nx, flashlight_falloff)
+			var alpha := clampf(angular * dist_fade, 0.0, 1.0)
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
 	return ImageTexture.create_from_image(img)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WorldSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/world_settings.gd" id="1_settings"]
+
+[resource]
+script = ExtResource("1_settings")
+pixels_per_meter = 32.0
+world_left = -6200.0
+world_right = 6200.0
+world_top = -70.0
+world_bottom = 8000.0
+floor_bottom = 8300.0
+shallow_depth = 14.0
+shelf_depth = 58.0
+drop_depth = 150.0
+abyss_depth = 230.0
+shallow_wave = 0.6
+abyss_wave = 5.0

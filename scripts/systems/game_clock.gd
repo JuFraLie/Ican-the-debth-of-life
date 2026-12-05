@@ -1,22 +1,30 @@
 extends Node
 ## The single run clock. One real second is one in-game minute.
 ## The clock itself is hidden from the player: the light carries it.
-## 0:00 = noon, 6:00 = night falls, 9:30 = the hunt.
+## 0:00 = noon, 9:00 = night falls, 9:30 = the hunt.
 
 signal time_changed(elapsed: float, clock_text: String)
 signal phase_changed(phase: int)
 
 enum Phase { NOON, NIGHT }
 
-const NIGHT_TIME := 360.0
-const RUN_LENGTH := 600.0
-const NOON_HOUR := 12
+var NIGHT_TIME := 540.0
+var RUN_LENGTH := 600.0
+var NOON_HOUR := 12
 
 var elapsed := 0.0
 var running := false
 var phase: int = Phase.NOON
 
 var _last_clock_second := -1
+
+
+func apply_tuning(tuning: GameTuning) -> void:
+	if tuning == null:
+		return
+	NIGHT_TIME = tuning.night_time
+	RUN_LENGTH = tuning.run_length
+	NOON_HOUR = tuning.noon_hour
 
 
 func _ready() -> void:
