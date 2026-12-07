@@ -7,13 +7,13 @@ func _ready() -> void:
 	_add("swim_up", KEY_W)
 	_add("swim_down", KEY_S)
 	_add("sprint", KEY_SHIFT)
-	_add("hide", KEY_H)
 	_add("interact", KEY_E)
 	_add("toggle_light", KEY_T)
 	_add("spear", KEY_SPACE)
 	_add_mouse("spear", MOUSE_BUTTON_LEFT)
 	_add("reel", KEY_R)
 	_add_mouse("reel", MOUSE_BUTTON_RIGHT)
+	_add("belt", KEY_TAB)
 
 
 func _add(action: StringName, key: int) -> void:

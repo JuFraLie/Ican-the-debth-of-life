@@ -2,13 +2,10 @@ extends Node
 ## Everything that has to do with money. Fish only become money when they
 ## are dropped on the boat, so a catch carried during death is lost.
 
-signal money_changed(boat_total: int)
 signal target_reached(tier: int)
-signal catch_deposited(value: int)
 
 var TIER_ONE := 800_000
 var TIER_TWO := 1_600_000
-var SPEAR_REPLACEMENT := 15_000
 var ZONE_VALUE_BONUS := {1: 1.0, 2: 1.3, 3: 1.8, 4: 2.5}
 
 var boat_money := 0
@@ -21,7 +18,6 @@ func apply_tuning(tuning: GameTuning) -> void:
 		return
 	TIER_ONE = tuning.tier_one
 	TIER_TWO = tuning.tier_two
-	SPEAR_REPLACEMENT = tuning.spear_replacement
 	ZONE_VALUE_BONUS = tuning.zone_value_bonus
 
 
@@ -29,7 +25,6 @@ func reset_run() -> void:
 	boat_money = 0
 	carried.clear()
 	tier_reached = 0
-	money_changed.emit(boat_money)
 
 
 ## catch data: { "name": String, "value": int, "weight": float, "condition": float }
@@ -51,32 +46,18 @@ func carried_weight() -> float:
 	return total
 
 
-func drop_all() -> void:
-	carried.clear()
-
-
 func deposit_all() -> int:
-	var total := 0
-	for entry in carried:
-		total += int(entry.get("value", 0))
+	var total := carried_value()
 	carried.clear()
 	if total > 0:
 		boat_money += total
-		money_changed.emit(boat_money)
-		catch_deposited.emit(total)
 		_check_tier()
 	return total
-
-
-func lose_spear() -> void:
-	boat_money = maxi(0, boat_money - SPEAR_REPLACEMENT)
-	money_changed.emit(boat_money)
 
 
 ## Debug-only credit so endings can be tested before fish exist.
 func debug_credit(amount: int) -> void:
 	boat_money += amount
-	money_changed.emit(boat_money)
 	_check_tier()
 
 

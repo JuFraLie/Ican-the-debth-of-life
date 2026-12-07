@@ -4,8 +4,6 @@ extends Node2D
 ## player reels it in. Fish are spawned by FishSpawner, but you can also drop a
 ## fish.tscn into the scene and edit its exports by hand.
 
-signal caught(fish: Node2D)
-
 @export_group("Catch")
 @export var fish_name := "Fish"
 @export var base_value := 10_000
@@ -20,10 +18,8 @@ signal caught(fish: Node2D)
 @export var flee_speed_multiplier := 2.8
 @export var run_speed := 78.0
 @export var run_speed_per_stat := 1.6
-@export var world_left := -6200.0
-@export var world_right := 6200.0
-## Horizontal patrol range. Deep fish are kept to deep water so they never
-## swim through the shallow shelf in the middle of the map.
+## Horizontal patrol range. Deep fish are kept inside the trench so they never
+## swim up the shallow cliff edges at the sides of the map.
 @export var min_x := -6200.0
 @export var max_x := 6200.0
 @export var min_y := 96.0
@@ -35,7 +31,6 @@ signal caught(fish: Node2D)
 var size_mult := 1.0
 var alive := true
 var hooked := false
-var line_length := 0.0
 
 var _direction := -1.0
 var _base_y := 0.0
@@ -81,7 +76,7 @@ func _physics_process(delta: float) -> void:
 
 	var fleeing := false
 	var player: Node = get_tree().get_first_node_in_group("player")
-	if player != null and not player.hiding:
+	if player != null:
 		var to_player: Vector2 = player.global_position - global_position
 		if to_player.length() < flee_radius and to_player.length() > 1.0:
 			_direction = signf(to_player.x)
@@ -91,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	position.x += _direction * current_speed * delta
 	position.y = _base_y
 
-	# Patrol inside the fish's own depth band instead of crossing the shelf.
+	# Patrol inside the fish's own depth band without climbing the trench walls.
 	if position.x < min_x:
 		position.x = min_x
 		_direction = 1.0
@@ -135,14 +130,6 @@ func catch_data() -> Dictionary:
 		"weight": weight,
 		"condition": 1.0,
 	}
-
-
-## Legacy entry point kept for anything that still calls it directly.
-func spear_hit() -> Dictionary:
-	alive = false
-	var data := catch_data()
-	caught.emit(self)
-	return data
 
 
 func _draw() -> void:

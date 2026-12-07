@@ -56,26 +56,24 @@ func spawn() -> Array[Node]:
 			var depth_m := rng.randf_range(depth_range.x, depth_range.y)
 			var required_floor := depth_m + floor_clearance_m
 
-			# Find water deep enough for this fish. The middle of the map is a
-			# shallow shelf, so deep fish must spawn toward the drop-off/abyss.
+			# Find water deep enough for this fish. The centre of the map is the
+			# trench, so deep fish naturally gather there.
 			var x := 0.0
 			var found := false
-			for attempt in range(24):
+			for _attempt in range(24):
 				x = rng.randf_range(settings.world_left + edge_margin, settings.world_right - edge_margin)
 				if settings.floor_depth(x) >= required_floor:
 					found = true
 					break
 			if not found:
-				x = settings.world_right - edge_margin
+				x = 0.0
 
 			var y := depth_m * settings.pixels_per_meter
 			y = maxf(y, min_depth_m * settings.pixels_per_meter)
 
 			var fish := fish_scene.instantiate()
 			fish.position = Vector2(x, y)
-			fish.world_left = settings.world_left
-			fish.world_right = settings.world_right
-			var bounds := _patrol_bounds(depth_m, x)
+			var bounds := _patrol_bounds(depth_m)
 			fish.min_x = bounds.x
 			fish.max_x = bounds.y
 			fish.min_y = min_depth_m * settings.pixels_per_meter
@@ -87,32 +85,33 @@ func spawn() -> Array[Node]:
 
 
 ## Horizontal range a fish can patrol at this depth without leaving the water.
-func _patrol_bounds(depth_m: float, x: float) -> Vector2:
+func _patrol_bounds(depth_m: float) -> Vector2:
 	var outer_margin := edge_margin
 	var left := settings.world_left + outer_margin
 	var right := settings.world_right - outer_margin
+	var required := depth_m + floor_clearance_m
 
-	# The middle of the map is shallow, so deep fish are fenced into the side
-	# where the seabed is below them. Shallow fish can roam the whole map.
-	if settings.floor_depth(0.0) >= depth_m + floor_clearance_m:
+	# Shallow fish can cross the whole map above the shelf.
+	if required <= settings.shallow_depth:
 		return Vector2(left, right)
 
-	var limit := _depth_limit_x(depth_m + floor_clearance_m) + 80.0
-	if x >= 0.0:
-		left = maxf(left, limit)
-	else:
-		right = minf(right, -limit)
-	return Vector2(left, right)
+	# If even the map edges are deep enough, the fish may roam the whole map.
+	if settings.floor_depth(left) >= required and settings.floor_depth(right) >= required:
+		return Vector2(left, right)
+
+	# The trench is deepest at the centre, so deep fish stay inside it.
+	var limit := maxf(_depth_limit_x(required) - 80.0, 0.0)
+	return Vector2(maxf(left, -limit), minf(right, limit))
 
 
+## Furthest |x| from the centre where the seabed is still at least target_depth.
 func _depth_limit_x(target_depth: float) -> float:
-	# The floor profile is symmetric, so only the positive side is searched.
 	var lo := 0.0
 	var hi := settings.world_right
-	for i in range(40):
+	for _i in range(40):
 		var mid := (lo + hi) * 0.5
 		if settings.floor_depth(mid) >= target_depth:
-			hi = mid
-		else:
 			lo = mid
-	return hi
+		else:
+			hi = mid
+	return lo

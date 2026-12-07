@@ -53,14 +53,6 @@ func _ensure_collision() -> void:
 	_shape.polygon = _polygon
 
 
-func floor_depth(x: float) -> float:
-	return settings.floor_depth(x) if settings != null else 0.0
-
-
-func floor_y(x: float) -> float:
-	return settings.floor_y(x) if settings != null else 0.0
-
-
 func _draw() -> void:
 	if _polygon.size() >= 3:
 		draw_colored_polygon(_polygon, fill_color)

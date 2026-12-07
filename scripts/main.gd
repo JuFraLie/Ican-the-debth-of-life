@@ -1,10 +1,17 @@
 extends Node2D
 ## Runs the dive. The world itself is assembled from scene nodes in main.tscn:
-## the seabed, rocks, seafloor life, boat, fish spawner, player, Sea King and
-## HUD are all editable in the editor. This script only owns the run rules.
+## the seabed, boat, fish spawner, player, Sea King, ocean light and HUD are all
+## editable in the editor. This script only owns the run rules.
 
 @export var world_settings: WorldSettings
 @export var game_tuning: GameTuning
+
+@export_group("Water Surface")
+## World y of the water line. The player is clamped below this and can never
+## break the surface, but can still swim anywhere in the water beneath it.
+@export var water_surface_y := 0.0
+## How far below the surface the diver is kept, in pixels.
+@export var surface_swim_margin := 26.0
 
 @export_group("Run Rules")
 @export var exit_duration := 8.0
@@ -12,53 +19,10 @@ extends Node2D
 @export var boat_interact_distance := 235.0
 @export var boat_interact_max_depth := 5.0
 
-@export_group("Light")
-## Flat colour bands, one per band_depth_m of depth. No gradients.
-@export var depth_bands: Array[Color] = [
-	Color(0.16, 0.52, 0.63),
-	Color(0.12, 0.43, 0.55),
-	Color(0.09, 0.33, 0.45),
-	Color(0.07, 0.24, 0.36),
-	Color(0.08, 0.22, 0.34),
-	Color(0.09, 0.22, 0.34),
-	Color(0.11, 0.24, 0.36),
-]
-@export var surface_color := Color(0.47, 0.7, 0.82)
-@export var band_depth_m := 24.0
-@export var night_fade_start := 540.0
-@export var night_fade_seconds := 30.0
-## Brightness of the canvas at full night. Put all darkness here, not in the
-## background colour, so the flashlight still lights the water.
-@export_range(0.01, 1.0) var night_brightness := 0.08
-## The hunt instantly forces at least this much night.
-@export_range(0.0, 1.0) var hunt_min_darkness := 1.0
-## Overall ambient multiplier. Lower makes the whole sea darker.
-@export_range(0.1, 1.0) var ambient_brightness := 0.75
-
-@export_group("Sun and Moon")
-## Warm daylight that keeps the shallows readable.
-@export var sun_color := Color(1.0, 0.95, 0.82)
-@export var sun_energy := 0.5
-## Cool moonlight. Switches on at the 9-minute mark or when something notices you.
-@export var moon_color := Color(0.55, 0.72, 1.0)
-@export var moon_energy := 0.38
-## Elapsed seconds when the sun hands over to the moon (540 = the 9-minute mark).
-@export var moon_time := 540.0
-@export var moon_fade_seconds := 3.0
-
-## Ambient light fades from full at the surface to this at depth_dim_end_m.
-@export var depth_dim_min := 0.3
-@export var depth_dim_start_m := 8.0
-@export var depth_dim_end_m := 190.0
-
 @onready var player: Node = $Player
 @onready var hud: CanvasLayer = $HUD
 @onready var boat: Node2D = $Boat
 @onready var monster: Node2D = $SeaKing
-@onready var background: Polygon2D = $Background
-@onready var canvas_modulate: CanvasModulate = $CanvasModulate
-@onready var sun_light: DirectionalLight2D = $SunLight
-@onready var moon_light: DirectionalLight2D = $MoonLight
 
 var _exiting := false
 var _exit_progress := 0.0
@@ -70,24 +34,19 @@ var _hunt_grace_active := false
 func _ready() -> void:
 	randomize()
 	_apply_tuning()
-	GameClock.reset_run()
-	Threat.reset_run()
-	Economy.reset_run()
 
 	_configure_player()
 	monster.setup(player)
 	monster.caught_player.connect(_on_monster_caught)
 	hud.setup(player)
 
-	GameClock.running = false
-	player.locked = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-	Threat.hunt_warning.connect(_on_hunt_warning)
 	Threat.hunt_started.connect(_on_hunt_started)
-	hud.intro_closed.connect(_start_run)
 
-	_update_background()
+	# No title screen: the dive begins immediately. The story intro will be its
+	# own scene later, so this scene drops straight into the water.
+	_start_run()
 
 
 func _apply_tuning() -> void:
@@ -105,11 +64,15 @@ func _configure_player() -> void:
 	var right := world_settings.world_right
 	var top := world_settings.world_top
 	var bottom := world_settings.world_bottom
+
+	# The diver lives in the water column. The surface is a hard ceiling: the
+	# player can swim right up to it but can never break through into the air.
+	var swim_top := water_surface_y + surface_swim_margin
 	player.world_bounds = Rect2(
 		left + 50.0,
-		top + 28.0,
+		swim_top,
 		right - left - 100.0,
-		bottom - 60.0
+		bottom - swim_top - 60.0
 	)
 
 	var camera: Camera2D = player.camera
@@ -138,8 +101,6 @@ func _start_run() -> void:
 
 
 func _process(delta: float) -> void:
-	_update_background()
-
 	if _ending:
 		return
 
@@ -197,7 +158,6 @@ func _unload_catch() -> void:
 		return
 	Economy.deposit_all()
 	hud.show_radio("Unloaded %d fish for %s." % [count, Economy.format_rp(value)], 5.0)
-	Threat.set_blood_input(0.0)
 
 
 func _begin_exit() -> void:
@@ -269,10 +229,6 @@ func _end_run(title: String, body: String) -> void:
 	hud.show_ending(title, body)
 
 
-func _on_hunt_warning() -> void:
-	pass
-
-
 func _on_hunt_started() -> void:
 	_hunt_grace_active = true
 	_hunt_grace = hunt_grace
@@ -305,50 +261,3 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F4:
 			Threat.force_hunt()
 			hud.show_radio("DEBUG: hunt forced.")
-
-
-func _update_background() -> void:
-	if player == null or background == null or world_settings == null:
-		return
-
-	var cam_depth := maxf(0.0, player.camera.global_position.y / world_settings.pixels_per_meter)
-
-	# At the 9-minute mark the run turns from day to night over night_fade_seconds.
-	var t: float = GameClock.elapsed
-	var night := clampf((t - night_fade_start) / night_fade_seconds, 0.0, 1.0)
-	# The hunt always drags the sea into darkness, even if it woke early.
-	if Threat.hunt_active:
-		night = maxf(night, hunt_min_darkness)
-
-	# The sun hands over to the moon at 9:00, or the moment something notices us.
-	var moon := 0.0
-	if Threat.hunt_active or Threat.warning_sent:
-		moon = 1.0
-	else:
-		moon = clampf((t - (moon_time - moon_fade_seconds)) / maxf(moon_fade_seconds, 0.01), 0.0, 1.0)
-
-	# One flat colour per depth band. No gradients, no shader.
-	var band := int(clampf(floor(cam_depth / band_depth_m), 0.0, float(depth_bands.size() - 1)))
-	var base: Color = depth_bands[band]
-	if cam_depth < 0.4:
-		base = surface_color
-	# Keep the water colour fairly bright: darkness is applied through
-	# CanvasModulate below, which does NOT dim the added light. That way the
-	# flashlight keeps working when night or the hunt turns the sea black.
-	background.color = base
-
-	# Night and the hunt darken the whole canvas, but never the flashlight beam.
-	var depth_dim := lerpf(1.0, depth_dim_min, smoothstep(depth_dim_start_m, depth_dim_end_m, cam_depth))
-	var dim := ambient_brightness * depth_dim * lerpf(1.0, night_brightness, night)
-	canvas_modulate.color = Color(dim, dim, dim)
-
-	# Sun and moon are real ambient lights, added on top of the canvas tint.
-	# They keep the world readable and give the flashlight something to cut
-	# through, even in the abyss.
-	var celestial := lerpf(0.55, 1.0, depth_dim)
-	if sun_light != null:
-		sun_light.color = sun_color
-		sun_light.energy = sun_energy * (1.0 - moon) * celestial
-	if moon_light != null:
-		moon_light.color = moon_color
-		moon_light.energy = moon_energy * moon * celestial

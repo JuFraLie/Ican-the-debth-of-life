@@ -3,27 +3,22 @@ extends Node
 ## The clock itself is hidden from the player: the light carries it.
 ## 0:00 = noon, 9:00 = night falls, 9:30 = the hunt.
 
-signal time_changed(elapsed: float, clock_text: String)
 signal phase_changed(phase: int)
 
 enum Phase { NOON, NIGHT }
 
 var NIGHT_TIME := 540.0
-var RUN_LENGTH := 600.0
 var NOON_HOUR := 12
 
 var elapsed := 0.0
 var running := false
 var phase: int = Phase.NOON
 
-var _last_clock_second := -1
-
 
 func apply_tuning(tuning: GameTuning) -> void:
 	if tuning == null:
 		return
 	NIGHT_TIME = tuning.night_time
-	RUN_LENGTH = tuning.run_length
 	NOON_HOUR = tuning.noon_hour
 
 
@@ -36,8 +31,6 @@ func reset_run() -> void:
 	elapsed = 0.0
 	running = false
 	phase = Phase.NOON
-	_last_clock_second = -1
-	time_changed.emit(elapsed, clock_text())
 	phase_changed.emit(phase)
 
 
@@ -50,11 +43,6 @@ func _process(delta: float) -> void:
 	if new_phase != phase:
 		phase = new_phase
 		phase_changed.emit(phase)
-
-	var second := int(elapsed)
-	if second != _last_clock_second:
-		_last_clock_second = second
-		time_changed.emit(elapsed, clock_text())
 
 
 func current_phase() -> int:

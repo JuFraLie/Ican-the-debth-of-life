@@ -6,8 +6,7 @@ class_name SwimController
 ## The spear is a tethered harpoon. It no longer reloads by itself:
 ##   shoot -> the fish is hooked -> the fish runs and pays out the cable
 ##   -> hold REEL to drag it back -> the fish is landed and the spear returns.
-
-signal spear_result(hit: bool, label: String)
+## A missed spear stays out there until the player reels it back in.
 
 const PIXELS_PER_METER := 32.0
 
@@ -22,15 +21,14 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 @export var carry_min_speed_multiplier := 0.55
 
 @export_group("Harpoon")
-@export var spear_range := 360.0
+@export var spear_range := 520.0
 @export var spear_cone := 0.72
-@export var max_line := 520.0
+@export var max_line := 680.0
 @export var min_line := 46.0
 @export var line_pull := 118.0
 @export var reel_speed := 250.0
 @export var catch_distance := 62.0
 @export var fly_time := 0.12
-@export var miss_return_time := 0.35
 
 @export_group("Flashlight")
 @export var light_battery := 180.0
@@ -39,15 +37,15 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 @export var flashlight_flicker_speed := 0.02
 ## Half-width of the cone at the lens and at the far edge, as a fraction of
 ## half the texture height. The cone widens smoothly from near to far.
-@export var flashlight_cone_near := 0.03
-@export var flashlight_cone_far := 0.95
+@export var flashlight_cone_near := 0.06
+@export var flashlight_cone_far := 1.0
 ## Brightness at the middle of the beam vs. its soft outer edge.
 @export var flashlight_center_strength := 0.9
 @export var flashlight_edge_strength := 0.15
 ## How quickly the light fades with distance. Higher = shorter useful throw.
 @export_range(0.5, 4.0) var flashlight_falloff := 1.4
 @export var flashlight_texture_width := 256
-@export var flashlight_texture_height := 128
+@export var flashlight_texture_height := 224
 
 @export_group("Depths")
 @export var reef_depth := 20.0
@@ -59,27 +57,20 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 
 var depth := 0.0
 var zone := 1
-var hiding := false
 var sprinting := false
 var moving := false
 var locked := false
 var carry_weight := 0.0
-var carried_count := 0
 
 var spear_state: int = SpearState.READY
-var spear_ready := true
 var line_length := 0.0
 var hooked_fish: Node2D = null
 var reeling := false
 
-var _last_zone := 0
-var _was_underwater := false
 var _fly_start := Vector2.ZERO
 var _fly_target := Vector2.ZERO
 var _fly_timer := 0.0
-var _return_timer := 0.0
 
-@onready var visual: Node2D = $Visual
 @onready var camera: Camera2D = $Camera
 @onready var flashlight: PointLight2D = $SpearGun/Flashlight
 @onready var gun: Node2D = $SpearGun
@@ -110,21 +101,17 @@ func _physics_process(delta: float) -> void:
 
 	depth = maxf(0.0, global_position.y / PIXELS_PER_METER)
 	carry_weight = Economy.carried_weight()
-	carried_count = Economy.carried.size()
 	reeling = Input.is_action_pressed("reel")
 	_update_spear(delta)
 	_update_zone()
 	_update_flashlight(delta)
 
-	hiding = Input.is_action_pressed("hide")
 	var wish := Input.get_vector("swim_left", "swim_right", "swim_up", "swim_down")
-	if hiding:
-		wish = Vector2.ZERO
-	elif wish.length() > 1.0:
+	if wish.length() > 1.0:
 		wish = wish.normalized()
 
 	moving = wish.length() > 0.05
-	sprinting = moving and Input.is_action_pressed("sprint") and not hiding
+	sprinting = moving and Input.is_action_pressed("sprint")
 
 	var speed := swim_speed
 	if sprinting:
@@ -153,7 +140,7 @@ func _physics_process(delta: float) -> void:
 	_update_camera(delta)
 
 	var sprint_noise := 0.5 if sprinting else 0.0
-	Threat.report_player(zone, depth, sprint_noise, hiding)
+	Threat.report_player(zone, depth, sprint_noise)
 
 
 # ---------------------------------------------------------------------------
@@ -174,9 +161,7 @@ func _update_spear(delta: float) -> void:
 		SpearState.FLYING:
 			_update_flying(delta)
 		SpearState.RETURNING:
-			_return_timer = maxf(0.0, _return_timer - delta)
-			if _return_timer <= 0.0:
-				_reset_spear()
+			_update_returning(delta)
 
 
 func _update_hooked(delta: float) -> void:
@@ -214,7 +199,16 @@ func _update_flying(delta: float) -> void:
 	cable.update_rope(_gun_tip(), tip, maxf(_gun_tip().distance_to(tip), 1.0), delta)
 	if t >= 1.0:
 		spear_state = SpearState.RETURNING
-		_return_timer = miss_return_time
+
+
+func _update_returning(delta: float) -> void:
+	var anchor := _gun_tip()
+	if reeling:
+		_fly_target = _fly_target.move_toward(anchor, reel_speed * delta)
+	var dist := _fly_target.distance_to(anchor)
+	cable.update_rope(anchor, _fly_target, maxf(dist, 1.0), delta)
+	if dist <= catch_distance:
+		_reset_spear()
 
 
 func _shoot_spear() -> void:
@@ -241,7 +235,7 @@ func _shoot_spear() -> void:
 			best_score = score
 			best = fish
 
-	Threat.report_player(zone, depth, 0.0, hiding)
+	Threat.report_player(zone, depth, 0.0)
 	var anchor := _gun_tip()
 
 	if best != null:
@@ -250,18 +244,14 @@ func _shoot_spear() -> void:
 		line_length = clampf(anchor.distance_to(hooked_fish.global_position), min_line, max_line)
 		cable.attach(anchor, hooked_fish.global_position, line_length)
 		spear_state = SpearState.HOOKED
-		spear_ready = false
 		var data: Dictionary = hooked_fish.catch_data()
-		spear_result.emit(true, "Hooked %s — hold R to reel it in" % String(data.get("name", "fish")))
 		Threat.pulse_threat(3.0 + float(data.get("weight", 1.0)) * 0.5)
 	else:
 		_fly_start = anchor
 		_fly_target = origin + aim * spear_range
 		_fly_timer = 0.0
 		spear_state = SpearState.FLYING
-		spear_ready = false
 		cable.attach(anchor, _fly_start, 1.0)
-		spear_result.emit(false, "The spear flies wide. Reeling the empty line.")
 		Threat.pulse_threat(1.5)
 
 
@@ -272,15 +262,7 @@ func _land_fish() -> void:
 
 	var data: Dictionary = hooked_fish.catch_data()
 	Economy.add_catch(data)
-	carried_count = Economy.carried.size()
 	carry_weight = Economy.carried_weight()
-	spear_result.emit(
-		true,
-		"Landed %s  +%s" % [
-			String(data.get("name", "Fish")),
-			Economy.format_rp(int(data.get("value", 0))),
-		]
-	)
 	Threat.pulse_threat(1.0 + float(data.get("weight", 1.0)) * 0.3)
 
 	hooked_fish.alive = false
@@ -288,7 +270,6 @@ func _land_fish() -> void:
 	hooked_fish = null
 	cable.hide_rope()
 	spear_state = SpearState.READY
-	spear_ready = true
 	line_length = 0.0
 
 
@@ -296,39 +277,7 @@ func _reset_spear() -> void:
 	hooked_fish = null
 	cable.hide_rope()
 	spear_state = SpearState.READY
-	spear_ready = true
 	line_length = 0.0
-
-
-func spear_status_text() -> String:
-	match spear_state:
-		SpearState.READY:
-			return "SPEAR  ready"
-		SpearState.FLYING:
-			return "SPEAR  flying"
-		SpearState.HOOKED:
-			var metres := line_length / PIXELS_PER_METER
-			if reeling:
-				return "REELING  %.1f m  ·  hold R" % metres
-			return "FISH HOOKED  %.1f m  ·  hold R to reel" % metres
-		_:
-			return "SPEAR  returning"
-
-
-func spear_status_color() -> Color:
-	match spear_state:
-		SpearState.READY:
-			return Color(0.7, 0.85, 0.62)
-		SpearState.HOOKED:
-			return Color(0.95, 0.72, 0.42)
-		_:
-			return Color(0.85, 0.7, 0.45)
-
-
-func reload_fraction() -> float:
-	if spear_state == SpearState.HOOKED:
-		return clampf(1.0 - (line_length - catch_distance) / (max_line - catch_distance), 0.0, 1.0)
-	return 1.0 if spear_state == SpearState.READY else 0.0
 
 
 func aim_direction() -> Vector2:
@@ -346,16 +295,7 @@ func _update_zone() -> void:
 	elif depth >= reef_depth:
 		next = 2
 
-	if next != _last_zone:
-		_last_zone = next
-		zone = next
-	else:
-		zone = next
-
-	if depth > 0.8 and not _was_underwater:
-		_was_underwater = true
-	elif depth <= 0.5 and _was_underwater:
-		_was_underwater = false
+	zone = next
 
 
 func _update_flashlight(delta: float) -> void:
@@ -373,22 +313,6 @@ func _update_camera(delta: float) -> void:
 	var look_ahead := signf(velocity.x) * 34.0
 	camera.position.x = lerpf(camera.position.x, look_ahead, 1.0 - exp(-2.0 * delta))
 	camera.position.y = lerpf(camera.position.y, -46.0, 1.0 - exp(-2.0 * delta))
-
-
-func zone_name() -> String:
-	match zone:
-		1:
-			return "SHALLOWS"
-		2:
-			return "REEF"
-		3:
-			return "DROP-OFF"
-		_:
-			return "ABYSS"
-
-
-func is_underwater() -> bool:
-	return depth > 0.5
 
 
 func _anchor_flashlight_beam() -> void:

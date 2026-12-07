@@ -27,37 +27,30 @@ extends Resource
 @export var abyss_wave := 5.0
 
 
-## Depth in metres of the seabed at world x.
+## Depth in metres of the seabed at world x (deep Mariana Trench in the middle,
+## high shallow shelves on the left and right).
 func floor_depth(x: float) -> float:
 	var ax := absf(x)
-	var d := shallow_depth
-	if ax < 900.0:
-		d = shallow_depth + sin(x * 0.01) * shallow_wave
-	elif ax < 1300.0:
-		var t := (ax - 900.0) / 400.0
-		d = lerpf(shallow_depth, shelf_depth, smoothstep(0.0, 1.0, t))
-	elif ax < 1900.0:
-		var t2 := (ax - 1300.0) / 600.0
-		d = lerpf(shelf_depth, drop_depth, smoothstep(0.0, 1.0, t2))
-	elif ax < 2800.0:
-		var t3 := (ax - 1900.0) / 900.0
-		d = lerpf(drop_depth, abyss_depth, smoothstep(0.0, 1.0, t3))
+	var d := abyss_depth
+	if ax < 350.0:
+		d = abyss_depth + sin(x * 0.006) * abyss_wave
+	elif ax < 800.0:
+		var t := (ax - 350.0) / 450.0
+		d = lerpf(abyss_depth, drop_depth, smoothstep(0.0, 1.0, t)) + sin(x * 0.03) * 4.0
+	elif ax < 1250.0:
+		var t2 := (ax - 800.0) / 450.0
+		d = lerpf(drop_depth, shelf_depth, smoothstep(0.0, 1.0, t2)) + sin(x * 0.04) * 3.0
+	elif ax < 1650.0:
+		var t3 := (ax - 1250.0) / 400.0
+		d = lerpf(shelf_depth, shallow_depth, smoothstep(0.0, 1.0, t3))
 	else:
-		d = abyss_depth + sin(x * 0.002) * abyss_wave
+		d = shallow_depth + sin(x * 0.012) * shallow_wave
 	return d
 
 
 ## World y of the seabed at world x.
 func floor_y(x: float) -> float:
 	return floor_depth(x) * pixels_per_meter
-
-
-func depth_to_y(depth_m: float) -> float:
-	return depth_m * pixels_per_meter
-
-
-func y_to_depth(y: float) -> float:
-	return y / pixels_per_meter
 
 
 ## Sampling range (metres) used when fish are scattered into each depth zone.

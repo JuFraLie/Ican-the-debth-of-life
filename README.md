@@ -10,8 +10,8 @@ behind the sea and the moon takes over, and at **9:30** something comes up from
 the dark. Earn the money and leave before then.
 
 > **Placeholder art warning:** the diver, spear gun, fish and boat are still
-> plain blocks with no animation. Rocks, coral and kelp are now natural
-> seafloor scenery, but the real art pass is still to come.
+> plain blocks with no animation. The seabed is deliberately bare so real rock,
+> coral and kelp assets can be placed by hand later.
 
 ## Run it
 
@@ -32,9 +32,9 @@ godot --path .
 | **Mouse** | Aim the spear gun |
 | **Left click / Space** | Fire the harpoon |
 | **R / Right click** | Reel the spear cable in |
-| **Shift** | Fast kick (more noise) |
-| **H** | Hold still and hide |
+| **Shift** | Faster swimming (more noise) |
 | **T** | Torch on/off (limited battery) |
+| **Tab** | Inspect the belt: every fish, its weight and value |
 | **E** | Unload catch at the boat, then board (hold ~8 s to pull the cord) |
 | **R** | Dive again from an ending screen |
 
@@ -68,7 +68,8 @@ thing below.
 
 ## What is in the slice
 
-- A much bigger ocean to explore: about **390 m wide** and **230 m deep**.
+- A 230 m deep trench: the centre is the deepest point and the sides climb to
+  shallow shelves, like a Mariana Trench profile.
 - 2D side-view swimming with inertia, drag, belt weight and camera follow.
 - One hidden 10-minute clock: sun to moon at 9:00, hunt at 9:30, deep water wakes it early.
 - Depth zones: Shallows, Reef, Drop-off, Abyss.
@@ -80,10 +81,10 @@ thing below.
 - **The Sea King**, a huge flat-shaded monster, rises during the hunt and
   physically chases the diver. Touching it ends the run.
 - 105 catchable fish across four depth bands, with size and depth value bonuses.
-- The hunt blacks out the sea instantly, but **the flashlight keeps its full
-  strength** — it is the only thing that still cuts through the dark.
-- Flat colour bands instead of gradients; irregular rock, coral and kelp
-  silhouettes instead of floating platform blocks.
+- The hunt drags the light away over a couple of seconds, but **the flashlight
+  keeps its full strength** — it is the only thing that still cuts through the dark.
+- Flat colour bands instead of gradients. The seabed is left bare for hand-placed
+  rock, coral and kelp assets.
 - Belt weight slows the swimmer; catch is only money once unloaded at the boat.
 - Interruptible 8-second boat escape.
 - Three endings only: got the money, not enough, eaten.
@@ -114,9 +115,8 @@ code. Open `scenes/main.tscn` and you can select everything directly:
 
 | Node | What you edit there |
 | --- | --- |
-| `Rocks` | Editable rock scatter: seed, count, size range and colours. Visual only and rooted to the seabed. |
-| `SeafloorLife` | Kelp and coral counts, depth ranges, colours and heights. Also visual only. |
 | `BottomFog` | Seabed haze height, colour and opacity. Follows the floor shape automatically. |
+| `OceanLight` | Water colour bands, depth light falloff, night darkening and sun/moon handover. |
 | `Boat` | The hull block and its warm light live in `scenes/world/boat.tscn`. |
 | `FishSpawner` | The full fish **roster**, spawn **seed**, count per species and depth ranges. Turn **spawn_on_ready** off to place fish by hand. |
 | `Player` | Speed, drag, spear range, cable length, reel speed, flashlight battery and more are exported on `player.tscn`. |
@@ -132,8 +132,8 @@ Shared tuning is in two resources you can open in the inspector:
 - `resources/game_tuning.tres` — night time, hunt time, deep-water trigger,
   threat rates, money tiers and depth value bonuses.
 
-`main.gd` now only runs the dive rules (exit, endings, night light). It no
-longer creates world geometry.
+`main.gd` now only runs the dive rules (exit, endings, boat interaction).
+`OceanLight` owns all water colour and lighting.
 
 ## Project layout
 
@@ -150,7 +150,7 @@ resources/
   world_settings.tres     shared world size + floor profile
   game_tuning.tres        shared clock/threat/economy tuning
 scripts/
-  main.gd                 dive rules, night light, boat exit, endings
+  main.gd                 dive rules, boat interaction, endings
   player/
     swim_controller.gd    2D movement, harpoon state, hook/reel, torch
     diver_visual.gd       one-block player placeholder
@@ -166,9 +166,8 @@ scripts/
   world/
     world_settings.gd     shared world-size resource type
     seabed.gd             floor polygon + collision from WorldSettings
-    rock_scatter.gd       irregular seabed rocks, rooted to the floor
-    seafloor_life.gd      kelp and coral scenery, no collision
     bottom_fog.gd         seafloor haze layer, follows the floor profile
+    ocean_light.gd        water colour, depth light falloff, day/night mood
     fish_spawner.gd       scatters the editable fish roster
     fish.gd               one-block fish; flees, then runs once hooked
     monster.gd            the Sea King: flat-shaded chaser

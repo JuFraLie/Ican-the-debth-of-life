@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
+[ext_resource type="Theme" path="res://resources/ui_theme.tres" id="2_theme"]
 
 [sub_resource type="Shader" id="Shader_vignette"]
 code = "shader_type canvas_item;
@@ -32,6 +33,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme = ExtResource("2_theme")
 
 [node name="Vignette" type="ColorRect" parent="Root"]
 material = SubResource("ShaderMaterial_vignette")
@@ -52,19 +54,18 @@ anchor_right = 1.0
 offset_left = -460.0
 offset_top = 22.0
 offset_right = -28.0
-offset_bottom = 126.0
+offset_bottom = 88.0
 grow_horizontal = 0
 mouse_filter = 2
-alignment = 2
 theme_override_constants/separation = 2
 
 [node name="Money" type="Label" parent="Root/MoneyBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.93, 0.88, 0.72, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 text = "BOAT  Rp 0"
 horizontal_alignment = 2
 mouse_filter = 2
@@ -72,22 +73,42 @@ mouse_filter = 2
 [node name="Target" type="Label" parent="Root/MoneyBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.68, 0.8, 0.78, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 16
 text = "SURGERY  Rp 800.000"
 horizontal_alignment = 2
 mouse_filter = 2
 
-[node name="Belt" type="Label" parent="Root/MoneyBox"]
+[node name="ControlsBox" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -400.0
+offset_top = 100.0
+offset_right = -28.0
+offset_bottom = 340.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Keys" type="Label" parent="Root/ControlsBox"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.58, 0.72, 0.7, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 13
-text = "BELT  empty"
+theme_override_constants/line_spacing = 2
+theme_override_font_sizes/font_size = 16
+text = "WASD  swim
+SHIFT  faster
+
+CLICK / SPACE  fire
+R / RIGHT-CLICK  reel
+
+TAB  inspect belt
+T  flashlight"
 horizontal_alignment = 2
 mouse_filter = 2
 
@@ -106,29 +127,11 @@ theme_override_constants/separation = 0
 
 [node name="Depth" type="Label" parent="Root/DepthBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.93, 0.91, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 16
 text = "0 m"
-mouse_filter = 2
-
-[node name="Zone" type="Label" parent="Root/DepthBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.72, 0.7, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 13
-text = "SHALLOWS  ·  ↑ ~0s"
-mouse_filter = 2
-
-[node name="Spear" type="Label" parent="Root/DepthBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.78, 0.6, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 13
-text = "SPEAR ready"
 mouse_filter = 2
 
 [node name="Prompt" type="Label" parent="Root"]
@@ -144,10 +147,10 @@ offset_right = 460.0
 offset_bottom = -58.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_colors/font_color = Color(0.96, 0.9, 0.72, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 mouse_filter = 2
 
@@ -162,34 +165,11 @@ offset_top = 26.0
 offset_right = 560.0
 offset_bottom = 72.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0.9, 0.86, 0.7, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
-autowrap_mode = 3
-mouse_filter = 2
-
-[node name="Warning" type="Label" parent="Root"]
-visible = false
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -480.0
-offset_top = -120.0
-offset_right = 480.0
-offset_bottom = -20.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(0.92, 0.42, 0.3, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 30
-horizontal_alignment = 1
-vertical_alignment = 1
 autowrap_mode = 3
 mouse_filter = 2
 
@@ -197,14 +177,27 @@ mouse_filter = 2
 visible = false
 layout_mode = 1
 offset_left = 26.0
-offset_top = 150.0
-offset_right = 520.0
-offset_bottom = 260.0
-theme_override_colors/font_color = Color(0.55, 0.95, 0.6, 1)
-theme_override_font_sizes/font_size = 12
+offset_top = 18.0
+offset_right = 560.0
+offset_bottom = 110.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 16
 mouse_filter = 2
 
-[node name="IntroPanel" type="ColorRect" parent="Root"]
+[node name="BeltPanel" type="ColorRect" parent="Root"]
+visible = false
+layout_mode = 1
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 30.0
+offset_top = -230.0
+offset_right = 470.0
+offset_bottom = 250.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.008, 0.02, 0.028, 0.9)
+
+[node name="Margin" type="MarginContainer" parent="Root/BeltPanel"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -212,72 +205,52 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.015, 0.04, 0.05, 0.9)
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
 
-[node name="Center" type="CenterContainer" parent="Root/IntroPanel"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="Content" type="VBoxContainer" parent="Root/BeltPanel/Margin"]
+layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="IntroBox" type="VBoxContainer" parent="Root/IntroPanel/Center"]
-custom_minimum_size = Vector2(820, 0)
+[node name="BeltTitle" type="Label" parent="Root/BeltPanel/Margin/Content"]
 layout_mode = 2
-theme_override_constants/separation = 14
-alignment = 1
-
-[node name="Title" type="Label" parent="Root/IntroPanel/Center/IntroBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.9, 0.86, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 56
-text = "ICAN"
-horizontal_alignment = 1
-mouse_filter = 2
-
-[node name="Subtitle" type="Label" parent="Root/IntroPanel/Center/IntroBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.74, 0.72, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 20
-text = "The Depth of Life"
-horizontal_alignment = 1
-mouse_filter = 2
-
-[node name="Body" type="Label" parent="Root/IntroPanel/Center/IntroBox"]
-custom_minimum_size = Vector2(780, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.85, 0.76, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-autowrap_mode = 3
-mouse_filter = 2
-
-[node name="Controls" type="Label" parent="Root/IntroPanel/Center/IntroBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.52, 0.68, 0.66, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 14
-text = "[WASD] swim  ·  [MOUSE] aim  ·  [CLICK / SPACE] fire the harpoon\n[R / RIGHT-CLICK] reel the cable  ·  [H] hide  ·  [T] flashlight  ·  [E] unload / board"
-horizontal_alignment = 1
-mouse_filter = 2
-
-[node name="Begin" type="Label" parent="Root/IntroPanel/Center/IntroBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.82, 0.5, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
-text = "Click or press Enter to dive"
-horizontal_alignment = 1
+text = "BELT"
+mouse_filter = 2
+
+[node name="BeltSummary" type="Label" parent="Root/BeltPanel/Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 16
+text = "Empty  ·  0.0 kg"
+mouse_filter = 2
+
+[node name="BeltScroll" type="ScrollContainer" parent="Root/BeltPanel/Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+mouse_filter = 0
+
+[node name="BeltList" type="VBoxContainer" parent="Root/BeltPanel/Margin/Content/BeltScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="BeltFooter" type="Label" parent="Root/BeltPanel/Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 16
+text = "TAB  close"
 mouse_filter = 2
 
 [node name="EndPanel" type="ColorRect" parent="Root"]
@@ -291,48 +264,15 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.008, 0.02, 0.028, 0.93)
 
-[node name="Center" type="CenterContainer" parent="Root/EndPanel"]
+[node name="EndText" type="Label" parent="Root/EndPanel"]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="EndBox" type="VBoxContainer" parent="Root/EndPanel/Center"]
-custom_minimum_size = Vector2(760, 0)
-layout_mode = 2
-theme_override_constants/separation = 18
-alignment = 1
-
-[node name="EndTitle" type="Label" parent="Root/EndPanel/Center/EndBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.84, 0.68, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
+offset_left = 30.0
+offset_top = 30.0
+offset_right = 730.0
+offset_bottom = 430.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 38
-horizontal_alignment = 1
+theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
-mouse_filter = 2
-
-[node name="EndBody" type="Label" parent="Root/EndPanel/Center/EndBox"]
-custom_minimum_size = Vector2(700, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.8, 0.82, 0.76, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-autowrap_mode = 3
-mouse_filter = 2
-
-[node name="Again" type="Label" parent="Root/EndPanel/Center/EndBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.72, 0.68, 1)
-theme_override_colors/font_outline_color = Color(0.005, 0.02, 0.025, 0.85)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 15
-text = "Press R to dive again"
-horizontal_alignment = 1
 mouse_filter = 2

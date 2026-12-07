@@ -47,10 +47,10 @@ different decisions and endings, not from more dives.
 - **WASD** swims in eight directions with inertia and drag. No instant stops.
 - Fast swimming makes noise. Slow kicks are quiet.
 - Buoyancy: ascending is slower than descending when carrying fish (weight).
-- **Hold-breath-still** (H) stops movement and lowers noise to near zero.
-  Used to hide before the hunt.
 - Camera follows with a slight horizontal look-ahead. A vignette closes in as
   the water gets deeper.
+- **Tab** opens the belt inspector: how many fish are on the belt, each fish's
+  model, weight and value, and the total weight and value.
 
 **No oxygen meter.** The hidden 10-minute clock is the only pressure. The
 player cannot drown; only money or the monster ends the dive.
@@ -104,7 +104,7 @@ The clock is **hidden** from the player. The light carries it.
 The hunt is at a fixed 9:30. **Swimming to 190 m or deeper wakes the monster
 early.** Threat changes mood and sound, not the hunt time.
 
-`Threat/sec = ZoneRate + NoiseInput + BloodInput + CarryInput − HidingRelief`
+`Threat/sec = ZoneRate + NoiseInput − ShallowDecay`
 
 | Zone | Depth | ZoneRate (per sec) | Notes |
 | --- | --- | --- | --- |
@@ -114,16 +114,13 @@ early.** Threat changes mood and sound, not the hunt time.
 | 4 Abyss | 85 m+ | 1.5 | The monster's territory. Entering 190 m wakes the hunt. |
 
 - **NoiseInput:** spear shot +4, thrashing wounded fish +1.5/s, fast swimming +0.5/s.
-- **BloodInput:** each wounded fish on the belt +0.4/s.
-- **CarryInput:** uncanny fish carry their own curse.
-- **HidingRelief:** holding breath still, lights off, dropping wounded fish.
 - Threat decays slowly (0.3/s) in Zones 1 and 2 only.
 
 **Monster states by Threat:**
 
 1. 0–25: Nothing visible. Ambient sound shifts (fish go quiet).
 2. 25–50: Signs. A large shadow passes at the edge of vision, pressure sound, fish scatter.
-3. 50–75: Stalking. The monster circles, closer each pass. The player can still hide.
+3. 50–75: Stalking. The monster circles, closer each pass.
 4. 75–100, or the hunt time reached: Attack. Fast, lethal. Escape only by reaching the boat or releasing all carried fish.
 
 **Hard rule:** the monster cannot kill Raka before its hunt time, and every
@@ -134,7 +131,7 @@ passes). In the slice, the hunt grants 40 seconds to reach the boat.
 
 Oxygen was cut from the slice. There is no air gauge and no drowning. The
 hidden clock and the monster are the only pressures. The HUD therefore shows
-only money, belt, depth, zone and spear state.
+only money and depth; the belt opens with **Tab**.
 
 ### 4.7 Leaving the dive and endings
 
@@ -142,7 +139,7 @@ only money, belt, depth, zone and spear state.
   cord. Moving cancels the attempt.
 - Before the hunt, leaving ends the dive safely and the money decides the ending.
 - After the hunt starts, the player has about 40 seconds to reach the boat.
-- Escaping by boat is the only way to survive a hunt. Hiding only works before it starts.
+- Escaping by boat is the only way to survive a hunt.
 - **There are exactly three endings: money, not enough money, eaten.**
 
 ## 5. Fish Roster
@@ -230,20 +227,20 @@ There are no other endings. No drowning, no oxygen failure.
   9:00; light fades hard with depth; a torch with limited battery; near-black
   abyss. The water colour and the sky are the clock; there is no digital timer.
 - **Art:** the diver, spear gun, fish and boat are still simple blocks with no
-  animation. Rocks, coral and kelp are natural seafloor scenery now, but the
-  real art pass is still to come.
-- **UI:** minimal. No oxygen gauge. Money, belt, depth, zone and spear state
-  only. No big HUD bars and no visible clock.
+  animation. The seabed is left bare for hand-placed rock, coral and kelp.
+- **UI:** minimal. No oxygen gauge. Money and depth stay on screen; belt count,
+  fish models, weights and values live in the **Tab** belt inspector. No big HUD
+  bars and no visible clock.
 
 ## 10. Technical Scope
 
 - **Engine:** Godot 4.7.2, Forward+.
 - **View:** 2D side-view, 1280×720, 32 pixels = 1 metre.
 - **Systems already in the slice:**
-  - 2D swimming controller with inertia, drag, sprint and hold-still.
+  - 2D swimming controller with inertia, drag and sprint.
   - Depth zones with no oxygen and no drowning.
   - Hidden 10-minute clock: noon → moon at 9:00 → hunt at 9:30.
-  - Threat mood driven by zone, depth, sprint noise and hiding.
+  - Threat mood driven by zone, depth and sprint noise.
   - Deep-water trigger: 190 m or below wakes the monster early.
   - Boat exit with an interruptible 8-second engine pull.
   - Fish roster across four depth bands with flee and hooked-run behaviour.
@@ -251,8 +248,8 @@ There are no other endings. No drowning, no oxygen failure.
   - The Sea King: a large silhouette that chases and eats the diver.
   - Unloading catch at the boat for money; deposit only on the boat.
   - Exactly three endings: money, not enough, eaten.
-  - Radio messages, intro, ending screens and restart.
-  - Procedural seabed and drop-off, irregular rocks, coral and kelp, fish and boat.
+  - Radio messages, ending screens and restart.
+  - Procedural trench seabed, fish and boat.
   - Debug overlay (F1), debug money (F2) and forced hunt (F4).
 - **Next:** the Sea King attack beat and audio, wounded-fish struggles and
   blood, then the real art pass.
