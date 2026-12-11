@@ -24,6 +24,9 @@ class_name OceanLight
 	Color(0.11, 0.24, 0.36),
 ]
 @export var band_depth_m := 24.0
+## Over this many metres the water colour eases into the next band instead of
+## snapping to it at the band boundary.
+@export var band_blend_m := 10.0
 
 @export_group("Ambient Light")
 ## The top of the water is clamped to this depth so the surface does not blow
@@ -87,12 +90,19 @@ func _update(delta: float) -> void:
 	# metres otherwise wash out when the camera breaks the surface.
 	var light_depth := maxf(cam_depth, min_light_depth)
 
-	# One flat colour per depth band. No gradients, no shader. The band colour
-	# is the water itself; the light system below decides how much of it shows.
+	# One flat colour per depth band, but the last stretch of each band eases
+	# into the next one so the water never snaps colour at a band boundary.
 	var base := Color(0.16, 0.52, 0.63)
 	if not depth_bands.is_empty():
-		var band := int(clampf(floor(light_depth / band_depth_m), 0.0, float(depth_bands.size() - 1)))
+		var last_band := depth_bands.size() - 1
+		var band_f := clampf(light_depth / band_depth_m, 0.0, float(last_band))
+		var band := int(floor(band_f))
 		base = depth_bands[band]
+		if band < last_band:
+			var next_edge := float(band + 1) * band_depth_m
+			var blend_start := next_edge - maxf(band_blend_m, 0.01)
+			var t := clampf((light_depth - blend_start) / maxf(band_blend_m, 0.01), 0.0, 1.0)
+			base = base.lerp(depth_bands[band + 1], smoothstep(0.0, 1.0, t))
 	_background.color = base
 
 	# Natural darkness: the sun sinks at 9:00, and the hunt drags the last light
