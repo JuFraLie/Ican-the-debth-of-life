@@ -23,10 +23,12 @@ class_name OceanLight
 	Color(0.09, 0.22, 0.34),
 	Color(0.11, 0.24, 0.36),
 ]
-@export var surface_color := Color(0.47, 0.7, 0.82)
 @export var band_depth_m := 24.0
 
 @export_group("Ambient Light")
+## The top of the water is clamped to this depth so the surface does not blow
+## out. Shallow water looks exactly like 2 m.
+@export var min_light_depth := 2.0
 ## Ambient light fades naturally with water depth: every light_falloff_m of
 ## water removes most of the remaining light.
 @export var light_falloff_m := 58.0
@@ -81,15 +83,16 @@ func _update(delta: float) -> void:
 	if camera == null:
 		return
 	var cam_depth := maxf(0.0, camera.global_position.y / world_settings.pixels_per_meter)
+	# Never light the water brighter than the 2 m level: the first couple of
+	# metres otherwise wash out when the camera breaks the surface.
+	var light_depth := maxf(cam_depth, min_light_depth)
 
 	# One flat colour per depth band. No gradients, no shader. The band colour
 	# is the water itself; the light system below decides how much of it shows.
-	var base := surface_color
+	var base := Color(0.16, 0.52, 0.63)
 	if not depth_bands.is_empty():
-		var band := int(clampf(floor(cam_depth / band_depth_m), 0.0, float(depth_bands.size() - 1)))
+		var band := int(clampf(floor(light_depth / band_depth_m), 0.0, float(depth_bands.size() - 1)))
 		base = depth_bands[band]
-	if cam_depth < 0.4:
-		base = surface_color
 	_background.color = base
 
 	# Natural darkness: the sun sinks at 9:00, and the hunt drags the last light
@@ -107,7 +110,7 @@ func _update(delta: float) -> void:
 
 	# Light falls off with water depth the way real light does: fast near the
 	# top, slower in the deep. There is always a faint blue ambient glow left.
-	var depth_light := maxf(exp(-cam_depth / maxf(light_falloff_m, 0.01)), min_ambient)
+	var depth_light := maxf(exp(-light_depth / maxf(light_falloff_m, 0.01)), min_ambient)
 	# Night removes the surface light; the moon leaves only a little.
 	var surface_light := lerpf(1.0 - night_darkness, 1.0, daylight)
 	var brightness := clampf(ambient_brightness * surface_light * depth_light, 0.0, 1.0)
