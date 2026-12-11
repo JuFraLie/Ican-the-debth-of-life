@@ -45,7 +45,7 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 ## How quickly the light fades with distance. Higher = shorter useful throw.
 @export_range(0.5, 4.0) var flashlight_falloff := 1.4
 @export var flashlight_texture_width := 256
-@export var flashlight_texture_height := 224
+@export var flashlight_texture_height := 280
 
 @export_group("Depths")
 @export var reef_depth := 20.0
