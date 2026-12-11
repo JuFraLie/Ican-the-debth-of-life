@@ -15,3 +15,7 @@ Raka has one dive to earn Rp 800.000 for his child's surgery. The dive starts in
 | **T** | Flashlight on/off |
 | **E** | Interact / unload catch / board the boat |
 | **R** | Dive again from an ending screen |
+
+## Assets
+
+See [docs/ASSETS.md](docs/ASSETS.md) for the list of art and audio still needed.
