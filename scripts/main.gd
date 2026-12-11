@@ -15,7 +15,6 @@ extends Node2D
 
 @export_group("Run Rules")
 @export var exit_duration := 8.0
-@export var hunt_grace := 40.0
 @export var boat_interact_distance := 235.0
 @export var boat_interact_max_depth := 5.0
 
@@ -27,8 +26,6 @@ extends Node2D
 var _exiting := false
 var _exit_progress := 0.0
 var _ending := false
-var _hunt_grace := 0.0
-var _hunt_grace_active := false
 
 
 func _ready() -> void:
@@ -90,8 +87,6 @@ func _start_run() -> void:
 	_exiting = false
 	_exit_progress = 0.0
 	_ending = false
-	_hunt_grace_active = false
-	_hunt_grace = 0.0
 	GameClock.running = true
 	player.locked = false
 	if monster != null:
@@ -110,16 +105,6 @@ func _process(delta: float) -> void:
 
 	if not GameClock.running:
 		return
-
-	if _hunt_grace_active:
-		_hunt_grace -= delta
-		if _hunt_grace <= 0.0:
-			_end_run(
-				"Ending 3 — Eaten",
-				"Raka never reached the boat. Something rose from the dark and took him whole.\n\n"
-				+ "The bill is still on the table. The sea does not negotiate."
-			)
-			return
 
 	_update_boat_interaction()
 
@@ -218,7 +203,6 @@ func _end_run(title: String, body: String) -> void:
 		return
 	_ending = true
 	_exiting = false
-	_hunt_grace_active = false
 	GameClock.running = false
 	if player != null:
 		player.locked = true
@@ -230,8 +214,6 @@ func _end_run(title: String, body: String) -> void:
 
 
 func _on_hunt_started() -> void:
-	_hunt_grace_active = true
-	_hunt_grace = hunt_grace
 	if monster != null:
 		monster.begin_hunt()
 

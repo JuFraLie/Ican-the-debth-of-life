@@ -125,7 +125,8 @@ early.** Threat changes mood and sound, not the hunt time.
 
 **Hard rule:** the monster cannot kill Raka before its hunt time, and every
 hunt starts with at least 30 seconds of warning (fish go silent, a shadow
-passes). In the slice, the hunt grants 40 seconds to reach the boat.
+passes). There is no timer-based death; the creature only kills when it
+actually touches Raka.
 
 ### 4.6 Oxygen (removed)
 
@@ -138,7 +139,8 @@ only money and depth; the belt opens with **Tab**.
 - The boat is the only exit. Hold **E** for about 8 seconds to pull the engine
   cord. Moving cancels the attempt.
 - Before the hunt, leaving ends the dive safely and the money decides the ending.
-- After the hunt starts, the player has about 40 seconds to reach the boat.
+- After the hunt starts, the creature physically chases Raka; only its touch
+  ends the run.
 - Escaping by boat is the only way to survive a hunt.
 - **There are exactly three endings: money, not enough money, eaten.**
 
@@ -189,8 +191,8 @@ templates: school, ambush, aggressive. Uncanny fish get one scripted trait each.
   and two warm eyes in the dark. Simplified, not a texture.
 - It stays out of the run until the hunt. Then it rises from the Abyss and
   physically chases Raka, homing on his position.
-- Touching Raka ends the run (Ending 3 — Eaten). The 40-second grace is a
-  hard cap; the creature itself usually gets there first if Raka keeps fishing.
+- Touching Raka ends the run (Ending 3 — Eaten). There is no forced timer;
+  the creature must actually reach him.
 - It is slower than a sprint but faster than a normal swim, so the diver can
   kite it but cannot ignore it while reeling a fish.
 - The design goal: “I knew and I went anyway.”
@@ -278,7 +280,7 @@ There are no other endings. No drowning, no oxygen failure.
 - **Clock:** hidden; light and water colour carry time. No digital timer in the HUD.
 - **Dive length:** one dive, about 10 minutes; the dive is the whole game.
 - **Hunt:** fixed at 9:30; 190 m or deeper wakes the monster early.
-- **Hunt escape window:** 40 seconds from hunt start to reach the boat.
+- **Hunt escape window:** none fixed; escape before the creature touches Raka.
 - **Endings:** exactly three — money, not enough, eaten.
 - **Monster:** one visible Sea King that rises at the hunt, chases and eats.
 - **Harpoon:** tethered with a simulated cable; reeling replaces auto-reload.
