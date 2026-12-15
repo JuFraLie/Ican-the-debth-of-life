@@ -13,6 +13,7 @@
 [ext_resource type="Script" uid="uid://bwh7a3ag14ra2" path="res://scripts/world/bottom_fog.gd" id="14_fog"]
 [ext_resource type="Script" uid="uid://d3medrl4p8qwm" path="res://scripts/player/flashlight_beam.gd" id="15_beam"]
 [ext_resource type="Script" uid="uid://bbxqtmyp7ybcx" path="res://scripts/world/ocean_light.gd" id="16_ocean_light"]
+[ext_resource type="PackedScene" path="res://scenes/world/market_boat.tscn" id="17_market"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
 blend_mode = 1
@@ -71,6 +72,8 @@ settings = ExtResource("2_settings")
 [node name="Boat" parent="." unique_id=534886429 instance=ExtResource("8_boat")]
 z_index = 8
 position = Vector2(0, -8)
+
+[node name="MarketBoat" parent="." instance=ExtResource("17_market")]
 
 [node name="FishSpawner" type="Node2D" parent="." unique_id=296267574]
 script = ExtResource("6_spawner")

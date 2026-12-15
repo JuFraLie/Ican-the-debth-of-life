@@ -2,6 +2,9 @@ extends CanvasLayer
 ## Presentation only. The HUD reads state from the player and the systems and
 ## never changes the run itself. Every label lives in scenes/ui/hud.tscn.
 
+signal shop_buy(id: String)
+signal shop_closed
+
 var player: Node
 
 @onready var _vignette: ColorRect = $Root/Vignette
@@ -18,6 +21,11 @@ var player: Node
 @onready var _belt_title: Label = $Root/BeltPanel/Margin/Content/BeltTitle
 @onready var _belt_summary: Label = $Root/BeltPanel/Margin/Content/BeltSummary
 @onready var _belt_list: VBoxContainer = $Root/BeltPanel/Margin/Content/BeltScroll/BeltList
+@onready var _shop_panel: Control = $Root/ShopPanel
+@onready var _shop_money: Label = $Root/ShopPanel/ShopMargin/Content/ShopMoney
+@onready var _shop_status: Label = $Root/ShopPanel/ShopMargin/Content/ShopStatus
+@onready var _shop_list: VBoxContainer = $Root/ShopPanel/ShopMargin/Content/ShopScroll/ShopList
+@onready var _shop_close: Button = $Root/ShopPanel/ShopMargin/Content/ShopClose
 @onready var _end_panel: Control = $Root/EndPanel
 @onready var _end_text: Label = $Root/EndPanel/EndText
 
@@ -29,6 +37,7 @@ var _radio_timer := 0.0
 var _debug_visible := false
 var _belt_open := false
 var _belt_signature := ""
+var _shop_open := false
 
 var _radio_3 := false
 var _radio_6 := false
@@ -40,6 +49,8 @@ func _ready() -> void:
 	layer = 10
 	_gameplay = [_money_box, _depth_box, _controls_box, _prompt, _radio]
 	_vignette_mat = _vignette.material as ShaderMaterial
+	_shop_panel.visible = false
+	_shop_close.pressed.connect(close_shop)
 	set_gameplay_visible(true)
 
 
@@ -50,6 +61,8 @@ func setup(target_player: Node) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _shop_open:
+		return
 	if event.is_action_pressed("belt"):
 		_toggle_belt()
 		get_viewport().set_input_as_handled()
@@ -67,6 +80,9 @@ func _input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_update_radio(delta)
+
+	if _shop_open:
+		_shop_money.text = "BOAT  " + Economy.format_rp(Economy.boat_money)
 
 	if not _started or _ended or player == null:
 		return
@@ -137,10 +153,11 @@ func set_gameplay_visible(value: bool) -> void:
 		_prompt.text = ""
 		_belt_panel.visible = false
 		_belt_open = false
+		_hide_shop()
 
 
 func _toggle_belt() -> void:
-	if _ended or not _started:
+	if _ended or not _started or _shop_open:
 		return
 	_belt_open = not _belt_open
 	_belt_panel.visible = _belt_open
@@ -187,6 +204,105 @@ func _refresh_belt(force := false) -> void:
 		row.add_theme_font_size_override("font_size", 16)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_belt_list.add_child(row)
+
+
+func open_shop() -> void:
+	if _ended:
+		return
+	_shop_open = true
+	_belt_panel.visible = false
+	_belt_open = false
+	_shop_panel.visible = true
+	_shop_status.text = "Gear lasts for this dive. Money comes from the home boat."
+	_refresh_shop()
+
+
+func close_shop() -> void:
+	if not _shop_open:
+		return
+	_hide_shop()
+	shop_closed.emit()
+
+
+func refresh_shop() -> void:
+	if _shop_open:
+		_refresh_shop()
+
+
+func set_shop_status(text: String) -> void:
+	_shop_status.text = text
+
+
+func _hide_shop() -> void:
+	_shop_open = false
+	_shop_panel.visible = false
+
+
+func _refresh_shop() -> void:
+	_shop_money.text = "BOAT  " + Economy.format_rp(Economy.boat_money)
+	for child in _shop_list.get_children():
+		_shop_list.remove_child(child)
+		child.queue_free()
+
+	for item in Upgrades.get_items():
+		var id := String(item.get("id", ""))
+		var level := int(item.get("level", 0))
+		var max_level := int(item.get("max_level", 0))
+		var next_price := int(item.get("next_price", -1))
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var text_box := VBoxContainer.new()
+		text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text_box.add_theme_constant_override("separation", 2)
+		text_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var title := _shop_label(
+			"%s   ·   Lv %d/%d" % [String(item.get("name", "")), level, max_level],
+			17,
+			Color(1.0, 0.9, 0.65)
+		)
+		var description := _shop_label(
+			String(item.get("description", "")),
+			15,
+			Color(0.8, 0.88, 0.85)
+		)
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description.custom_minimum_size = Vector2(360, 0)
+		description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+		text_box.add_child(title)
+		text_box.add_child(description)
+		row.add_child(text_box)
+
+		var buy := Button.new()
+		buy.custom_minimum_size = Vector2(150, 44)
+		buy.add_theme_font_size_override("font_size", 16)
+		if next_price < 0:
+			buy.text = "MAX"
+			buy.disabled = true
+		else:
+			buy.text = "BUY  " + Economy.format_rp(next_price)
+			buy.pressed.connect(_emit_shop_buy.bind(id))
+		row.add_child(buy)
+		_shop_list.add_child(row)
+
+
+func _shop_label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	label.add_theme_constant_override("outline_size", 4)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+func _emit_shop_buy(id: String) -> void:
+	shop_buy.emit(id)
 
 
 func show_ending(title: String, body: String) -> void:

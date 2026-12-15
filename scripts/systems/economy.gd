@@ -55,6 +55,15 @@ func deposit_all() -> int:
 	return total
 
 
+## The market boat takes money straight from what has already been unloaded.
+## Returns false when the boat cannot cover the price.
+func spend(amount: int) -> bool:
+	if amount <= 0 or boat_money < amount:
+		return false
+	boat_money -= amount
+	return true
+
+
 ## Debug-only credit so endings can be tested before fish exist.
 func debug_credit(amount: int) -> void:
 	boat_money += amount

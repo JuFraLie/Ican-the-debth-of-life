@@ -21,6 +21,7 @@ Controls="*res://scripts/systems/controls.gd"
 Threat="*res://scripts/systems/threat.gd"
 GameClock="*res://scripts/systems/game_clock.gd"
 Economy="*res://scripts/systems/economy.gd"
+Upgrades="*res://scripts/systems/upgrades.gd"
 
 [display]
 

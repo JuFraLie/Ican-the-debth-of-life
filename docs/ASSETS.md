@@ -47,12 +47,14 @@ What still needs to be made. The game currently uses flat placeholder blocks.
 | Coral | Seabed coral pieces. |
 | Kelp | Swaying seafloor plants. |
 | Boat | Side-view fishing boat; unload catch and escape point. |
+| Market boat | Random surface trader with striped awning, lantern and MARKET sign. |
 
 ## UI
 
 | Asset | Needed for |
 | --- | --- |
 | HUD icons | Money/surgery, depth, belt, flashlight battery, harpoon state. |
+| Market shop panel | Upgrade list, prices and buy buttons. |
 | Ending screen art | Optional background for the text-only ending screen. |
 
 ## Audio

@@ -66,6 +66,8 @@ var sprinting := false
 var moving := false
 var locked := false
 var carry_weight := 0.0
+## 1.0 is normal noise. Quiet gear lowers this and slows threat gain.
+var stealth_multiplier := 1.0
 
 var spear_state: int = SpearState.READY
 var line_length := 0.0
@@ -162,7 +164,38 @@ func _physics_process(delta: float) -> void:
 	_update_camera(delta)
 
 	var sprint_noise := 0.5 if sprinting else 0.0
-	Threat.report_player(zone, depth, sprint_noise)
+	Threat.report_player(zone, depth, sprint_noise, stealth_multiplier)
+
+
+# ---------------------------------------------------------------------------
+# Market boat upgrades
+# ---------------------------------------------------------------------------
+
+func upgrade_spear(range_bonus: float, line_bonus: float) -> void:
+	spear_range += range_bonus
+	max_line += line_bonus
+
+
+func upgrade_flashlight(energy_bonus: float, scale_bonus: float, battery_bonus: float) -> void:
+	flashlight_energy += energy_bonus
+	light_battery += battery_bonus
+	flashlight.texture_scale += scale_bonus
+	flashlight.energy = flashlight_energy
+	_anchor_flashlight_beam()
+
+
+func upgrade_fins(speed_bonus: float, sprint_bonus: float) -> void:
+	swim_speed *= speed_bonus
+	sprint_speed *= sprint_bonus
+
+
+func upgrade_stealth(multiplier: float) -> void:
+	stealth_multiplier = clampf(stealth_multiplier * multiplier, 0.15, 1.0)
+
+
+func upgrade_reel(reel_bonus: float, line_bonus: float) -> void:
+	reel_speed += reel_bonus
+	max_line += line_bonus
 
 
 # ---------------------------------------------------------------------------

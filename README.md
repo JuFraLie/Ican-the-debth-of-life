@@ -2,6 +2,8 @@
 
 Raka has one dive to earn Rp 800.000 for his child's surgery. The dive starts in warm water at noon, but the clock is hidden. At 9:00 the sun becomes the moon, and at 9:30 something comes up from the dark. Earn the money and leave before then.
 
+Sometimes a market boat hails Raka on the radio and waits at the surface. Swim up, press **E**, and trade boat money for upgrades that last for the dive: a longer spear gun, a brighter flashlight, faster fins, quieter gear or a stronger reel.
+
 ## Controls
 
 | Input | Action |
@@ -13,7 +15,7 @@ Raka has one dive to earn Rp 800.000 for his child's surgery. The dive starts in
 | **R / Right click** | Reel the spear cable in |
 | **Tab** | Inspect the belt |
 | **T** | Flashlight on/off |
-| **E** | Interact / unload catch / board the boat |
+| **E** | Interact / unload catch / board the boat / trade at the market boat |
 | **R** | Dive again from an ending screen |
 
 ## Assets

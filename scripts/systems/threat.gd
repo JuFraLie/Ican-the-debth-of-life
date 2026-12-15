@@ -18,6 +18,7 @@ var value := 0.0
 var state: int = State.CALM
 var current_zone := 1
 var noise_rate := 0.0
+var stealth_multiplier := 1.0
 var hunt_active := false
 var warning_sent := false
 
@@ -37,14 +38,17 @@ func reset_run() -> void:
 	state = State.CALM
 	current_zone = 1
 	noise_rate = 0.0
+	stealth_multiplier = 1.0
 	hunt_active = false
 	warning_sent = false
 
 
-## Called every physics frame by the diver.
-func report_player(zone: int, depth: float, sprint_noise: float) -> void:
+## Called every physics frame by the diver. Quiet gear passes a stealth value
+## below 1.0, which slows the diver's whole threat footprint.
+func report_player(zone: int, depth: float, sprint_noise: float, stealth := 1.0) -> void:
 	current_zone = zone
 	noise_rate = sprint_noise
+	stealth_multiplier = clampf(stealth, 0.05, 1.0)
 
 	# Going too deep is the other way to wake the monster before 9:30.
 	if depth >= DEEP_HUNT_DEPTH and not hunt_active:
@@ -72,7 +76,7 @@ func _process(delta: float) -> void:
 	if not GameClock.running or hunt_active:
 		return
 
-	var gain: float = float(ZONE_RATES.get(current_zone, 0.0)) + noise_rate
+	var gain: float = (float(ZONE_RATES.get(current_zone, 0.0)) + noise_rate) * stealth_multiplier
 	if current_zone <= 2:
 		gain -= SHALLOW_DECAY
 	else:
