@@ -29,12 +29,12 @@ class_name FishSpawner
 	{"name": "Tiger grouper", "value": 75_000, "weight": 5.0, "zone": 3, "scale": 1.8, "speed": 18.0, "color": Color(0.5, 0.42, 0.28, 0.9), "count": 7, "behavior": "ambush", "pull_multiplier": 1.6},
 	{"name": "Barracuda", "value": 70_000, "weight": 4.2, "zone": 3, "scale": 1.7, "speed": 54.0, "color": Color(0.42, 0.5, 0.5, 0.9), "count": 7, "behavior": "curious", "pull_multiplier": 1.2},
 	{"name": "Giant trevally", "value": 90_000, "weight": 6.0, "zone": 3, "scale": 1.9, "speed": 48.0, "color": Color(0.46, 0.54, 0.42, 0.9), "count": 7, "behavior": "aggressive"},
-	{"name": "Hollow fish", "value": 190_000, "weight": 3.0, "zone": 4, "scale": 1.4, "speed": 34.0, "color": Color(0.62, 0.66, 0.6, 0.95), "count": 6, "behavior": "drift"},
-	{"name": "Lantern fish", "value": 210_000, "weight": 2.0, "zone": 4, "scale": 1.2, "speed": 28.0, "color": Color(0.72, 0.6, 0.3, 0.95), "count": 6, "behavior": "drift"},
-	{"name": "Gulper eel", "value": 280_000, "weight": 4.0, "zone": 4, "scale": 1.8, "speed": 30.0, "color": Color(0.28, 0.24, 0.34, 0.95), "count": 5, "behavior": "ambush"},
-	{"name": "Abyssal angler", "value": 340_000, "weight": 5.0, "zone": 4, "scale": 1.7, "speed": 22.0, "color": Color(0.2, 0.18, 0.22, 0.95), "count": 5, "behavior": "ambush"},
-	{"name": "Coelacanth", "value": 460_000, "weight": 8.0, "zone": 4, "scale": 2.1, "speed": 32.0, "color": Color(0.34, 0.44, 0.52, 0.95), "count": 4, "behavior": "drift", "pull_multiplier": 1.8},
-	{"name": "Ghost shark", "value": 560_000, "weight": 9.0, "zone": 4, "scale": 2.0, "speed": 38.0, "color": Color(0.48, 0.56, 0.62, 0.95), "count": 3, "behavior": "aggressive", "pull_multiplier": 2.0, "aggro_radius": 170.0},
+	{"name": "Hollow fish", "value": 90_000, "weight": 3.0, "zone": 4, "scale": 1.4, "speed": 34.0, "color": Color(0.62, 0.66, 0.6, 0.95), "count": 6, "behavior": "drift"},
+	{"name": "Lantern fish", "value": 100_000, "weight": 2.0, "zone": 4, "scale": 1.2, "speed": 28.0, "color": Color(0.72, 0.6, 0.3, 0.95), "count": 6, "behavior": "drift"},
+	{"name": "Gulper eel", "value": 130_000, "weight": 4.0, "zone": 4, "scale": 1.8, "speed": 30.0, "color": Color(0.28, 0.24, 0.34, 0.95), "count": 5, "behavior": "ambush"},
+	{"name": "Abyssal angler", "value": 160_000, "weight": 5.0, "zone": 4, "scale": 1.7, "speed": 22.0, "color": Color(0.2, 0.18, 0.22, 0.95), "count": 5, "behavior": "ambush"},
+	{"name": "Coelacanth", "value": 210_000, "weight": 8.0, "zone": 4, "scale": 2.1, "speed": 32.0, "color": Color(0.34, 0.44, 0.52, 0.95), "count": 4, "behavior": "drift", "pull_multiplier": 1.8},
+	{"name": "Ghost shark", "value": 260_000, "weight": 9.0, "zone": 4, "scale": 2.0, "speed": 38.0, "color": Color(0.48, 0.56, 0.62, 0.95), "count": 3, "behavior": "aggressive", "pull_multiplier": 2.0, "aggro_radius": 170.0},
 ]
 
 var _fish: Array[Node] = []

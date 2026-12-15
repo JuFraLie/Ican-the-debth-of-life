@@ -4,8 +4,8 @@ extends Node
 
 signal target_reached(tier: int)
 
-var TIER_ONE := 800_000
-var TIER_TWO := 1_600_000
+var TIER_ONE := 2_000_000
+var TIER_TWO := 4_000_000
 var ZONE_VALUE_BONUS := {1: 1.0, 2: 1.3, 3: 1.8, 4: 2.5}
 
 var boat_money := 0

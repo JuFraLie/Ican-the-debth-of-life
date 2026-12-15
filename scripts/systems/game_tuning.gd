@@ -19,6 +19,6 @@ extends Resource
 @export var shallow_decay := 0.3
 
 @export_group("Economy")
-@export var tier_one := 800_000
-@export var tier_two := 1_600_000
+@export var tier_one := 2_000_000
+@export var tier_two := 4_000_000
 @export var zone_value_bonus: Dictionary = {1: 1.0, 2: 1.3, 3: 1.8, 4: 2.5}

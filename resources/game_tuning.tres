@@ -16,8 +16,8 @@ zone_rates = {
 4: 1.5
 }
 shallow_decay = 0.3
-tier_one = 800000
-tier_two = 1600000
+tier_one = 2000000
+tier_two = 4000000
 zone_value_bonus = {
 1: 1.0,
 2: 1.3,
