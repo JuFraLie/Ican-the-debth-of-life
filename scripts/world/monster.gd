@@ -31,6 +31,10 @@ var _time := 0.0
 var _caught := false
 
 
+func _ready() -> void:
+	add_to_group("monster")
+
+
 func setup(target_node: Node2D) -> void:
 	target = target_node
 	visible = false

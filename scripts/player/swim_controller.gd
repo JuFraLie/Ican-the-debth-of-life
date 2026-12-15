@@ -22,13 +22,18 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 
 @export_group("Harpoon")
 @export var spear_range := 520.0
-@export var spear_cone := 0.72
+## The spear is a real projectile: it travels at this speed and only hooks a
+## fish it actually crosses, so fast fish need a lead shot.
+@export var spear_speed := 1500.0
+## Extra hit radius around the spear tip, on top of the fish's body radius.
+@export var spear_hit_radius := 2.0
+## Fish inside this radius of a shot scatter away from the noise.
+@export var scare_radius := 260.0
 @export var max_line := 680.0
 @export var min_line := 46.0
 @export var line_pull := 118.0
 @export var reel_speed := 250.0
 @export var catch_distance := 62.0
-@export var fly_time := 0.12
 
 @export_group("Flashlight")
 @export var light_battery := 180.0
@@ -66,10 +71,12 @@ var spear_state: int = SpearState.READY
 var line_length := 0.0
 var hooked_fish: Node2D = null
 var reeling := false
+var stun_timer := 0.0
 
-var _fly_start := Vector2.ZERO
+var _spear_pos := Vector2.ZERO
+var _spear_dir := Vector2.RIGHT
+var _spear_traveled := 0.0
 var _fly_target := Vector2.ZERO
-var _fly_timer := 0.0
 
 @onready var camera: Camera2D = $Camera
 @onready var flashlight: PointLight2D = $SpearGun/Flashlight
@@ -85,8 +92,18 @@ func _ready() -> void:
 	_anchor_flashlight_beam()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+## A charging fish can shove the diver. The stun blocks new shots for a moment
+## but never takes over the boat exit or the ending state.
+func bump(direction: Vector2, force: float, stun: float) -> void:
 	if locked:
+		return
+	if direction.length() > 0.001:
+		velocity += direction.normalized() * force
+	stun_timer = maxf(stun_timer, stun)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if locked or stun_timer > 0.0:
 		return
 	if event.is_action_pressed("toggle_light"):
 		flashlight.visible = not flashlight.visible
@@ -99,6 +116,9 @@ func _physics_process(delta: float) -> void:
 		velocity = velocity.move_toward(Vector2.ZERO, drag * 24.0 * delta)
 		return
 
+	if stun_timer > 0.0:
+		stun_timer = maxf(0.0, stun_timer - delta)
+
 	depth = maxf(0.0, global_position.y / PIXELS_PER_METER)
 	carry_weight = Economy.carried_weight()
 	reeling = Input.is_action_pressed("reel")
@@ -109,6 +129,8 @@ func _physics_process(delta: float) -> void:
 	var wish := Input.get_vector("swim_left", "swim_right", "swim_up", "swim_down")
 	if wish.length() > 1.0:
 		wish = wish.normalized()
+	if stun_timer > 0.0:
+		wish = Vector2.ZERO
 
 	moving = wish.length() > 0.05
 	sprinting = moving and Input.is_action_pressed("sprint")
@@ -171,8 +193,9 @@ func _update_hooked(delta: float) -> void:
 
 	var anchor := _gun_tip()
 
-	# The fish keeps paying line out while it runs.
-	line_length = minf(max_line, line_length + line_pull * delta)
+	# The fish keeps paying line out while it runs. Heavy fish pull harder.
+	var pull: float = line_pull * float(hooked_fish.pull_multiplier)
+	line_length = minf(max_line, line_length + pull * delta)
 
 	# The player wins line back by reeling.
 	if reeling:
@@ -193,12 +216,40 @@ func _update_hooked(delta: float) -> void:
 
 
 func _update_flying(delta: float) -> void:
-	_fly_timer += delta
-	var t := clampf(_fly_timer / fly_time, 0.0, 1.0)
-	var tip := _fly_start.lerp(_fly_target, t)
-	cable.update_rope(_gun_tip(), tip, maxf(_gun_tip().distance_to(tip), 1.0), delta)
-	if t >= 1.0:
+	var anchor := _gun_tip()
+	var from := _spear_pos
+	var step := spear_speed * delta
+	var remaining := spear_range - _spear_traveled
+	if step > remaining:
+		step = maxf(remaining, 0.0)
+	var to := from + _spear_dir * step
+
+	# The seabed stops the spear. It stays there until the player reels it in.
+	var floor_hit = _raycast_seabed(from, to)
+	if floor_hit != null:
+		_spear_pos = floor_hit
+		_spear_traveled += from.distance_to(_spear_pos)
+		_fly_target = _spear_pos
 		spear_state = SpearState.RETURNING
+		cable.update_rope(anchor, _spear_pos, maxf(anchor.distance_to(_spear_pos), 1.0), delta)
+		_provoke_fish(_spear_pos, 320.0)
+		return
+
+	# Hook the first fish the spear actually crosses this frame.
+	var fish := _find_spear_hit(from, to)
+	if fish != null:
+		_spear_pos = fish.global_position
+		_hook_fish(fish, anchor)
+		return
+
+	_spear_pos = to
+	_spear_traveled += from.distance_to(to)
+	_fly_target = _spear_pos
+	cable.update_rope(anchor, _spear_pos, maxf(anchor.distance_to(_spear_pos), 1.0), delta)
+
+	if _spear_traveled >= spear_range - 0.01:
+		spear_state = SpearState.RETURNING
+		_provoke_fish(_spear_pos, 320.0)
 
 
 func _update_returning(delta: float) -> void:
@@ -212,47 +263,86 @@ func _update_returning(delta: float) -> void:
 
 
 func _shoot_spear() -> void:
-	if locked or spear_state != SpearState.READY:
+	if locked or stun_timer > 0.0 or spear_state != SpearState.READY:
 		return
 
 	var aim := aim_direction()
-	var origin := global_position + aim * 22.0
-	var best = null
-	var best_score := -1.0
+	var origin := _gun_tip()
+	_spear_pos = origin
+	_spear_dir = aim
+	_spear_traveled = 0.0
+	_fly_target = origin
+	spear_state = SpearState.FLYING
+	cable.attach(origin, origin, 1.0)
+
+	Threat.pulse_threat(1.5)
+	_scare_fish(origin, scare_radius)
+
+
+func _hook_fish(fish: Node2D, anchor: Vector2) -> void:
+	hooked_fish = fish
+	hooked_fish.hook(self)
+	line_length = clampf(anchor.distance_to(fish.global_position), min_line, max_line)
+	cable.attach(anchor, fish.global_position, line_length)
+	spear_state = SpearState.HOOKED
+	Threat.pulse_threat(3.0 + float(fish.weight) * 0.5)
+
+
+## The spear only hooks what it crosses. Sweeping the segment from the last
+## tip position to the new one stops fast fish from tunnelling through it.
+func _find_spear_hit(from: Vector2, to: Vector2) -> Node2D:
+	var best: Node2D = null
+	var best_dist := INF
 	for node in get_tree().get_nodes_in_group("fish"):
-		var fish = node
+		if node == null or not is_instance_valid(node):
+			continue
+		var fish := node as Node2D
 		if fish == null or not fish.alive or fish.hooked:
 			continue
-		var to_fish: Vector2 = fish.global_position - origin
-		var dist: float = to_fish.length()
-		if dist < 1.0 or dist > spear_range:
-			continue
-		var facing_dot: float = to_fish.normalized().dot(aim)
-		if facing_dot < spear_cone:
-			continue
-		var score := facing_dot - (dist / spear_range) * 0.25
-		if score > best_score:
-			best_score = score
-			best = fish
+		var closest := Geometry2D.get_closest_point_to_segment(fish.global_position, from, to)
+		var radius: float = float(fish.hit_radius()) + spear_hit_radius
+		if closest.distance_to(fish.global_position) <= radius:
+			var dist := from.distance_to(closest)
+			if dist < best_dist:
+				best_dist = dist
+				best = fish
+	return best
 
-	Threat.report_player(zone, depth, 0.0)
-	var anchor := _gun_tip()
 
-	if best != null:
-		hooked_fish = best
-		hooked_fish.hook(self)
-		line_length = clampf(anchor.distance_to(hooked_fish.global_position), min_line, max_line)
-		cable.attach(anchor, hooked_fish.global_position, line_length)
-		spear_state = SpearState.HOOKED
-		var data: Dictionary = hooked_fish.catch_data()
-		Threat.pulse_threat(3.0 + float(data.get("weight", 1.0)) * 0.5)
-	else:
-		_fly_start = anchor
-		_fly_target = origin + aim * spear_range
-		_fly_timer = 0.0
-		spear_state = SpearState.FLYING
-		cable.attach(anchor, _fly_start, 1.0)
-		Threat.pulse_threat(1.5)
+## Returns the point where the spear meets the seabed, or null if it misses.
+func _raycast_seabed(from: Vector2, to: Vector2):
+	var space := get_world_2d().direct_space_state
+	var query := PhysicsRayQueryParameters2D.create(from, to)
+	query.collision_mask = 1
+	query.exclude = [get_rid()]
+	var result := space.intersect_ray(query)
+	if result.is_empty():
+		return null
+	return result.position
+
+
+## A shot is loud: nearby fish scatter away from the gun.
+func _scare_fish(origin: Vector2, radius: float) -> void:
+	for node in get_tree().get_nodes_in_group("fish"):
+		if node == null or not is_instance_valid(node):
+			continue
+		var fish := node as Node2D
+		if fish == null:
+			continue
+		if fish.global_position.distance_to(origin) <= radius:
+			fish.call("scare", origin, 1.5)
+
+
+## A missed shot can provoke an aggressive fish near where the spear lands.
+func _provoke_fish(origin: Vector2, radius: float) -> void:
+	for node in get_tree().get_nodes_in_group("fish"):
+		if node == null or not is_instance_valid(node):
+			continue
+		var fish := node as Node2D
+		if fish == null:
+			continue
+		if fish.global_position.distance_to(origin) <= radius:
+			fish.call("provoke", origin)
 
 
 func _land_fish() -> void:
@@ -278,6 +368,7 @@ func _reset_spear() -> void:
 	cable.hide_rope()
 	spear_state = SpearState.READY
 	line_length = 0.0
+	_spear_traveled = 0.0
 
 
 func aim_direction() -> Vector2:
