@@ -19,6 +19,12 @@ var CATALOG := [
 		"prices": [75_000, 200_000],
 	},
 	{
+		"id": "oxygen",
+		"name": "Bigger oxygen tank",
+		"description": "+60s oxygen capacity. Refills when you reach the surface.",
+		"prices": [80_000, 200_000],
+	},
+	{
 		"id": "fins",
 		"name": "Fast fins",
 		"description": "+12% swim speed and +10% sprint speed.",
@@ -114,6 +120,8 @@ func _apply(id: String) -> void:
 			player.call("upgrade_spear", 140.0, 140.0)
 		"light":
 			player.call("upgrade_flashlight", 0.5, 0.5, 40.0)
+		"oxygen":
+			player.call("upgrade_oxygen", 60.0)
 		"fins":
 			player.call("upgrade_fins", 1.12, 1.10)
 		"stealth":

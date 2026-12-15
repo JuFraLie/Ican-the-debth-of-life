@@ -112,6 +112,50 @@ T  flashlight"
 horizontal_alignment = 2
 mouse_filter = 2
 
+[node name="OxygenBox" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = -164.0
+offset_right = 300.0
+offset_bottom = -112.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="OxygenLabel" type="Label" parent="Root/OxygenBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 16
+text = "OXYGEN  2:30"
+mouse_filter = 2
+
+[node name="OxygenBar" type="Control" parent="Root/OxygenBox"]
+custom_minimum_size = Vector2(270, 10)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Background" type="ColorRect" parent="Root/OxygenBox/OxygenBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.015, 0.05, 0.07, 0.88)
+
+[node name="Fill" type="ColorRect" parent="Root/OxygenBox/OxygenBar"]
+layout_mode = 0
+offset_right = 270.0
+offset_bottom = 10.0
+mouse_filter = 2
+color = Color(0.35, 0.75, 0.68, 1)
+
 [node name="DepthBox" type="VBoxContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 2

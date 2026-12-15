@@ -2,7 +2,9 @@
 
 Raka has one dive to earn Rp 800.000 for his child's surgery. The dive starts in warm water at noon, but the clock is hidden. At 9:00 the sun becomes the moon, and at 9:30 something comes up from the dark. Earn the money and leave before then.
 
-Sometimes a market boat hails Raka on the radio and waits at the surface. Swim up, press **E**, and trade boat money for upgrades that last for the dive: a longer spear gun, a brighter flashlight, faster fins, quieter gear or a stronger reel.
+Sometimes a market boat hails Raka on the radio and waits at the surface. Swim up, press **E**, and trade boat money for upgrades that last for the dive: a longer spear gun, a brighter flashlight, faster fins, quieter gear, a stronger reel or a bigger oxygen tank.
+
+Watch the oxygen bar. Air drains while Raka is underwater, runs out faster when sprinting, and refills near the surface. If the tank empties, the dive ends in Ending 3.
 
 ## Controls
 

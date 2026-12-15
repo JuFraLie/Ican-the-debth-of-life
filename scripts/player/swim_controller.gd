@@ -1,12 +1,15 @@
 extends CharacterBody2D
 class_name SwimController
-## 2D side-view swimming. No oxygen: the hidden 10-minute clock is the only
-## pressure. The spear gun is a separate box aimed with the mouse.
+## 2D side-view swimming. The spear gun is a separate box aimed with the mouse.
 ##
 ## The spear is a tethered harpoon. It no longer reloads by itself:
 ##   shoot -> the fish is hooked -> the fish runs and pays out the cable
 ##   -> hold REEL to drag it back -> the fish is landed and the spear returns.
 ## A missed spear stays out there until the player reels it back in.
+##
+## Oxygen drains underwater and refills near the surface. Empty tank = Ending 3.
+
+signal oxygen_depleted
 
 const PIXELS_PER_METER := 32.0
 
@@ -34,6 +37,16 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 @export var line_pull := 118.0
 @export var reel_speed := 250.0
 @export var catch_distance := 62.0
+
+@export_group("Oxygen")
+## Seconds of air in a full tank. Upgrades raise this.
+@export var oxygen_max := 150.0
+@export var oxygen_drain_rate := 1.0
+## Sprinting burns air faster than cruising.
+@export var oxygen_sprint_drain := 1.35
+@export var oxygen_refill_rate := 40.0
+## Above this depth (metres) the tank refills at the surface.
+@export var oxygen_refill_depth := 2.5
 
 @export_group("Flashlight")
 @export var light_battery := 180.0
@@ -68,6 +81,9 @@ var locked := false
 var carry_weight := 0.0
 ## 1.0 is normal noise. Quiet gear lowers this and slows threat gain.
 var stealth_multiplier := 1.0
+## Current air, in seconds. Reads as a bar in the HUD.
+var oxygen := 0.0
+var _oxygen_depleted := false
 
 var spear_state: int = SpearState.READY
 var line_length := 0.0
@@ -88,6 +104,7 @@ var _fly_target := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group("player")
+	oxygen = oxygen_max
 	flashlight.visible = false
 	flashlight.energy = flashlight_energy
 	flashlight.texture = _make_flashlight_texture()
@@ -161,6 +178,7 @@ func _physics_process(delta: float) -> void:
 	global_position.x = clampf(global_position.x, world_bounds.position.x, world_bounds.end.x)
 	global_position.y = clampf(global_position.y, world_bounds.position.y, world_bounds.end.y)
 
+	_update_oxygen(delta)
 	_update_camera(delta)
 
 	var sprint_noise := 0.5 if sprinting else 0.0
@@ -196,6 +214,16 @@ func upgrade_stealth(multiplier: float) -> void:
 func upgrade_reel(reel_bonus: float, line_bonus: float) -> void:
 	reel_speed += reel_bonus
 	max_line += line_bonus
+
+
+func upgrade_oxygen(bonus: float) -> void:
+	oxygen_max += bonus
+	oxygen = oxygen_max
+
+
+func reset_oxygen() -> void:
+	oxygen = oxygen_max
+	_oxygen_depleted = false
 
 
 # ---------------------------------------------------------------------------
@@ -420,6 +448,22 @@ func _update_zone() -> void:
 		next = 2
 
 	zone = next
+
+
+func _update_oxygen(delta: float) -> void:
+	if _oxygen_depleted:
+		return
+	if depth <= oxygen_refill_depth:
+		oxygen = minf(oxygen_max, oxygen + oxygen_refill_rate * delta)
+		return
+
+	var drain: float = oxygen_drain_rate
+	if sprinting:
+		drain *= oxygen_sprint_drain
+	oxygen = maxf(0.0, oxygen - drain * delta)
+	if oxygen <= 0.0:
+		_oxygen_depleted = true
+		oxygen_depleted.emit()
 
 
 func _update_flashlight(delta: float) -> void:

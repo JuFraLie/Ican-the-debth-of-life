@@ -37,6 +37,7 @@ func _ready() -> void:
 	_configure_player()
 	monster.setup(player)
 	monster.caught_player.connect(_on_monster_caught)
+	player.oxygen_depleted.connect(_on_oxygen_depleted)
 	hud.setup(player)
 	hud.shop_buy.connect(_on_shop_buy)
 	hud.shop_closed.connect(_on_shop_closed)
@@ -96,6 +97,8 @@ func _start_run() -> void:
 	_shop_open = false
 	GameClock.running = true
 	player.locked = false
+	if player.has_method("reset_oxygen"):
+		player.reset_oxygen()
 	if monster != null:
 		monster.end_hunt()
 	if market_boat != null:
@@ -283,6 +286,16 @@ func _on_hunt_started() -> void:
 		market_boat.dismiss()
 	if monster != null:
 		monster.begin_hunt()
+
+
+func _on_oxygen_depleted() -> void:
+	if _ending:
+		return
+	_end_run(
+		"Ending 3 — Eaten",
+		"Raka's air ran out before he reached the surface. He never saw the boat again.\n\n"
+		+ "The Sea King found him in the dark. The bill is still on the table."
+	)
 
 
 func _on_monster_caught() -> void:

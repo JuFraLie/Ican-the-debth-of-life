@@ -13,6 +13,10 @@ var player: Node
 @onready var _target: Label = $Root/MoneyBox/Target
 @onready var _depth_box: Control = $Root/DepthBox
 @onready var _depth: Label = $Root/DepthBox/Depth
+@onready var _oxygen_box: Control = $Root/OxygenBox
+@onready var _oxygen_label: Label = $Root/OxygenBox/OxygenLabel
+@onready var _oxygen_bar: Control = $Root/OxygenBox/OxygenBar
+@onready var _oxygen_fill: ColorRect = $Root/OxygenBox/OxygenBar/Fill
 @onready var _controls_box: Control = $Root/ControlsBox
 @onready var _prompt: Label = $Root/Prompt
 @onready var _radio: Label = $Root/Radio
@@ -47,7 +51,7 @@ var _radio_target := false
 
 func _ready() -> void:
 	layer = 10
-	_gameplay = [_money_box, _depth_box, _controls_box, _prompt, _radio]
+	_gameplay = [_money_box, _depth_box, _oxygen_box, _controls_box, _prompt, _radio]
 	_vignette_mat = _vignette.material as ShaderMaterial
 	_shop_panel.visible = false
 	_shop_close.pressed.connect(close_shop)
@@ -88,6 +92,7 @@ func _process(delta: float) -> void:
 		return
 
 	_depth.text = "%d m" % int(player.depth)
+	_update_oxygen()
 
 	_money.text = "BOAT  " + Economy.format_rp(Economy.boat_money)
 	var target_reached := Economy.boat_money >= Economy.TIER_ONE
@@ -124,6 +129,26 @@ func _process(delta: float) -> void:
 			Economy.carried.size(),
 			Economy.format_rp(Economy.boat_money),
 		]
+
+
+func _update_oxygen() -> void:
+	var maximum: float = maxf(float(player.oxygen_max), 1.0)
+	var current: float = clampf(float(player.oxygen), 0.0, maximum)
+	var ratio := current / maximum
+	var total_seconds := int(ceil(current))
+	var minutes := int(total_seconds / 60.0)
+	var seconds := total_seconds % 60
+	var is_low := ratio <= 0.25
+	_oxygen_label.text = ("OXYGEN LOW  %d:%02d" % [minutes, seconds]) if is_low else ("OXYGEN  %d:%02d" % [minutes, seconds])
+	_oxygen_fill.size = Vector2(_oxygen_bar.size.x * ratio, _oxygen_bar.size.y)
+
+	var color := Color(0.35, 0.75, 0.68)
+	if ratio <= 0.25:
+		color = Color(0.9, 0.25, 0.2)
+	elif ratio <= 0.5:
+		color = Color(0.95, 0.65, 0.2)
+	_oxygen_fill.color = color
+	_oxygen_label.modulate = Color(1, 1, 1) if not is_low else Color(1.0, 0.55, 0.45)
 
 
 func _check_radio() -> void:
