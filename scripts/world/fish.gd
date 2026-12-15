@@ -489,15 +489,7 @@ func hit_radius() -> float:
 func _draw() -> void:
 	if not alive:
 		return
+	# Placeholder block until the real fish art is dropped in. The block still
+	# scales with size so big catches read as big on screen.
 	var size := body_size * body_scale * size_mult
-	var half := size * 0.5
-	var tail_len := maxf(half.x * 0.7, 5.0)
-	var tail := PackedVector2Array([
-		Vector2(-_direction * half.x, 0.0),
-		Vector2(-_direction * (half.x + tail_len), -half.y * 0.75),
-		Vector2(-_direction * (half.x + tail_len), half.y * 0.75),
-	])
-	draw_colored_polygon(tail, tint.darkened(0.25))
-	draw_rect(Rect2(-half, size), tint)
-	var eye_pos := Vector2(_direction * half.x * 0.55, -half.y * 0.15)
-	draw_circle(eye_pos, maxf(1.0, half.y * 0.14), Color(0.04, 0.05, 0.06, 0.85))
+	draw_rect(Rect2(-size * 0.5, size), tint)
