@@ -18,7 +18,6 @@ var player: Node
 @onready var _depth_box: Control = $Root/DepthBox
 @onready var _depth: Label = $Root/DepthBox/Depth
 @onready var _oxygen_box: Control = $Root/OxygenBox
-@onready var _oxygen_label: Label = $Root/OxygenBox/OxygenLabel
 @onready var _oxygen_bar: Control = $Root/OxygenBox/OxygenBar
 @onready var _oxygen_fill: ColorRect = $Root/OxygenBox/OxygenBar/Fill
 @onready var _controls_box: Control = $Root/ControlsBox
@@ -147,11 +146,6 @@ func _update_oxygen() -> void:
 	var maximum: float = maxf(float(player.oxygen_max), 1.0)
 	var current: float = clampf(float(player.oxygen), 0.0, maximum)
 	var ratio := current / maximum
-	var total_seconds := int(ceil(current))
-	var minutes := int(total_seconds / 60.0)
-	var seconds := total_seconds % 60
-	var is_low := ratio <= 0.25
-	_oxygen_label.text = ("OXYGEN LOW  %d:%02d" % [minutes, seconds]) if is_low else ("OXYGEN  %d:%02d" % [minutes, seconds])
 	_oxygen_fill.size = Vector2(_oxygen_bar.size.x * ratio, _oxygen_bar.size.y)
 
 	var color := Color(0.62, 0.78, 0.84)
@@ -160,7 +154,6 @@ func _update_oxygen() -> void:
 	elif ratio <= 0.5:
 		color = COLOR_ACCENT
 	_oxygen_fill.color = color
-	_oxygen_label.modulate = Color(1, 1, 1) if not is_low else Color(1.0, 0.65, 0.58)
 
 
 func _check_radio() -> void:
