@@ -144,3 +144,16 @@ func _update(delta: float) -> void:
 	if _moon_light != null:
 		_moon_light.color = moon_color
 		_moon_light.energy = moon_energy * (1.0 - daylight) * celestial_reach
+
+
+## Used by the visible sky markers so their colours match the real lights.
+func daylight_amount() -> float:
+	return clampf(1.0 - _darkness, 0.0, 1.0)
+
+
+func sun_color_value() -> Color:
+	return sun_color
+
+
+func moon_color_value() -> Color:
+	return moon_color

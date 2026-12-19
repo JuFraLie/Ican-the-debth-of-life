@@ -7,11 +7,11 @@ class_name WaterSurface
 	set(value):
 		length = value
 		queue_redraw()
-@export var thickness := 4.0:
+@export var thickness := 2.0:
 	set(value):
 		thickness = value
 		queue_redraw()
-@export var fill_color := Color(0.95, 0.74, 0.52, 0.8):
+@export var fill_color := Color(0.50, 0.48, 0.60, 0.55):
 	set(value):
 		fill_color = value
 		queue_redraw()

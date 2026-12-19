@@ -15,6 +15,7 @@
 [ext_resource type="Script" uid="uid://d3medrl4p8qwm" path="res://scripts/player/flashlight_beam.gd" id="15_beam"]
 [ext_resource type="Script" uid="uid://bbxqtmyp7ybcx" path="res://scripts/world/ocean_light.gd" id="16_ocean_light"]
 [ext_resource type="PackedScene" path="res://scenes/world/market_boat.tscn" id="17_market"]
+[ext_resource type="Script" uid="uid://cousn85be44q4" path="res://scripts/world/celestial_bodies.gd" id="18_celestial"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
 blend_mode = 1
@@ -50,14 +51,17 @@ canvas_modulate_path = NodePath("../CanvasModulate")
 sun_light_path = NodePath("../SunLight")
 moon_light_path = NodePath("../MoonLight")
 
+[node name="CelestialLayer" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="CelestialBodies" type="Node2D" parent="CelestialLayer"]
+script = ExtResource("18_celestial")
+player_path = NodePath("../../Player")
+ocean_light_path = NodePath("../../OceanLight")
+
 [node name="WaterSurface" type="Node2D" parent="." unique_id=1492462499]
 z_index = 4
 script = ExtResource("3_surface")
-
-[node name="SunBand" type="Polygon2D" parent="." unique_id=351457135]
-z_index = 3
-color = Color(0.95, 0.52, 0.34, 0.22)
-polygon = PackedVector2Array(-6200, 0, 6200, 0, 6200, 150, -6200, 150)
 
 [node name="Seabed" type="StaticBody2D" parent="." unique_id=1435929834]
 script = ExtResource("4_seabed")

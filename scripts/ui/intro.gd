@@ -13,8 +13,8 @@ const SCENES := {
 	"deep": {"label": "THE TRENCH", "color": Color(0.025, 0.03, 0.07)},
 }
 const SPEAKER_COLORS := {
-	"Doctor": Color(0.97, 0.76, 0.48),
-	"Raka": Color(0.94, 0.72, 0.62),
+	"Doctor": Color(0.72, 0.72, 0.75),
+	"Raka": Color(0.72, 0.72, 0.75),
 }
 
 @onready var _root: Control = $Root
@@ -121,7 +121,7 @@ func _show_line() -> void:
 	_speaker.text = speaker
 	_speaker.add_theme_color_override(
 		"font_color",
-		SPEAKER_COLORS.get(speaker, Color(0.97, 0.76, 0.48))
+		SPEAKER_COLORS.get(speaker, Color(0.72, 0.72, 0.75))
 	)
 	_body.text = String(line.get("text", ""))
 	_body.visible_characters = 0

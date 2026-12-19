@@ -11,9 +11,10 @@
 > (`scripts/ui/intro.gd`, `scenes/ui/intro.tscn`), the persistent greed prompt
 > (`GreedPrompt` in `scripts/ui/hud.gd`), and the three ending description
 > screens (`scripts/main.gd`). The palette uses an evening sunset theme: warm
-> mauve to indigo ocean bands, sunset surface glow, and cream/gold/plum UI.
-> The game still uses flat placeholder art and has no audio yet; the art/audio
-> notes below are directions for that pass and are mirrored in
+> mauve to indigo ocean bands, sun and moon circles above the water
+> (`scripts/world/celestial_bodies.gd`), and cream/gray/plum UI with rounded
+> panels. The game still uses flat placeholder art and has no audio yet; the
+> art/audio notes below are directions for that pass and are mirrored in
 > [ASSETS.md](ASSETS.md).
 
 ## 1. Core Premise & Theme
@@ -59,7 +60,8 @@ while the intro plays.
 
 - Full-screen scene backdrop that changes colour per scene (hospital → boat at
   noon → the trench) with a small location label.
-- A dark dialogue box at the bottom with a speaker name and typewriter text.
+- A large rounded dark dialogue box at the bottom with a bold gray speaker
+  name and typewriter text.
 - First click / Space / Enter finishes the current line; the next advances to
   the next line. After the last line the intro fades into the live dive.
 - Pressing **R** on an ending screen reloads the scene and replays the intro.

@@ -43,6 +43,7 @@ What still needs to be made. The game currently uses flat placeholder blocks.
 | Asset | Needed for |
 | --- | --- |
 | Water surface | Top water line; the diver cannot pass through it. |
+| Sun and moon | Circular sky markers that show the hidden clock. |
 | Trench seabed | Deep centre, shallow shelves on both sides. |
 | Rocks | Scattered seabed rocks. |
 | Coral | Seabed coral pieces. |
