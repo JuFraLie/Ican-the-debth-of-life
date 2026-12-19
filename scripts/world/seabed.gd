@@ -7,7 +7,7 @@ class_name Seabed
 
 @export var settings: WorldSettings
 @export var sample_step := 110.0
-@export var fill_color := Color(0.14, 0.17, 0.18)
+@export var fill_color := Color(0.11, 0.10, 0.16)
 @export_flags_2d_physics var collision_layer_bits := 1
 
 var _polygon := PackedVector2Array()

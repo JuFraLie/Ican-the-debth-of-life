@@ -5,6 +5,10 @@ extends CanvasLayer
 signal shop_buy(id: String)
 signal shop_closed
 
+const COLOR_TEXT := Color(0.97, 0.92, 0.85)
+const COLOR_ACCENT := Color(0.98, 0.76, 0.46)
+const COLOR_OUTLINE := Color(0.035, 0.025, 0.06, 0.9)
+
 var player: Node
 
 @onready var _vignette: ColorRect = $Root/Vignette
@@ -20,6 +24,7 @@ var player: Node
 @onready var _controls_box: Control = $Root/ControlsBox
 @onready var _prompt: Label = $Root/Prompt
 @onready var _radio: Label = $Root/Radio
+@onready var _greed_prompt: Label = $Root/GreedPrompt
 @onready var _debug: Label = $Root/Debug
 @onready var _belt_panel: Control = $Root/BeltPanel
 @onready var _belt_title: Label = $Root/BeltPanel/Margin/Content/BeltTitle
@@ -51,7 +56,7 @@ var _radio_target := false
 
 func _ready() -> void:
 	layer = 10
-	_gameplay = [_money_box, _depth_box, _oxygen_box, _controls_box, _prompt, _radio]
+	_gameplay = [_money_box, _depth_box, _oxygen_box, _controls_box, _prompt, _radio, _greed_prompt]
 	_vignette_mat = _vignette.material as ShaderMaterial
 	_shop_panel.visible = false
 	_shop_close.pressed.connect(close_shop)
@@ -97,7 +102,14 @@ func _process(delta: float) -> void:
 	_money.text = "BOAT  " + Economy.format_rp(Economy.boat_money)
 	var target_reached := Economy.boat_money >= Economy.TIER_ONE
 	_target.text = ("SURGERY PAID" if target_reached else "SURGERY  " + Economy.format_rp(Economy.TIER_ONE))
-	_target.add_theme_color_override("font_color", Color(1, 1, 1))
+	_target.add_theme_color_override("font_color", COLOR_ACCENT if target_reached else COLOR_TEXT)
+
+	# The greed prompt stays up once the bill is covered: leaving is a physical
+	# choice (swim back to the boat), not a menu.
+	_greed_prompt.visible = target_reached
+	if target_reached:
+		var pulse := 0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.004)
+		_greed_prompt.modulate = Color(1, 1, 1, pulse)
 
 	if _belt_open:
 		_refresh_belt()
@@ -142,13 +154,13 @@ func _update_oxygen() -> void:
 	_oxygen_label.text = ("OXYGEN LOW  %d:%02d" % [minutes, seconds]) if is_low else ("OXYGEN  %d:%02d" % [minutes, seconds])
 	_oxygen_fill.size = Vector2(_oxygen_bar.size.x * ratio, _oxygen_bar.size.y)
 
-	var color := Color(0.35, 0.75, 0.68)
+	var color := Color(0.62, 0.78, 0.84)
 	if ratio <= 0.25:
-		color = Color(0.9, 0.25, 0.2)
+		color = Color(0.94, 0.45, 0.38)
 	elif ratio <= 0.5:
-		color = Color(0.95, 0.65, 0.2)
+		color = COLOR_ACCENT
 	_oxygen_fill.color = color
-	_oxygen_label.modulate = Color(1, 1, 1) if not is_low else Color(1.0, 0.55, 0.45)
+	_oxygen_label.modulate = Color(1, 1, 1) if not is_low else Color(1.0, 0.65, 0.58)
 
 
 func _check_radio() -> void:
@@ -172,9 +184,12 @@ func set_prompt(text: String) -> void:
 
 
 func set_gameplay_visible(value: bool) -> void:
+	_started = value
 	for node in _gameplay:
 		node.visible = value
-	if not value:
+	if value:
+		_greed_prompt.visible = Economy.boat_money >= Economy.TIER_ONE
+	else:
 		_prompt.text = ""
 		_belt_panel.visible = false
 		_belt_open = false
@@ -223,8 +238,8 @@ func _refresh_belt(force := false) -> void:
 			float(entry.get("weight", 1.0)),
 			Economy.format_rp(int(entry.get("value", 0))),
 		]
-		row.add_theme_color_override("font_color", Color(1, 1, 1))
-		row.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		row.add_theme_color_override("font_color", COLOR_TEXT)
+		row.add_theme_color_override("font_outline_color", COLOR_OUTLINE)
 		row.add_theme_constant_override("outline_size", 6)
 		row.add_theme_font_size_override("font_size", 16)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -287,12 +302,12 @@ func _refresh_shop() -> void:
 		var title := _shop_label(
 			"%s   ·   Lv %d/%d" % [String(item.get("name", "")), level, max_level],
 			17,
-			Color(1.0, 0.9, 0.65)
+			COLOR_ACCENT
 		)
 		var description := _shop_label(
 			String(item.get("description", "")),
 			15,
-			Color(0.8, 0.88, 0.85)
+			Color(0.86, 0.80, 0.78)
 		)
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.custom_minimum_size = Vector2(360, 0)
@@ -319,7 +334,7 @@ func _shop_label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	label.add_theme_color_override("font_outline_color", COLOR_OUTLINE)
 	label.add_theme_constant_override("outline_size", 4)
 	label.add_theme_font_size_override("font_size", font_size)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE

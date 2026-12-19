@@ -1,0 +1,114 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/intro.gd" id="1_intro"]
+[ext_resource type="Theme" path="res://resources/ui_theme.tres" id="2_theme"]
+
+[node name="Intro" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_intro")
+
+[node name="Root" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+mouse_filter = 2
+
+[node name="Background" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.07, 0.055, 0.09, 1)
+
+[node name="SceneLabel" type="Label" parent="Root"]
+layout_mode = 1
+offset_left = 36.0
+offset_top = 28.0
+offset_right = 700.0
+offset_bottom = 58.0
+theme_override_colors/font_color = Color(0.96, 0.75, 0.47, 0.9)
+theme_override_font_sizes/font_size = 16
+text = "HOSPITAL"
+mouse_filter = 2
+
+[node name="DialogueBox" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 70.0
+offset_top = -220.0
+offset_right = -70.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.04, 0.03, 0.065, 0.92)
+
+[node name="Accent" type="ColorRect" parent="Root/DialogueBox"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 2.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.96, 0.75, 0.47, 0.8)
+
+[node name="Speaker" type="Label" parent="Root/DialogueBox"]
+layout_mode = 1
+offset_left = 28.0
+offset_top = 18.0
+offset_right = 420.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(0.97, 0.76, 0.48, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+text = "Doctor"
+mouse_filter = 2
+
+[node name="Body" type="Label" parent="Root/DialogueBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = 58.0
+offset_right = -28.0
+offset_bottom = -38.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.97, 0.93, 0.87, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="Hint" type="Label" parent="Root/DialogueBox"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -36.0
+offset_right = -24.0
+offset_bottom = -10.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.78, 0.70, 0.76, 0.85)
+theme_override_font_sizes/font_size = 14
+text = "click / SPACE"
+horizontal_alignment = 2
+mouse_filter = 2

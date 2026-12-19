@@ -6,7 +6,7 @@
 [sub_resource type="Shader" id="Shader_vignette"]
 code = "shader_type canvas_item;
 uniform float intensity : hint_range(0.0, 1.0) = 0.2;
-uniform vec4 tint : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform vec4 tint : source_color = vec4(0.02, 0.012, 0.05, 1.0);
 
 void fragment() {
     vec2 uv = UV - 0.5;
@@ -19,7 +19,7 @@ void fragment() {
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
 shader = SubResource("Shader_vignette")
 shader_parameter/intensity = 0.2
-shader_parameter/tint = Color(0, 0, 0, 1)
+shader_parameter/tint = Color(0.02, 0.012, 0.05, 1)
 
 [node name="HUD" type="CanvasLayer"]
 layer = 10
@@ -62,8 +62,8 @@ theme_override_constants/separation = 2
 [node name="Money" type="Label" parent="Root/MoneyBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 text = "BOAT  Rp 0"
@@ -73,8 +73,8 @@ mouse_filter = 2
 [node name="Target" type="Label" parent="Root/MoneyBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 text = "SURGERY  Rp 2.000.000"
@@ -96,8 +96,8 @@ theme_override_constants/separation = 2
 
 [node name="Keys" type="Label" parent="Root/ControlsBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_constants/line_spacing = 2
 theme_override_font_sizes/font_size = 16
@@ -127,8 +127,8 @@ theme_override_constants/separation = 3
 
 [node name="OxygenLabel" type="Label" parent="Root/OxygenBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 text = "OXYGEN  2:30"
@@ -147,14 +147,14 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.015, 0.05, 0.07, 0.88)
+color = Color(0.04, 0.03, 0.065, 0.88)
 
 [node name="Fill" type="ColorRect" parent="Root/OxygenBox/OxygenBar"]
 layout_mode = 0
 offset_right = 270.0
 offset_bottom = 10.0
 mouse_filter = 2
-color = Color(0.35, 0.75, 0.68, 1)
+color = Color(0.62, 0.78, 0.84, 1)
 
 [node name="DepthBox" type="VBoxContainer" parent="Root"]
 layout_mode = 1
@@ -171,8 +171,8 @@ theme_override_constants/separation = 0
 
 [node name="Depth" type="Label" parent="Root/DepthBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 text = "0 m"
@@ -191,8 +191,8 @@ offset_right = 460.0
 offset_bottom = -58.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
@@ -209,10 +209,31 @@ offset_top = 26.0
 offset_right = 560.0
 offset_bottom = 72.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="GreedPrompt" type="Label" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_top = 86.0
+offset_right = 240.0
+offset_bottom = 138.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.98, 0.76, 0.46, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 18
+text = "ENOUGH MONEY. RETURN TO THE BOAT
+or keep hunting"
 horizontal_alignment = 1
 autowrap_mode = 3
 mouse_filter = 2
@@ -224,7 +245,7 @@ offset_left = 26.0
 offset_top = 18.0
 offset_right = 560.0
 offset_bottom = 110.0
-theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
 theme_override_font_sizes/font_size = 16
 mouse_filter = 2
 
@@ -239,7 +260,7 @@ offset_right = 470.0
 offset_bottom = 250.0
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.008, 0.02, 0.028, 0.9)
+color = Color(0.04, 0.03, 0.065, 0.92)
 
 [node name="Margin" type="MarginContainer" parent="Root/BeltPanel"]
 layout_mode = 1
@@ -261,8 +282,8 @@ theme_override_constants/separation = 8
 
 [node name="BeltTitle" type="Label" parent="Root/BeltPanel/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 text = "BELT"
@@ -270,8 +291,8 @@ mouse_filter = 2
 
 [node name="BeltSummary" type="Label" parent="Root/BeltPanel/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 text = "Empty  ·  0.0 kg"
@@ -290,8 +311,8 @@ theme_override_constants/separation = 4
 
 [node name="BeltFooter" type="Label" parent="Root/BeltPanel/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 text = "TAB  close"
@@ -311,7 +332,7 @@ offset_bottom = 290.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0.008, 0.02, 0.028, 0.95)
+color = Color(0.04, 0.03, 0.065, 0.96)
 
 [node name="ShopMargin" type="MarginContainer" parent="Root/ShopPanel"]
 layout_mode = 1
@@ -331,8 +352,8 @@ theme_override_constants/separation = 8
 
 [node name="ShopTitle" type="Label" parent="Root/ShopPanel/ShopMargin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.6, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.98, 0.76, 0.46, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
 text = "MARKET BOAT"
@@ -340,8 +361,8 @@ mouse_filter = 2
 
 [node name="ShopMoney" type="Label" parent="Root/ShopPanel/ShopMargin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 text = "BOAT  Rp 0"
@@ -349,8 +370,8 @@ mouse_filter = 2
 
 [node name="ShopStatus" type="Label" parent="Root/ShopPanel/ShopMargin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.82, 0.75, 0.78, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 16
 text = "Gear lasts for this dive. Money comes from the home boat."
@@ -370,8 +391,8 @@ theme_override_constants/separation = 10
 
 [node name="ShopFooter" type="Label" parent="Root/ShopPanel/ShopMargin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 text = "E / ESC  close"
@@ -392,7 +413,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.008, 0.02, 0.028, 0.93)
+color = Color(0.035, 0.028, 0.06, 0.95)
 
 [node name="EndText" type="Label" parent="Root/EndPanel"]
 layout_mode = 1
@@ -400,8 +421,8 @@ offset_left = 30.0
 offset_top = 30.0
 offset_right = 730.0
 offset_bottom = 430.0
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3

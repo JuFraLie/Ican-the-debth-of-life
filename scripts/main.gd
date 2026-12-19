@@ -47,8 +47,24 @@ func _ready() -> void:
 
 	Threat.hunt_started.connect(_on_hunt_started)
 
-	# No title screen: the dive begins immediately. The story intro will be its
-	# own scene later, so this scene drops straight into the water.
+	# The intro overlay plays first. It stops the clock and locks the diver until
+	# the last beat fades into the dive.
+	_prepare_intro()
+
+
+func _prepare_intro() -> void:
+	var intro := get_node_or_null("Intro")
+	if intro == null:
+		_start_run()
+		return
+	GameClock.running = false
+	player.locked = true
+	hud.set_gameplay_visible(false)
+	intro.connect("finished", _on_intro_finished)
+	intro.call("begin", Economy.format_rp(Economy.TIER_ONE))
+
+
+func _on_intro_finished() -> void:
 	_start_run()
 
 
@@ -247,17 +263,17 @@ func _complete_exit() -> void:
 	Economy.deposit_all()
 
 	var money := Economy.boat_money
-	var title := "Ending 2 — Not Enough"
+	var title := "Ending 2: Not Enough"
 	var body := "Raka reached the boat with %s. The bill is %s.\n\n" % [
 		Economy.format_rp(money),
 		Economy.format_rp(Economy.TIER_ONE),
 	]
 	if money >= Economy.TIER_ONE:
-		title = "Ending 1 — You Got the Money"
+		title = "Ending 1: You Got the Money"
 		body = "Raka reached the boat with %s. The bill is paid.\n\n" % Economy.format_rp(money)
-		body += "The surgery will happen. Behind the boat, the water broke once, then went still."
+		body += "The operation succeeds. In the morning, Raka is beside his daughter's bed when she wakes."
 	else:
-		body += "The surgery will not happen tonight."
+		body += "Morning arrives without the money. The operation never happened."
 
 	_end_run(title, body)
 
@@ -292,7 +308,7 @@ func _on_oxygen_depleted() -> void:
 	if _ending:
 		return
 	_end_run(
-		"Ending 3 — Eaten",
+		"Ending 3: Eaten",
 		"Raka's air ran out before he reached the surface. He never saw the boat again.\n\n"
 		+ "The Sea King found him in the dark. The bill is still on the table."
 	)
@@ -302,7 +318,7 @@ func _on_monster_caught() -> void:
 	if _ending:
 		return
 	_end_run(
-		"Ending 3 — Eaten",
+		"Ending 3: Eaten",
 		"The Sea King came up out of the dark and took Raka whole.\n\n"
 		+ "The bill is still on the table. The sea does not negotiate."
 	)

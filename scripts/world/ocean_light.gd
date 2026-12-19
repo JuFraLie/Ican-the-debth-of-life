@@ -15,13 +15,13 @@ class_name OceanLight
 @export_group("Water Colour")
 ## Flat colour bands, one per band_depth_m of depth. No gradients.
 @export var depth_bands: Array[Color] = [
-	Color(0.16, 0.52, 0.63),
-	Color(0.12, 0.43, 0.55),
-	Color(0.09, 0.33, 0.45),
-	Color(0.07, 0.24, 0.36),
-	Color(0.08, 0.22, 0.34),
-	Color(0.09, 0.22, 0.34),
-	Color(0.11, 0.24, 0.36),
+	Color(0.55, 0.38, 0.43),
+	Color(0.42, 0.32, 0.44),
+	Color(0.30, 0.26, 0.43),
+	Color(0.21, 0.21, 0.40),
+	Color(0.15, 0.17, 0.37),
+	Color(0.11, 0.14, 0.33),
+	Color(0.08, 0.11, 0.28),
 ]
 @export var band_depth_m := 24.0
 ## Over this many metres the water colour eases into the next band instead of
@@ -39,13 +39,13 @@ class_name OceanLight
 @export_range(0.0, 0.5) var min_ambient := 0.035
 ## Overall ambient multiplier at the surface in full daylight.
 @export_range(0.1, 1.0) var ambient_brightness := 0.9
-## The blue the ambient light fades toward in deep water.
-@export var deep_water_light := Color(0.34, 0.58, 0.86)
-## Warm daylight that keeps the shallows readable.
-@export var sun_color := Color(1.0, 0.95, 0.82)
+## The blue-violet the ambient light fades toward in deep water.
+@export var deep_water_light := Color(0.38, 0.42, 0.78)
+## Warm sunset daylight that keeps the shallows readable.
+@export var sun_color := Color(1.0, 0.82, 0.62)
 @export var sun_energy := 0.5
 ## Cool moonlight.
-@export var moon_color := Color(0.55, 0.72, 1.0)
+@export var moon_color := Color(0.58, 0.66, 1.0)
 @export var moon_energy := 0.38
 
 @export_group("Day and Night")
@@ -92,7 +92,7 @@ func _update(delta: float) -> void:
 
 	# One flat colour per depth band, but the last stretch of each band eases
 	# into the next one so the water never snaps colour at a band boundary.
-	var base := Color(0.16, 0.52, 0.63)
+	var base := Color(0.55, 0.38, 0.43)
 	if not depth_bands.is_empty():
 		var last_band := depth_bands.size() - 1
 		var band_f := clampf(light_depth / band_depth_m, 0.0, float(last_band))

@@ -7,7 +7,7 @@ class_name BottomFog
 
 @export var settings: WorldSettings
 @export var fog_height := 170.0
-@export var fog_color := Color(0.12, 0.2, 0.22, 0.45)
+@export var fog_color := Color(0.10, 0.09, 0.17, 0.45)
 @export var sample_step := 120.0
 
 

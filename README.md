@@ -20,6 +20,7 @@ Watch the oxygen bar. Air drains while Raka is underwater, runs out faster when 
 | **E** | Interact / unload catch / board the boat / trade at the market boat |
 | **R** | Dive again from an ending screen |
 
-## Assets
+## Docs
 
-See [docs/ASSETS.md](docs/ASSETS.md) for the list of art and audio still needed.
+- [docs/STORY.md](docs/STORY.md) — story layer, dialogue intro, endings and their triggers in the current build.
+- [docs/ASSETS.md](docs/ASSETS.md) — the list of art and audio still needed.
