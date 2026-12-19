@@ -1,15 +1,15 @@
 extends Node2D
 ## PLACEHOLDER SKY: draws the sun and moon as simple circles above the water.
-## The circles use the same colours as OceanLight and follow the hidden clock:
-## the sun sits overhead at noon and slides right as night falls, while the moon
-## rises from the left. They live on their own CanvasLayer so CanvasModulate
-## cannot darken them, and are projected into screen space from the camera.
+## They sit in the world background behind the boat and diver, partially
+## tucked off the top edge at the surface, so they naturally leave the screen
+## when Raka dives. The circles use OceanLight's real sun/moon colours and an
+## unshaded material so CanvasModulate does not dim them.
 
 @export var player_path: NodePath
 @export var ocean_light_path: NodePath
 @export var sun_radius := 24.0
 @export var moon_radius := 20.0
-@export var sky_y := -50.0
+@export var sky_y := -62.0
 @export var sun_travel := 320.0
 @export var moon_travel := 320.0
 
@@ -31,6 +31,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _camera == null and _player != null and is_instance_valid(_player):
 		_camera = _player.get("camera") as Camera2D
+	if _camera != null:
+		global_position.x = _camera.get_screen_center_position().x
 
 	if _ocean_light != null:
 		_daylight = _ocean_light.daylight_amount()
@@ -40,30 +42,15 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if _camera == null:
-		return
-
-	var view_size := get_viewport_rect().size
-	var screen_center := view_size * 0.5
-	var view_center := _camera.get_screen_center_position()
-	var zoom := _camera.zoom
 	var t := clampf(GameClock.elapsed / maxf(GameClock.NIGHT_TIME, 1.0), 0.0, 1.0)
-	var sun_world := Vector2(
-		view_center.x + lerpf(0.0, sun_travel, t),
-		lerpf(sky_y - 2.0, sky_y + 18.0, t)
-	)
-	var moon_world := Vector2(
-		view_center.x + lerpf(-moon_travel, 0.0, t),
-		lerpf(sky_y + 18.0, sky_y - 2.0, t)
-	)
-	var sun_pos := screen_center + (sun_world - view_center) * zoom
-	var moon_pos := screen_center + (moon_world - view_center) * zoom
+	var sun_pos := Vector2(lerpf(0.0, sun_travel, t), lerpf(sky_y - 2.0, sky_y + 18.0, t))
+	var moon_pos := Vector2(lerpf(-moon_travel, 0.0, t), lerpf(sky_y + 18.0, sky_y - 2.0, t))
 	var moon_alpha := 1.0 - _daylight
 
 	if _daylight > 0.001:
-		_draw_body(sun_pos, sun_radius * zoom.x, _sun_color, _daylight)
+		_draw_body(sun_pos, sun_radius, _sun_color, _daylight)
 	if moon_alpha > 0.001:
-		_draw_body(moon_pos, moon_radius * zoom.x, _moon_color, moon_alpha)
+		_draw_body(moon_pos, moon_radius, _moon_color, moon_alpha)
 
 
 func _draw_body(pos: Vector2, radius: float, color: Color, alpha: float) -> void:

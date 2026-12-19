@@ -43,12 +43,12 @@ What still needs to be made. The game currently uses flat placeholder blocks.
 | Asset | Needed for |
 | --- | --- |
 | Water surface | Top water line; the diver cannot pass through it. |
-| Sun and moon | Circular sky markers that show the hidden clock. |
+| Sun and moon | Background circles mostly off the top edge of the screen; show the hidden clock. |
 | Trench seabed | Deep centre, shallow shelves on both sides. |
 | Rocks | Scattered seabed rocks. |
 | Coral | Seabed coral pieces. |
 | Kelp | Swaying seafloor plants. |
-| Boat | Side-view fishing boat; unload catch and escape point. |
+| Boat | Side-view fishing boat; unload catch and escape point. Small lantern marks it at night. |
 | Market boat | Random surface trader; currently a plain block placeholder. |
 
 ## UI

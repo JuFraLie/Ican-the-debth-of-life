@@ -11,11 +11,11 @@
 > (`scripts/ui/intro.gd`, `scenes/ui/intro.tscn`), the persistent greed prompt
 > (`GreedPrompt` in `scripts/ui/hud.gd`), and the three ending description
 > screens (`scripts/main.gd`). The palette uses an evening sunset theme: warm
-> mauve to indigo ocean bands, sun and moon circles above the water
-> (`scripts/world/celestial_bodies.gd`), and cream/gray/plum UI with rounded
-> panels. The game still uses flat placeholder art and has no audio yet; the
-> art/audio notes below are directions for that pass and are mirrored in
-> [ASSETS.md](ASSETS.md).
+> mauve to indigo ocean bands, sun and moon circles in the background partly
+> tucked off the top edge (`scripts/world/celestial_bodies.gd`), and
+> cream/gray/plum UI with rounded panels. The game still uses flat placeholder
+> art and has no audio yet; the art/audio notes below are directions for that
+> pass and are mirrored in [ASSETS.md](ASSETS.md).
 
 ## 1. Core Premise & Theme
 
