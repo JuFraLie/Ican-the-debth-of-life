@@ -565,31 +565,35 @@ func _build_deny() -> AudioStreamWAV:
 func _build_swim_stroke() -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 201
-	var buf := _buffer(0.4)
-	_add_noise_swell(buf, 0.0, 0.38, 2.4, 0.035, 0.16, 0.05, 0.22, 0.45, rng)
-	_add_thump(buf, 0.08, 0.2, 95.0, 52.0, 0.16, 0.035, 0.095, 0.02)
-	_add_bubble(buf, 0.13, 0.05, 420.0, 700.0, 0.11)
-	_add_bubble(buf, 0.2, 0.045, 560.0, 860.0, 0.085)
-	_add_bubble(buf, 0.27, 0.055, 360.0, 640.0, 0.065)
-	_add_bubble(buf, 0.33, 0.04, 500.0, 760.0, 0.045)
-	return _wav(buf, 0.84)
+	var buf := _buffer(0.46)
+	# Kibasan air pelan, tanpa dentum berat.
+	_add_noise_swell(buf, 0.0, 0.42, 2.0, 0.02, 0.12, 0.035, 0.2, 0.5, rng, 0.05)
+	_add_noise(buf, 0.03, 0.2, 1.1, 0.34, 0.08, 0.1, 1.8, rng, 0.06)
+	_add_noise(buf, 0.16, 0.16, 0.7, 0.2, 0.07, 0.12, 1.6, rng, 0.08)
+	# Gelembung bloop yang naik pelan.
+	_add_bubble(buf, 0.05, 0.12, 160.0, 340.0, 0.34)
+	_add_bubble(buf, 0.12, 0.075, 260.0, 540.0, 0.18)
+	_add_bubble(buf, 0.19, 0.06, 380.0, 720.0, 0.11)
+	_add_bubble(buf, 0.265, 0.055, 300.0, 600.0, 0.08)
+	_add_bubble(buf, 0.335, 0.045, 420.0, 780.0, 0.05)
+	return _wav(buf, 0.62, 5.0)
 
 
 func _build_splash() -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 202
-	var buf := _buffer(0.82)
-	_add_noise(buf, 0.0, 0.32, 2.8, 0.42, 0.12, 0.02, 2.4, rng)
-	_add_noise_swell(buf, 0.05, 0.65, 1.6, 0.06, 0.14, 0.03, 0.12, 0.5, rng)
-	_add_noise(buf, 0.18, 0.28, 2.2, 0.3, 0.08, 0.03, 2.0, rng)
-	_add_thump(buf, 0.0, 0.32, 130.0, 48.0, 0.5, 0.035, 0.095, 0.004)
-	_add_bubble(buf, 0.06, 0.06, 520.0, 900.0, 0.16)
-	_add_bubble(buf, 0.12, 0.05, 800.0, 1300.0, 0.12)
-	_add_bubble(buf, 0.21, 0.07, 440.0, 760.0, 0.13)
-	_add_bubble(buf, 0.3, 0.06, 640.0, 1020.0, 0.1)
-	_add_bubble(buf, 0.4, 0.08, 380.0, 650.0, 0.08)
-	_add_bubble(buf, 0.53, 0.06, 500.0, 840.0, 0.05)
-	return _wav(buf, 0.9)
+	var buf := _buffer(0.86)
+	_add_noise(buf, 0.0, 0.34, 2.6, 0.36, 0.09, 0.025, 2.3, rng, 0.04)
+	_add_noise_swell(buf, 0.04, 0.7, 1.5, 0.04, 0.11, 0.025, 0.12, 0.55, rng, 0.05)
+	_add_noise(buf, 0.18, 0.3, 1.8, 0.24, 0.06, 0.04, 1.9, rng, 0.07)
+	_add_thump(buf, 0.0, 0.28, 112.0, 52.0, 0.24, 0.04, 0.09, 0.008)
+	_add_bubble(buf, 0.05, 0.13, 170.0, 360.0, 0.24)
+	_add_bubble(buf, 0.11, 0.08, 330.0, 640.0, 0.15)
+	_add_bubble(buf, 0.2, 0.07, 430.0, 780.0, 0.12)
+	_add_bubble(buf, 0.3, 0.06, 620.0, 1000.0, 0.09)
+	_add_bubble(buf, 0.4, 0.075, 350.0, 620.0, 0.08)
+	_add_bubble(buf, 0.54, 0.06, 480.0, 800.0, 0.05)
+	return _wav(buf, 0.82, 4.0)
 
 
 func _build_spear_fire() -> AudioStreamWAV:

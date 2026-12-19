@@ -118,7 +118,7 @@ func _start_run() -> void:
 		market_boat.reset_event()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.set_gameplay_visible(true)
-	Sfx.play(&"splash", randf_range(0.96, 1.04), -5.0)
+	Sfx.play(&"splash", randf_range(0.96, 1.04), -7.0)
 
 
 func _process(delta: float) -> void:

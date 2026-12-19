@@ -471,7 +471,7 @@ func _update_oxygen(delta: float) -> void:
 	_breath_cooldown = maxf(0.0, _breath_cooldown - delta)
 	if depth <= oxygen_refill_depth:
 		if not _refilling and _breath_cooldown <= 0.0 and oxygen < oxygen_max - 1.0:
-			Sfx.play(&"surface_breath", randf_range(0.97, 1.04), -7.0)
+			Sfx.play(&"surface_breath", randf_range(0.97, 1.04), -9.0)
 			_breath_cooldown = 1.5
 		_refilling = true
 		oxygen = minf(oxygen_max, oxygen + oxygen_refill_rate * delta)
@@ -504,11 +504,11 @@ func _update_swim_audio(delta: float) -> void:
 	if _stroke_timer > 0.0:
 		return
 	if sprinting:
-		_stroke_timer = 0.38
-		Sfx.play(&"swim_stroke", randf_range(1.02, 1.14), -7.5)
+		_stroke_timer = 0.42
+		Sfx.play(&"swim_stroke", randf_range(0.98, 1.1), -11.5)
 	else:
-		_stroke_timer = 0.56
-		Sfx.play(&"swim_stroke", randf_range(0.92, 1.05), -10.0)
+		_stroke_timer = 0.64
+		Sfx.play(&"swim_stroke", randf_range(0.9, 1.04), -16.0)
 
 
 func _update_reel_audio(delta: float) -> void:
