@@ -503,12 +503,15 @@ func _update_swim_audio(delta: float) -> void:
 	_stroke_timer -= delta
 	if _stroke_timer > 0.0:
 		return
+	# Makin dalam, kibasan air makin pelan dan sayup.
+	var depth_quiet := clampf((depth - 8.0) / 82.0, 0.0, 1.0)
+	var stroke_db := lerpf(-16.0, -21.0, depth_quiet)
 	if sprinting:
 		_stroke_timer = 0.42
-		Sfx.play(&"swim_stroke", randf_range(0.98, 1.1), -11.5)
+		Sfx.play(&"swim_stroke", randf_range(0.98, 1.1), stroke_db + 4.5)
 	else:
 		_stroke_timer = 0.64
-		Sfx.play(&"swim_stroke", randf_range(0.9, 1.04), -16.0)
+		Sfx.play(&"swim_stroke", randf_range(0.9, 1.04), stroke_db)
 
 
 func _update_reel_audio(delta: float) -> void:

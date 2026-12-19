@@ -565,18 +565,16 @@ func _build_deny() -> AudioStreamWAV:
 func _build_swim_stroke() -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 201
-	var buf := _buffer(0.46)
-	# Kibasan air pelan, tanpa dentum berat.
-	_add_noise_swell(buf, 0.0, 0.42, 2.0, 0.02, 0.12, 0.035, 0.2, 0.5, rng, 0.05)
-	_add_noise(buf, 0.03, 0.2, 1.1, 0.34, 0.08, 0.1, 1.8, rng, 0.06)
-	_add_noise(buf, 0.16, 0.16, 0.7, 0.2, 0.07, 0.12, 1.6, rng, 0.08)
-	# Gelembung bloop yang naik pelan.
-	_add_bubble(buf, 0.05, 0.12, 160.0, 340.0, 0.34)
-	_add_bubble(buf, 0.12, 0.075, 260.0, 540.0, 0.18)
-	_add_bubble(buf, 0.19, 0.06, 380.0, 720.0, 0.11)
-	_add_bubble(buf, 0.265, 0.055, 300.0, 600.0, 0.08)
-	_add_bubble(buf, 0.335, 0.045, 420.0, 780.0, 0.05)
-	return _wav(buf, 0.62, 5.0)
+	var buf := _buffer(0.54)
+	# Kibasan air lembut, tanpa hentakan.
+	_add_noise_swell(buf, 0.0, 0.5, 1.7, 0.015, 0.075, 0.025, 0.32, 0.62, rng, 0.03)
+	_add_noise(buf, 0.05, 0.3, 0.8, 0.22, 0.055, 0.24, 1.5, rng, 0.05)
+	_add_noise(buf, 0.22, 0.22, 0.45, 0.14, 0.045, 0.3, 1.4, rng, 0.06)
+	# Bloop pelan dan dalam.
+	_add_bubble(buf, 0.08, 0.17, 135.0, 265.0, 0.22)
+	_add_bubble(buf, 0.2, 0.12, 205.0, 400.0, 0.12)
+	_add_bubble(buf, 0.32, 0.095, 285.0, 540.0, 0.07)
+	return _wav(buf, 0.55, 7.0)
 
 
 func _build_splash() -> AudioStreamWAV:
