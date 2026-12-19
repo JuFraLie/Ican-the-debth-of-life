@@ -1,19 +1,20 @@
 @tool
 class_name GameTuning
 extends Resource
-## Global run tuning shared by the autoloads. Edit resources/game_tuning.tres
-## (or the Game Tuning slot on the Main node) instead of editing scripts.
+## Tuning run global yang dipake bareng sama autoload. Edit
+## resources/game_tuning.tres (atau slot Game Tuning di node Main), jangan
+## edit script kalau cuma mau ubah angka.
 
 @export_group("Hidden Clock")
-## In-game minute (elapsed seconds) when the sea turns to night.
+## Menit in-game (detik elapsed) waktu laut berubah jadi malam.
 @export var night_time := 540.0
 @export var noon_hour := 12
 
 @export_group("Threat & Hunt")
-## In-game minute (elapsed seconds) when the Sea King hunt begins.
+## Menit in-game (detik elapsed) waktu Ikan Raja Laut mulai hunt.
 @export var hunt_time := 570.0
 @export var warning_lead := 30.0
-## Swimming at or below this depth wakes the hunt early.
+## Swimming di kedalaman ini atau lebih dalam bikin hunt bangun lebih cepat.
 @export var deep_hunt_depth := 190.0
 @export var zone_rates: Dictionary = {1: 0.0, 2: 0.2, 3: 0.6, 4: 1.5}
 @export var shallow_decay := 0.3

@@ -1,27 +1,27 @@
 extends Node2D
-## Random surface event: a market boat hails the diver on the radio, arrives
-## nearby, waits for a while, then leaves. The player can only shop while
-## standing at the surface next to it.
+## Event permukaan acak: market boat manggil Raka lewat radio, datang dekat,
+## nunggu sebentar, terus pergi. Pemain cuma bisa belanja waktu berdiri di
+## permukaan dekat boat itu.
 ##
-## The event is scheduled once per run. If the Sea King starts hunting while
-## the boat is around, the trader leaves immediately.
+## Event dijadwalkan sekali per run. Kalau Ikan Raja Laut mulai hunt waktu
+## boat masih di sekitar, pedagangnya langsung cabut.
 
 enum State { HIDDEN, ARRIVING, WAITING, LEAVING }
 
 @export_group("Event")
-## Chance that a market boat visits this run. The debug key F3 forces one.
+## Peluang market boat mampir di run ini. Tombol debug F3 paksa satu.
 @export_range(0.0, 1.0) var event_chance := 0.85
 @export var min_delay := 120.0
 @export var max_delay := 410.0
 @export var wait_time := 55.0
 @export var approach_speed := 95.0
 @export var leave_speed := 160.0
-## The boat sits on the water line at this y.
+## Boat duduk di garis air di y ini.
 @export var surface_y := -8.0
-## How far to the side the boat starts its approach.
+## Seberapa jauh di samping boat mulai mendekat.
 @export var approach_offset := 720.0
-## Near the home boat (x = 0) the trader stops this far to the side instead of
-## parking on top of the player's own boat.
+## Dekat boat rumah (x = 0), pedagang berhenti sejauh ini di samping biar
+## seng parkir di atas boat Raka.
 @export var home_clearance := 650.0
 @export var interact_distance := 280.0
 @export var interact_max_depth := 6.0
@@ -104,14 +104,14 @@ func set_shop_open(value: bool) -> void:
 	_shop_open = value
 
 
-## Debug helper: bring the boat in immediately.
+## Helper debug: langsung datangkan boat.
 func force_event() -> void:
 	if _state != State.HIDDEN or _player == null:
 		return
 	_announce()
 
 
-## The hunt scares the trader away even if the player was shopping.
+## Hunt bikin pedagang kabur, walaupun Raka lagi belanja.
 func dismiss() -> void:
 	if _state == State.ARRIVING or _state == State.WAITING:
 		_leave(true)
@@ -126,7 +126,7 @@ func _announce() -> void:
 	if absf(player_x) < 1.0:
 		side = 1.0
 
-	# Stop beside the home boat instead of on top of it.
+	# Berhenti di samping boat rumah, jangan parkir di atasnya.
 	_target_x = player_x
 	if absf(player_x) < home_clearance:
 		_target_x = home_clearance * side

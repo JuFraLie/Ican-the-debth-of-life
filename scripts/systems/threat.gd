@@ -1,7 +1,7 @@
 extends Node
-## Threat is the player's footprint in the water. It never appears as a bar:
-## it only changes what the player hears and sees. The hunt itself is on a
-## hidden clock: 9:30 (570 s). Swimming too deep wakes the monster early.
+## Threat itu jejak Raka di air. Seng pernah muncul jadi bar: cuma ngubah apa
+## yang pemain dengar deng lihat. Hunt-nya ikut jam tersembunyi: 9:30 (570 s).
+## Menyelam terlalu dalam bikin Ikan Raja Laut bangun lebih cepat.
 
 signal hunt_started
 
@@ -43,19 +43,20 @@ func reset_run() -> void:
 	warning_sent = false
 
 
-## Called every physics frame by the diver. Quiet gear passes a stealth value
-## below 1.0, which slows the diver's whole threat footprint.
+## Dipanggil tiap physics frame sama Raka. Gear yang senyap ngasih nilai
+## stealth di bawah 1.0, jadi seluruh jejak threat Raka melambat.
 func report_player(zone: int, depth: float, sprint_noise: float, stealth := 1.0) -> void:
 	current_zone = zone
 	noise_rate = sprint_noise
 	stealth_multiplier = clampf(stealth, 0.05, 1.0)
 
-	# Going too deep is the other way to wake the monster before 9:30.
+	# Menyelam terlalu dalam itu cara lain buat bangunin Ikan Raja Laut sebelum 9:30.
 	if depth >= DEEP_HUNT_DEPTH and not hunt_active:
 		_trigger_deep_hunt()
 
 
-## One-off noise spike (a spear shot, a struggle). Ignored once the hunt runs.
+## Lonjakan suara sekali jalan (tembakan tombak, ngelawan ikan). Diabaikan
+## kalau hunt so jalan.
 func pulse_threat(amount: float) -> void:
 	if hunt_active:
 		return
@@ -63,7 +64,7 @@ func pulse_threat(amount: float) -> void:
 	_update_state()
 
 
-## The hidden clock is fixed. Threat changes the mood, not the time.
+## Jam tersembunyi tetap. Threat cuma ngubah suasana, bukan waktunya.
 func hunt_time() -> float:
 	return HUNT_TIME
 
@@ -87,7 +88,7 @@ func _process(delta: float) -> void:
 
 	var now := GameClock.elapsed
 
-	# Warn just before the hidden clock runs out.
+	# Kasih tanda sedikit sebelum jam tersembunyi habis.
 	if not warning_sent and now >= HUNT_TIME - WARNING_LEAD:
 		warning_sent = true
 
@@ -121,7 +122,7 @@ func _begin_hunt() -> void:
 	hunt_started.emit()
 
 
-## Development helper used by F4.
+## Helper debug buat F4.
 func force_hunt() -> void:
 	if hunt_active:
 		return

@@ -1,17 +1,17 @@
 extends Node2D
-## Runs the dive. The world itself is assembled from scene nodes in main.tscn:
-## the seabed, boat, fish spawner, player, Sea King, ocean light and HUD are all
-## editable in the editor. This script only owns the run rules.
+## Ini yang jalankan penyelaman. Dunianya dirakit dari node di main.tscn:
+## seabed, boat, fish spawner, player, Ikan Raja Laut, ocean light deng HUD
+## semua bisa diedit di editor. Script ini cuma pegang aturan main.
 
 @export var world_settings: WorldSettings
 @export var game_tuning: GameTuning
 
 @export_group("Water Surface")
-## World y of the water line. The player is clamped below this and can never
-## break the surface, but can still swim anywhere in the water beneath it.
+## Posisi y dunia buat garis air. Pemain ditahan di bawah ini dan seng bisa
+## terbang ke udara, tapi tetap bebas swimming di kolam air di bawahnya.
 @export var water_surface_y := 0.0
-## How far below the surface the diver is kept, in pixels. Kept small so Raka
-## floats at the waterline with his head above water and body below.
+## Seberapa jauh di bawah permukaan Raka ditahan, dalam piksel. Kecil saja
+## supaya Raka ngambang di garis air, kepala di atas deng badan di bawah.
 @export var surface_swim_margin := 2.0
 
 @export_group("Run Rules")
@@ -48,8 +48,8 @@ func _ready() -> void:
 
 	Threat.hunt_started.connect(_on_hunt_started)
 
-	# The intro overlay plays first. It stops the clock and locks the diver until
-	# the last beat fades into the dive.
+	# Intro overlay main dolo. Dia stop jam deng kunci Raka sampai
+	# dialog terakhir selesai, baru pelan-pelan masuk ke penyelaman.
 	_prepare_intro()
 
 
@@ -85,9 +85,8 @@ func _configure_player() -> void:
 	var top := world_settings.world_top
 	var bottom := world_settings.world_bottom
 
-	# The diver lives in the water column. The surface is a soft ceiling: Raka
-	# can float at the waterline with his head above water, but cannot leave
-	# the water and fly into the air.
+	# Raka hidup di kolam air. Permukaan itu plafon lembut: dia bisa ngambang
+	# di garis air dengan kepala di atas, tapi seng bisa keluar terbang ke udara.
 	var swim_top := water_surface_y + surface_swim_margin
 	player.world_bounds = Rect2(
 		left + 50.0,
@@ -306,13 +305,23 @@ func _on_hunt_started() -> void:
 		monster.begin_hunt()
 
 
+func _monster_name() -> String:
+	if monster != null:
+		var value: Variant = monster.get("display_name")
+		if value != null:
+			var text := String(value)
+			if not text.is_empty():
+				return text
+	return "Ikan Raja Laut (Latimeria menadoensis)"
+
+
 func _on_oxygen_depleted() -> void:
 	if _ending:
 		return
 	_end_run(
 		"Ending 3: Eaten",
 		"Raka's air ran out before he reached the surface. He never saw the boat again.\n\n"
-		+ "The Sea King found him in the dark. The bill is still on the table."
+		+ ("%s found him in the dark. The bill is still on the table." % _monster_name())
 	)
 
 
@@ -321,7 +330,7 @@ func _on_monster_caught() -> void:
 		return
 	_end_run(
 		"Ending 3: Eaten",
-		"The Sea King came up out of the dark and took Raka whole.\n\n"
+		("%s came up out of the dark and took Raka whole.\n\n" % _monster_name())
 		+ "The bill is still on the table. The sea does not negotiate."
 	)
 

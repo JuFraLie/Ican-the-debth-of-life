@@ -1,18 +1,18 @@
 extends Node2D
 class_name SkyBackdrop
-## PLACEHOLDER SKY: a smooth sunset gradient painted across the world above
-## the waterline. The sky is fixed in the world and sits behind the sun, moon,
-## boat and diver. It uses an unshaded canvas material and blends between an
-## editable day and night gradient so the horizon stays distinct from the sea.
-## A soft haze above the horizon and a short reflection sheen below it mark
-## where sky and water meet.
+## Catatan langit placeholder: gradasi sunset mulus digambar di seluruh dunia
+## bagian atas garis air. Langit tetap di dunia dan ada di belakang matahari,
+## bulan, boat, deng Raka. Pake material unshaded, lalu warnanya campur antara
+## gradasi siang deng malam yang bisa diedit, jadi horizon selalu beda jelas
+## dari laut. Haze lembut di atas horizon deng kilau tipis di bawahnya bikin
+## batas langit-laut kelihatan rapi.
 
 @export var ocean_light_path: NodePath
 @export var day_gradient: Gradient
 @export var night_gradient: Gradient
 @export var left_x := -7600.0
 @export var right_x := 7600.0
-## Slightly above the camera's world top so the gradient always fills the view.
+## Sedikit di atas world top kamera biar gradasi selalu penuhi layar.
 @export var top_y := -760.0
 @export var horizon_y := 0.0
 @export var gradient_steps := 32
@@ -56,7 +56,7 @@ func _draw() -> void:
 			PackedColorArray([c0, c0, c1, c1])
 		)
 
-	# Soft atmospheric haze right above the horizon.
+	# Haze atmosfer lembut pas di atas horizon.
 	if haze_height > 0.0:
 		var haze := Color(1.0, 0.86, 0.68).lerp(Color(0.55, 0.60, 0.95), 1.0 - daylight)
 		var haze_alpha := lerpf(0.12, 0.22, daylight)
@@ -71,7 +71,7 @@ func _draw() -> void:
 			PackedColorArray([haze_top, haze_top, haze_bottom, haze_bottom])
 		)
 
-	# Short warm/cool sheen on the top of the water, fading into the sea.
+	# Kilau pendek hangat/dingin di atas air, pudar masuk ke laut.
 	if reflection_height > 0.0 and reflection_strength > 0.0:
 		var sheen := _sample_sky(1.0, daylight).lerp(Color(0.55, 0.68, 1.0), (1.0 - daylight) * 0.7)
 		var sheen_alpha := reflection_strength * lerpf(0.55, 1.0, daylight)

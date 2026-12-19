@@ -1,6 +1,6 @@
 extends CanvasLayer
-## Presentation only. The HUD reads state from the player and the systems and
-## never changes the run itself. Every label lives in scenes/ui/hud.tscn.
+## Cuma buat tampilan. HUD baca state dari player deng sistem, seng pernah
+## ngubah jalan cerita. Semua label ada di scenes/ui/hud.tscn.
 
 signal shop_buy(id: String)
 signal shop_closed
@@ -103,8 +103,8 @@ func _process(delta: float) -> void:
 	_target.text = ("SURGERY PAID" if target_reached else "SURGERY  " + Economy.format_rp(Economy.TIER_ONE))
 	_target.add_theme_color_override("font_color", COLOR_ACCENT if target_reached else COLOR_TEXT)
 
-	# The greed prompt stays up once the bill is covered: leaving is a physical
-	# choice (swim back to the boat), not a menu.
+	# Prompt greed tetap muncul setelah duit cukup: buat pulang itu pilihan
+	# fisik (swimming balik ke boat), bukan menu.
 	_greed_prompt.visible = target_reached
 	if target_reached:
 		var pulse := 0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.004)
@@ -113,7 +113,7 @@ func _process(delta: float) -> void:
 	if _belt_open:
 		_refresh_belt()
 
-	# Cozy at the top, oppressive at the bottom. Kept weak and flat.
+	# Enak di atas, makin berat di bawah. Vignette-nya pelan saja, seng berlebihan.
 	var depth_pressure := clampf(player.depth / 140.0, 0.0, 1.0)
 	var watched := 0.0
 	if Threat.is_stalking():

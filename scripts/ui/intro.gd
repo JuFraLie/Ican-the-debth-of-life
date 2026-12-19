@@ -1,8 +1,8 @@
 extends CanvasLayer
-## Visual-novel style intro: a dialogue box with speaker name, typewriter text
-## and click/Space advance. The first scene is Raka talking to the doctor; the
-## rest is Raka talking to himself before the dive.
-## Concept art and audio for these scenes are still future assets.
+## Intro gaya visual-novel: kotak dialog deng nama pembicara, teks ngetik
+## pelan-pelan, lanjut pake klik/Space. Scene pertama Raka ngobrol sama dokter;
+## sisanya Raka ngomong sendiri sebelum menyelam.
+## Concept art deng audio buat scene ini masih aset masa depan.
 
 signal finished
 
@@ -87,7 +87,7 @@ func _build_lines(target_text: String) -> void:
 		{
 			"scene": "deep",
 			"speaker": "Raka",
-			"text": "Local fishermen warned me about an ancient creature down there. It hunts people, and going too deep wakes it early.",
+			"text": "Local fishermen warned me about Ikan Raja Laut down there. The old fish hunts people, and going too deep wakes it early.",
 		},
 		{
 			"scene": "deep",

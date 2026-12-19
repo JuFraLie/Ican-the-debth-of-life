@@ -1,16 +1,16 @@
 extends Node2D
-## A fish with a small behaviour set. The art is still a flat block, but the
-## block now shows its size and facing so the player can read a catch at a
-## glance. Spawned by FishSpawner, but a fish.tscn can also be dropped into the
-## scene and edited by hand.
+## Ikan dengan sedikit tingkah laku. Art-nya masih kotak datar, tapi kotaknya
+## sekarang nunjukin ukuran deng arah hadap biar pemain bisa baca tangkapan
+## sekilas. Di-spawn sama FishSpawner, tapi fish.tscn juga bisa ditaruh
+## langsung di scene lalu diedit pake tangan.
 ##
-## Behaviours:
-##   drift      - patrols horizontally and bobs gently.
-##   school     - followers hold formation around a leader fish.
-##   fast       - bursts of speed; the player has to lead the shot.
-##   ambush     - holds near the seabed, bolts when the diver comes close.
-##   curious    - follows the diver at a distance and flees when shot at.
-##   aggressive - charges when a missed shot lands nearby, or when approached.
+## Behaviour:
+##   drift      - jalan mondar-mandir horizontal deng goyang pelan.
+##   school     - pengikut jaga formasi di sekitar ikan pemimpin.
+##   fast       - tiba-tiba ngebut; pemain harus tembak duluan di depan.
+##   ambush     - nunggu dekat dasar, langsung kabur kalau Raka dekat.
+##   curious    - ikut Raka dari jauh, kabur kalau ditembak.
+##   aggressive - ngejar kalau tembakan meleset jatuh dekat, atau kalau didekati.
 
 @export_group("Catch")
 @export var fish_name := "Fish"
@@ -21,7 +21,7 @@ extends Node2D
 @export var speed := 24.0
 @export var tint := Color(0.45, 0.6, 0.58, 0.85)
 @export var behavior := "drift"
-## How hard this fish pulls line while hooked. Heavy fish fight harder.
+## Seberapa kuat ikan narik tali waktu kena kail. Ikan berat lebih kuat nglawan.
 @export var pull_multiplier := 1.0
 
 @export_group("Movement")
@@ -29,23 +29,23 @@ extends Node2D
 @export var flee_speed_multiplier := 2.8
 @export var run_speed := 78.0
 @export var run_speed_per_stat := 1.6
-## Horizontal patrol range. Deep fish are kept inside the trench so they never
-## swim up the shallow cliff edges at the sides of the map.
+## Jarak jelajah horizontal. Ikan dalam dikurung di dalam trench biar dorang
+## seng swimming naik ke tebing dangkal di pinggir map.
 @export var min_x := -6200.0
 @export var max_x := 6200.0
 @export var min_y := 96.0
 @export var max_y := 8000.0
 
 @export_group("Behaviour")
-## Distance at which an ambush fish bolts.
+## Jarak di mana ikan ambush langsung kabur.
 @export var ambush_radius := 110.0
-## Distance at which a curious fish starts following the diver.
+## Jarak di mana ikan curious mulai ikut Raka.
 @export var curious_radius := 340.0
-## How close a curious fish wants to stay.
+## Seberapa dekat ikan curious mau ikut.
 @export var curious_distance := 150.0
-## Distance at which an aggressive fish charges on its own. 0 = only provoked.
+## Jarak di mana ikan aggressive nyerang sendiri. 0 = cuma kalau dipancing.
 @export var aggro_radius := 0.0
-## How close a missed shot must land to provoke an aggressive fish.
+## Seberapa dekat tembakan meleset harus jatuh buat mancing ikan aggressive.
 @export var provoke_radius := 300.0
 @export var charge_speed := 300.0
 @export var charge_duration := 0.9
@@ -61,7 +61,7 @@ var size_mult := 1.0
 var alive := true
 var hooked := false
 
-## School link. The spawner sets these for followers.
+## Link school. Spawner yang atur ini buat pengikut.
 var leader: Node2D = null
 var formation_offset := Vector2.ZERO
 
@@ -108,8 +108,8 @@ func configure(data: Dictionary) -> void:
 	queue_redraw()
 
 
-## The spawner sets the patrol rectangle separately so it can keep deep fish
-## inside the trench and school followers inside the leader's range.
+## Spawner atur kotak jelajah sendiri biar ikan dalam tetap di trench
+## deng pengikut school tetap dalam jangkauan pemimpinnya.
 func setup_bounds(left: float, right: float, top: float, bottom: float) -> void:
 	min_x = left
 	max_x = right
@@ -164,7 +164,7 @@ func _physics_process(delta: float) -> void:
 	_find_refs()
 	_update_timers(delta)
 
-	# The Sea King scatters anything near it.
+	# Ikan Raja Laut bikin ikan lain pada buyar kalau dekat.
 	if Threat.hunt_active and _monster != null and is_instance_valid(_monster):
 		if global_position.distance_to(_monster.global_position) < 520.0:
 			scare(_monster.global_position, 0.6)
@@ -212,7 +212,7 @@ func _update_timers(delta: float) -> void:
 	if _charge_timer > 0.0:
 		_charge_timer = maxf(0.0, _charge_timer - delta)
 		if _charge_timer <= 0.0:
-			# The charge missed. Pull back before trying again.
+			# Serangan meleset. Mundur dulu sebelum coba lagi.
 			_flee_timer = 1.2
 			_scare_origin = _player.global_position if _player != null else global_position
 
@@ -250,8 +250,8 @@ func _current_flee_radius() -> float:
 	return radius
 
 
-## A shot, a sprinting diver or the Sea King can scare a fish. The fish runs
-## away from the origin for a moment, then goes back to its behaviour.
+## Tembakan, Raka yang sprint, atau Ikan Raja Laut bisa bikin ikan takut.
+## Ikan langsung lari dari sumber suara sebentar, terus balik ke behaviour-nya.
 func scare(origin: Vector2, seconds := 1.5) -> void:
 	if not alive or hooked:
 		return
@@ -259,7 +259,7 @@ func scare(origin: Vector2, seconds := 1.5) -> void:
 	_flee_timer = maxf(_flee_timer, seconds)
 
 
-## A missed shot can provoke an aggressive fish into charging the diver.
+## Tembakan yang meleset bisa mancing ikan aggressive buat nyerang Raka.
 func provoke(origin: Vector2) -> void:
 	if behavior != "aggressive" or not alive or hooked:
 		return
@@ -442,7 +442,7 @@ func _clamp_to_bounds() -> void:
 # Hooked
 # ---------------------------------------------------------------------------
 
-## A speared fish bolts away from the diver and drags the cable with it.
+## Ikan yang kena tombak langsung melesat dari Raka deng nyeret kabel.
 func _run(delta: float) -> void:
 	_run_phase += delta
 	if _hook_player == null or not is_instance_valid(_hook_player):
@@ -453,13 +453,13 @@ func _run(delta: float) -> void:
 		away = Vector2.RIGHT
 	var dir := away.normalized()
 
-	# Dart straight away, with a little panic wobble.
+	# Lari lurus jauh dari Raka, sambil goyang panik dikit.
 	dir = dir.rotated(sin(_run_phase * 5.0) * 0.35)
 	var current_run_speed := run_speed + speed * run_speed_per_stat
 	position += dir * current_run_speed * delta
 	_face(dir.x)
 
-	# Never leave the ocean while thrashing.
+	# Jangan sampai ikan lompat keluar laut waktu ngelawan.
 	_clamp_to_bounds()
 
 
@@ -489,7 +489,7 @@ func hit_radius() -> float:
 func _draw() -> void:
 	if not alive:
 		return
-	# Placeholder block until the real fish art is dropped in. The block still
-	# scales with size so big catches read as big on screen.
+	# Placeholder kotak sampai art ikan asli masuk. Kotaknya tetap ikut skala
+	# ukuran biar tangkapan gede kelihatan gede di layar.
 	var size := body_size * body_scale * size_mult
 	draw_rect(Rect2(-size * 0.5, size), tint)
