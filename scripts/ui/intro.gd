@@ -126,6 +126,7 @@ func _show_line() -> void:
 	_typing = true
 	_hint.text = "click / SPACE"
 	_hint.modulate.a = 0.35
+	Sfx.play(&"dialogue", randf_range(0.96, 1.06), -10.0)
 
 
 func _process(delta: float) -> void:

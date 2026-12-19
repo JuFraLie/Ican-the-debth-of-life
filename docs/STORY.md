@@ -20,8 +20,9 @@
 > Raka floats at the waterline near the bottom of the frame. The fish roster
 > uses Indonesian/Sulawesi names, and the hunt monster is Ikan Raja Laut
 > (Latimeria menadoensis).
-> The game still uses flat placeholder art and has no audio yet; the
-> art/audio notes below are directions for that pass and are mirrored in
+> The game still uses flat placeholder art. Audio is procedural SFX only
+> (no music or ambient loops) in `scripts/systems/sfx.gd`; the art notes
+> below are directions for that pass and are mirrored in
 > [ASSETS.md](ASSETS.md).
 
 ## 1. Core Premise & Theme
@@ -95,10 +96,11 @@ while the intro plays.
 | The trench | Raka | "Local fishermen warned me about Ikan Raja Laut down there. The old fish hunts people, and going too deep wakes it early." |
 | The trench | Raka | "I only have from noon until nightfall. Get the money... and get back to the boat." |
 
-**Concept art / audio direction (future):** dim hospital room with a slow
+**Concept art direction (future):** dim hospital room with a slow
 heartbeat monitor; the wooden fishing boat in warm noon light; a huge shadow
-gliding far below the surface in the trench. Backgrounds and voice/ambient
-audio are not in the build yet.
+gliding far below the surface in the trench. Backgrounds are not in the build
+yet; audio is procedural SFX only (dialogue tick and the splash into the dive)
+with no music or voice.
 
 ## 3. The Greed Mechanic
 
@@ -148,8 +150,8 @@ quotes or closing captions.
 - **Concept art direction (future):** warm golden morning light through a
   coastal hospital window overlooking a calm sea. Raka, in his twenties, leans
   beside the hospital bed, hugging his smiling, recovering younger sister.
-- **Audio cue (future):** gentle acoustic music or soft morning birds outside
-  the window; calm, distant waves.
+- **Audio cue (implemented SFX):** soft water wash and distant gull calls
+  (`ending_good`); procedural SFX only, no music or voice.
 
 ### Ending 2: Not Enough (Grief Ending)
 
@@ -164,8 +166,8 @@ quotes or closing captions.
   outside the window. Raka sits slumped beside the bed with his head bowed in
   grief, gently holding his sister's pale, still hand resting beneath a
   white sheet.
-- **Audio cue (future):** muted rain against the window glass and a single
-  soft, somber piano note fading into silence.
+- **Audio cue (implemented SFX):** muted rain-like wash and sparse soft clicks
+  (`ending_not_enough`); procedural SFX only, no music or voice.
 
 ### Ending 3: Eaten (Bad Ending)
 
@@ -186,13 +188,13 @@ quotes or closing captions.
   into thick fog. Floating alone on the rippling surface is Raka's weathered
   harpoon gun (reel, grip, barrel and pointed spear tip angled across the
   centre frame). Nothing else remains of Raka.
-- **Audio cue (future):** sudden splash/snap, then muffled underwater silence,
-  then a slow fade to cold hollow wind and gentle lapping water.
+- **Audio cue (implemented SFX):** low thud, growl and bubbles
+  (`ending_eaten`); procedural SFX only, no music or voice.
 
 ## 5. In-Run Narrative Cues
 
-These already play through the HUD radio and keep the story present during the
-dive without cutscenes:
+These already play through the HUD radio (with a short procedural static
+burst) and keep the story present during the dive without cutscenes:
 
 | Trigger | Radio line |
 | --- | --- |
@@ -215,4 +217,4 @@ dive without cutscenes:
 | Draft's "Ending 2 — Bad Ending (Killed by Ancient Fish)". | This is **Ending 3: Eaten** in the code. Ikan Raja Laut catches Raka during the hunt (9:30 or depth ≥ 190 m) and physically chases him; he can still escape by boat. The same ending also plays if the oxygen tank empties. |
 | Draft's "Ending 3 — Grief Ending (survive until midnight, money < target)". | This is **Ending 2 — Not Enough** in the code. It triggers on completing the boat escape with `boat_money < tier_one`, at any time; there is no midnight survival check. |
 | Dock at moody sunset / "ancient fish lurking in those depths tonight". | Starts on the boat at noon in warm light; Ikan Raja Laut wakes with the night clock at 9:30 and earlier only if Raka goes 190 m deep. |
-| Quotes and closing captions on endings; concept art and audio cues. | Ending screens were simplified to title + short description only; the quotes/captions were cut. Art/audio are not in the build yet (see [ASSETS.md](ASSETS.md)); directions are preserved above for the asset pass. |
+| Quotes and closing captions on endings; concept art and audio cues. | Ending screens were simplified to title + short description only; the quotes/captions were cut. Art is still placeholder; audio is procedural SFX only (no music or ambient loops) in `scripts/systems/sfx.gd`, listed in [ASSETS.md](ASSETS.md). |

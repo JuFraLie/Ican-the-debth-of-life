@@ -385,6 +385,7 @@ func _start_charge() -> void:
 	_cooldown = charge_cooldown
 	_flee_timer = 0.0
 	_face(_player.global_position.x - global_position.x)
+	Sfx.play_at(&"fish_dash", global_position, randf_range(0.95, 1.12), -7.0)
 
 
 func _patrol(delta: float, mult: float) -> void:

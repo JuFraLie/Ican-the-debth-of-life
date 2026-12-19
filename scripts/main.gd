@@ -23,6 +23,7 @@ extends Node2D
 
 var _exiting := false
 var _exit_progress := 0.0
+var _exit_creak_timer := 0.0
 var _ending := false
 var _shop_open := false
 
@@ -104,6 +105,7 @@ func _start_run() -> void:
 	Upgrades.reset_run(player)
 	_exiting = false
 	_exit_progress = 0.0
+	_exit_creak_timer = 0.0
 	_ending = false
 	_shop_open = false
 	GameClock.running = true
@@ -116,6 +118,7 @@ func _start_run() -> void:
 		market_boat.reset_event()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.set_gameplay_visible(true)
+	Sfx.play(&"splash", randf_range(0.96, 1.04), -5.0)
 
 
 func _process(delta: float) -> void:
@@ -189,12 +192,14 @@ func _open_shop() -> void:
 	hud.open_shop()
 	if market_boat != null:
 		market_boat.set_shop_open(true)
+	Sfx.play(&"ui_open", 1.0, -7.0)
 
 
 func _on_shop_closed() -> void:
 	_shop_open = false
 	if market_boat != null:
 		market_boat.set_shop_open(false)
+	Sfx.play(&"ui_close", 1.0, -8.0)
 	if not _ending and not _exiting and GameClock.running:
 		player.locked = false
 
@@ -205,10 +210,13 @@ func _on_shop_buy(id: String) -> void:
 	if Upgrades.buy(id):
 		hud.refresh_shop()
 		hud.set_shop_status("%s installed." % Upgrades.item_name(id))
+		Sfx.play(&"buy", randf_range(0.97, 1.03), -4.0)
 	elif Upgrades.is_maxed(id):
 		hud.set_shop_status("That one is already maxed out.")
+		Sfx.play(&"deny", 0.94, -6.0)
 	else:
 		hud.set_shop_status("Not enough money. Unload more fish at the home boat first.")
+		Sfx.play(&"deny", 1.0, -5.0)
 
 
 func _unload_catch() -> void:
@@ -217,15 +225,18 @@ func _unload_catch() -> void:
 	if count <= 0:
 		return
 	Economy.deposit_all()
+	Sfx.play(&"deposit", randf_range(0.97, 1.04), -3.0)
 	hud.show_radio("Unloaded %d fish for %s." % [count, Economy.format_rp(value)], 5.0)
 
 
 func _begin_exit() -> void:
 	_exiting = true
 	_exit_progress = 0.0
+	_exit_creak_timer = 0.94
 	player.locked = true
 	player.velocity = Vector2.ZERO
 	hud.set_prompt("Pulling the cord...   0%")
+	Sfx.play(&"rope_creak", 0.95, -5.0)
 
 
 func _update_exit(delta: float) -> void:
@@ -238,6 +249,10 @@ func _update_exit(delta: float) -> void:
 	_exit_progress += delta
 	var percent := int(clampf(_exit_progress / exit_duration, 0.0, 1.0) * 100.0)
 	hud.set_prompt("Pulling the cord...   %d%%" % percent)
+	_exit_creak_timer -= delta
+	if _exit_creak_timer <= 0.0:
+		Sfx.play(&"rope_creak", randf_range(0.9, 1.12), -6.0)
+		_exit_creak_timer = 0.94
 
 	if _exit_progress >= exit_duration:
 		_complete_exit()
@@ -255,6 +270,7 @@ func _movement_pressed() -> bool:
 func _complete_exit() -> void:
 	_exiting = false
 	player.locked = true
+	Sfx.play(&"boat_escape", randf_range(0.97, 1.03), -7.0)
 	Economy.deposit_all()
 
 	var money := Economy.boat_money
@@ -287,6 +303,12 @@ func _end_run(title: String, body: String) -> void:
 		monster.end_hunt()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.set_prompt("")
+	if title.begins_with("Ending 1"):
+		Sfx.play(&"ending_good", 1.0, -4.0)
+	elif title.begins_with("Ending 2"):
+		Sfx.play(&"ending_not_enough", 1.0, -4.0)
+	else:
+		Sfx.play(&"ending_eaten", 1.0, -2.0)
 	hud.show_ending(title, body)
 
 

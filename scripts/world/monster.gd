@@ -29,6 +29,7 @@ var active := false
 var target: Node2D = null
 
 var _time := 0.0
+var _growl_timer := 0.0
 var _caught := false
 
 
@@ -53,12 +54,15 @@ func begin_hunt() -> void:
 	global_position.x = clampf(global_position.x, spawn_min.x, spawn_max.x)
 	global_position.y = clampf(global_position.y, spawn_min.y, spawn_max.y)
 	rotation = (target.global_position - global_position).angle()
+	_growl_timer = randf_range(3.4, 4.6)
+	Sfx.play_at(&"monster_roar", global_position, randf_range(0.94, 1.02), 0.0)
 	set_physics_process(true)
 
 
 func end_hunt() -> void:
 	active = false
 	visible = false
+	_growl_timer = 0.0
 	set_physics_process(false)
 
 
@@ -82,6 +86,11 @@ func _physics_process(delta: float) -> void:
 
 	global_position.x = clampf(global_position.x, chase_min.x, chase_max.x)
 	global_position.y = clampf(global_position.y, chase_min.y, chase_max.y)
+
+	_growl_timer -= delta
+	if _growl_timer <= 0.0:
+		_growl_timer = randf_range(3.8, 6.0)
+		Sfx.play_at(&"monster_growl", global_position, randf_range(0.9, 1.06), 0.0)
 
 	if dist < contact_radius:
 		_caught = true

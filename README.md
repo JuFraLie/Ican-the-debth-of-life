@@ -6,6 +6,8 @@ Sometimes a market boat hails Raka on the radio and waits at the surface. Swim u
 
 Watch the oxygen bar. Air drains while Raka is underwater, runs out faster when sprinting, and refills near the surface. If the tank empties, the dive ends in Ending 3.
 
+Audio is procedural SFX only, synthesized at runtime: swim strokes, bubbles, spear and reel, fish, boat engine, radio static, monster roars, heartbeat and ending cues. There is no background music, ambient loop or voice.
+
 ## Controls
 
 | Input | Action |
@@ -23,4 +25,4 @@ Watch the oxygen bar. Air drains while Raka is underwater, runs out faster when 
 ## Docs
 
 - [docs/STORY.md](docs/STORY.md) — story layer, dialogue intro, endings and their triggers in the current build.
-- [docs/ASSETS.md](docs/ASSETS.md) — the list of art and audio still needed.
+- [docs/ASSETS.md](docs/ASSETS.md) — the art still needed and the procedural SFX currently in the build.

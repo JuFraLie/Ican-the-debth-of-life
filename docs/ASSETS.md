@@ -1,6 +1,7 @@
 # Ican — Asset List
 
-What still needs to be made. The game currently uses flat placeholder blocks.
+What still needs to be made. The game currently uses flat placeholder blocks
+and procedural placeholder audio.
 
 ## Player & Gear
 
@@ -65,13 +66,22 @@ such as Tude, Bobara and Alu-Alu.
 
 ## Audio
 
-| Asset | Needed for |
+All audio is procedural SFX generated at runtime by
+`scripts/systems/sfx.gd` (no audio files, no background music, no ambient
+loops, no voice). Cues are monophonic 16-bit 22.05 kHz WAV buffers pooled
+through `AudioStreamPlayer` / `AudioStreamPlayer2D` on an `SFX` bus with a
+light underwater low-pass and small reverb.
+
+| SFX cue | In-game use |
 | --- | --- |
-| Underwater ambience | Constant background loop. |
-| Bubbles and swim kicks | Player movement. |
-| Spear fire and reel | Harpoon shooting and reeling. |
-| Fish catch | Landing a fish. |
-| Monster approach and roar | The hunt and Ikan Raja Laut. |
-| Heartbeat | Tension as the monster gets close. |
-| Radio static and voice | Story messages. |
-| Boat engine | Starting the boat and escaping. |
+| `ui_open`, `ui_close`, `ui_click`, `buy`, `deny`, `deposit` | Belt/shop panels, purchase feedback, unload money and target-paid chime. |
+| `dialogue`, `radio` | Intro line advance and radio static burst on story messages. |
+| `light_click` | Flashlight toggle. |
+| `swim_stroke`, `splash`, `surface_breath` | Swimming/sprinting strokes and bubbles, dive start, surface air refill. |
+| `spear_fire`, `reel_click`, `fish_hook`, `fish_catch` | Harpoon launch, reeling ticks, hooking and landing a fish. |
+| `fish_dash`, `player_hurt` | Aggressive fish charge and Raka getting hit. |
+| `oxygen_low`, `heartbeat` | Low-air warnings and rising tension near the monster or deep water. |
+| `monster_roar`, `monster_growl` | Ikan Raja Laut hunt start and periodic chase growl. |
+| `boat_engine`, `rope_creak`, `boat_escape` | Market boat arrive/leave, pulling the escape cord, boat escape. |
+| `night_fall` | Sun turns to moon at 9:00. |
+| `ending_good`, `ending_not_enough`, `ending_eaten` | Endings 1, 2 and 3 cues. |

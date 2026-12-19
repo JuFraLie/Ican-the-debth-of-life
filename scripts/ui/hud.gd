@@ -168,6 +168,7 @@ func show_radio(text: String, seconds := 6.0) -> void:
 	_radio.modulate = Color(1, 1, 1, 1)
 	_radio.visible = true
 	_radio_timer = seconds
+	Sfx.play(&"radio", randf_range(0.96, 1.05), -9.0)
 
 
 func set_prompt(text: String) -> void:
@@ -192,6 +193,7 @@ func _toggle_belt() -> void:
 		return
 	_belt_open = not _belt_open
 	_belt_panel.visible = _belt_open
+	Sfx.play(&"ui_open" if _belt_open else &"ui_close", 1.06, -10.0)
 	if _belt_open:
 		_refresh_belt(true)
 
@@ -333,6 +335,7 @@ func _shop_label(text: String, font_size: int, color: Color) -> Label:
 
 
 func _emit_shop_buy(id: String) -> void:
+	Sfx.play(&"ui_click", randf_range(0.97, 1.03), -11.0)
 	shop_buy.emit(id)
 
 
@@ -359,10 +362,12 @@ func _on_phase_changed(phase: int) -> void:
 	# Phase.NIGHT == 1 di game_clock.gd.
 	if phase == 1 and not _radio_sunset:
 		_radio_sunset = true
+		Sfx.play(&"night_fall", 1.0, -5.0)
 		show_radio("The light is gone. The sea is black now.", 7.0)
 
 
 func _on_target_reached(tier: int) -> void:
 	if tier >= 1 and not _radio_target:
 		_radio_target = true
+		Sfx.play(&"deposit", 1.05, -6.0)
 		show_radio("The surgery is paid. The sea is still paying.", 7.0)

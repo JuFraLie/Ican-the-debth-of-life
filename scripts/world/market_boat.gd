@@ -130,6 +130,7 @@ func _announce() -> void:
 	_state = State.ARRIVING
 	_bob_time = 0.0
 	visible = true
+	Sfx.play_at(&"boat_engine", global_position, randf_range(0.96, 1.04), -6.0)
 
 	var where := "above you"
 	if _target_x > player_x + 40.0:
@@ -163,6 +164,7 @@ func _leave(urgent: bool) -> void:
 		return
 	_state = State.LEAVING
 	_exit_x = position.x + _direction * 1800.0
+	Sfx.play_at(&"boat_engine", global_position, 1.14 if urgent else 1.06, -6.0)
 	if urgent:
 		_radio("Market boat: I'm not staying out here for that. Good luck.", 5.0)
 	else:

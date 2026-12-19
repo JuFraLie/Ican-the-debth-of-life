@@ -89,6 +89,12 @@ var line_length := 0.0
 var hooked_fish: Node2D = null
 var reeling := false
 var stun_timer := 0.0
+var _stroke_timer := 0.0
+var _reel_click_timer := 0.0
+var _heartbeat_timer := 0.0
+var _oxygen_warn_stage := 0
+var _refilling := false
+var _breath_cooldown := 0.0
 
 var _spear_pos := Vector2.ZERO
 var _spear_dir := Vector2.RIGHT
@@ -117,13 +123,16 @@ func bump(direction: Vector2, force: float, stun: float) -> void:
 	if direction.length() > 0.001:
 		velocity += direction.normalized() * force
 	stun_timer = maxf(stun_timer, stun)
+	Sfx.play(&"player_hurt", randf_range(0.96, 1.04), -2.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if locked or stun_timer > 0.0:
 		return
 	if event.is_action_pressed("toggle_light"):
-		flashlight.visible = not flashlight.visible
+		var turning_on := not flashlight.visible
+		flashlight.visible = turning_on
+		Sfx.play(&"light_click", 0.96 if turning_on else 1.06, -8.0)
 	if event.is_action_pressed("spear"):
 		_shoot_spear()
 
@@ -177,6 +186,9 @@ func _physics_process(delta: float) -> void:
 	global_position.y = clampf(global_position.y, world_bounds.position.y, world_bounds.end.y)
 
 	_update_oxygen(delta)
+	_update_swim_audio(delta)
+	_update_reel_audio(delta)
+	_update_heartbeat(delta)
 	_update_camera(delta)
 
 	var sprint_noise := 0.5 if sprinting else 0.0
@@ -215,11 +227,18 @@ func upgrade_reel(reel_bonus: float, line_bonus: float) -> void:
 func upgrade_oxygen(bonus: float) -> void:
 	oxygen_max += bonus
 	oxygen = oxygen_max
+	_oxygen_warn_stage = 0
 
 
 func reset_oxygen() -> void:
 	oxygen = oxygen_max
 	_oxygen_depleted = false
+	_oxygen_warn_stage = 0
+	_refilling = false
+	_breath_cooldown = 0.0
+	_stroke_timer = 0.0
+	_reel_click_timer = 0.0
+	_heartbeat_timer = 0.0
 
 
 # --- Tombak pake tali ---
@@ -332,6 +351,7 @@ func _shoot_spear() -> void:
 
 	Threat.pulse_threat(1.5)
 	_scare_fish(origin, scare_radius)
+	Sfx.play(&"spear_fire", randf_range(0.96, 1.04), -3.0)
 
 
 func _hook_fish(fish: Node2D, anchor: Vector2) -> void:
@@ -341,6 +361,7 @@ func _hook_fish(fish: Node2D, anchor: Vector2) -> void:
 	cable.attach(anchor, fish.global_position, line_length)
 	spear_state = SpearState.HOOKED
 	Threat.pulse_threat(3.0 + float(fish.weight) * 0.5)
+	Sfx.play_at(&"fish_hook", fish.global_position, randf_range(0.95, 1.06), -3.0)
 
 
 ## Tombak cuma kait yang dilewati; cek segmen biar ikan cepat seng lolos.
@@ -415,6 +436,7 @@ func _land_fish() -> void:
 	cable.hide_rope()
 	spear_state = SpearState.READY
 	line_length = 0.0
+	Sfx.play(&"fish_catch", randf_range(0.96, 1.06), -5.0)
 
 
 func _reset_spear() -> void:
@@ -446,17 +468,86 @@ func _update_zone() -> void:
 func _update_oxygen(delta: float) -> void:
 	if _oxygen_depleted:
 		return
+	_breath_cooldown = maxf(0.0, _breath_cooldown - delta)
 	if depth <= oxygen_refill_depth:
+		if not _refilling and _breath_cooldown <= 0.0 and oxygen < oxygen_max - 1.0:
+			Sfx.play(&"surface_breath", randf_range(0.97, 1.04), -7.0)
+			_breath_cooldown = 1.5
+		_refilling = true
 		oxygen = minf(oxygen_max, oxygen + oxygen_refill_rate * delta)
+		if oxygen >= oxygen_max * 0.5:
+			_oxygen_warn_stage = 0
 		return
 
+	_refilling = false
 	var drain: float = oxygen_drain_rate
 	if sprinting:
 		drain *= oxygen_sprint_drain
 	oxygen = maxf(0.0, oxygen - drain * delta)
+	var ratio := oxygen / maxf(oxygen_max, 1.0)
+	if _oxygen_warn_stage == 0 and ratio <= 0.35:
+		_oxygen_warn_stage = 1
+		Sfx.play(&"oxygen_low", 0.96, -6.0)
+	elif _oxygen_warn_stage == 1 and ratio <= 0.15:
+		_oxygen_warn_stage = 2
+		Sfx.play(&"oxygen_low", 1.05, -4.5)
 	if oxygen <= 0.0:
 		_oxygen_depleted = true
 		oxygen_depleted.emit()
+
+
+func _update_swim_audio(delta: float) -> void:
+	if not moving:
+		_stroke_timer = minf(_stroke_timer, 0.12)
+		return
+	_stroke_timer -= delta
+	if _stroke_timer > 0.0:
+		return
+	if sprinting:
+		_stroke_timer = 0.38
+		Sfx.play(&"swim_stroke", randf_range(1.02, 1.14), -7.5)
+	else:
+		_stroke_timer = 0.56
+		Sfx.play(&"swim_stroke", randf_range(0.92, 1.05), -10.0)
+
+
+func _update_reel_audio(delta: float) -> void:
+	var reeling_now := reeling and (spear_state == SpearState.HOOKED or spear_state == SpearState.RETURNING)
+	if not reeling_now:
+		_reel_click_timer = 0.0
+		return
+	_reel_click_timer -= delta
+	if _reel_click_timer > 0.0:
+		return
+	var pitch := randf_range(0.94, 1.08)
+	if spear_state == SpearState.HOOKED and hooked_fish != null:
+		pitch *= 0.92
+	Sfx.play(&"reel_click", pitch, -8.0)
+	_reel_click_timer = clampf(20.0 / maxf(reel_speed, 60.0), 0.055, 0.10)
+
+
+func _update_heartbeat(delta: float) -> void:
+	if not GameClock.running:
+		return
+	var urgency := 0.0
+	var oxygen_ratio := oxygen / maxf(oxygen_max, 1.0)
+	if oxygen_ratio <= 0.25 and not _refilling:
+		urgency = maxf(urgency, 0.55 + (0.25 - oxygen_ratio) * 1.8)
+	if Threat.hunt_active:
+		var close := 0.45
+		var monster_node := get_tree().get_first_node_in_group("monster") as Node2D
+		if monster_node != null and is_instance_valid(monster_node):
+			close = clampf(1.0 - global_position.distance_to(monster_node.global_position) / 1300.0, 0.1, 1.0)
+		urgency = maxf(urgency, 0.6 + close * 0.4)
+	elif Threat.is_stalking():
+		urgency = maxf(urgency, 0.28)
+	if urgency <= 0.0:
+		_heartbeat_timer = 0.0
+		return
+	_heartbeat_timer -= delta
+	if _heartbeat_timer <= 0.0:
+		Sfx.play(&"heartbeat", lerpf(1.0, 1.14, urgency), lerpf(-11.0, -3.0, urgency))
+		_heartbeat_timer = lerpf(1.05, 0.52, urgency)
 
 
 func _update_flashlight(delta: float) -> void:
