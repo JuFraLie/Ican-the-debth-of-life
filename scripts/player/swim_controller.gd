@@ -71,6 +71,7 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 
 @export_group("World")
 @export var world_bounds := Rect2(-6200.0, -70.0, 12400.0, 5000.0)
+@export var water_surface_y := 0.0
 
 var depth := 0.0
 var zone := 1
@@ -298,10 +299,10 @@ func _update_flying(delta: float) -> void:
 		step = maxf(remaining, 0.0)
 	var to := from + _spear_dir * step
 
-	# Dasar laut nahan tombak sampai ditarik balik.
-	var floor_hit = _raycast_seabed(from, to)
-	if floor_hit != null:
-		_spear_pos = floor_hit
+	# Dinding fisik permukaan air nahan tombak, seng bisa ke langit.
+	var wall_hit = _raycast_blocker(from, to)
+	if wall_hit != null:
+		_spear_pos = wall_hit
 		_spear_traveled += from.distance_to(_spear_pos)
 		_fly_target = _spear_pos
 		spear_state = SpearState.RETURNING
@@ -342,6 +343,9 @@ func _shoot_spear() -> void:
 
 	var aim := aim_direction()
 	var origin := _gun_tip()
+	# Moncong di atas air seng bisa nembak.
+	if origin.y < water_surface_y or (origin.y <= water_surface_y and aim.y <= 0.0):
+		return
 	_spear_pos = origin
 	_spear_dir = aim
 	_spear_traveled = 0.0
@@ -384,11 +388,11 @@ func _find_spear_hit(from: Vector2, to: Vector2) -> Node2D:
 	return best
 
 
-## Titik tombak kena dasar, atau null kalau meleset.
-func _raycast_seabed(from: Vector2, to: Vector2):
+## Titik tombak kena dasar atau permukaan air, atau null kalau meleset.
+func _raycast_blocker(from: Vector2, to: Vector2):
 	var space := get_world_2d().direct_space_state
 	var query := PhysicsRayQueryParameters2D.create(from, to)
-	query.collision_mask = 1
+	query.collision_mask = 3
 	query.exclude = [get_rid()]
 	var result := space.intersect_ray(query)
 	if result.is_empty():

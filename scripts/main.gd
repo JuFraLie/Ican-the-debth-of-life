@@ -16,6 +16,7 @@ extends Node2D
 @export var boat_interact_max_depth := 5.0
 
 @onready var player: Node = $Player
+@onready var water_barrier: StaticBody2D = $WaterBarrier
 @onready var hud: CanvasLayer = $HUD
 @onready var boat: Node2D = $Boat
 @onready var market_boat: Node2D = $MarketBoat
@@ -74,6 +75,9 @@ func _apply_tuning() -> void:
 
 
 func _configure_player() -> void:
+	player.water_surface_y = water_surface_y
+	if water_barrier != null:
+		water_barrier.position = Vector2(0.0, water_surface_y - 2.0)
 	if world_settings == null:
 		return
 	var left := world_settings.world_left

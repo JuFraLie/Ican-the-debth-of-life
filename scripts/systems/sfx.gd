@@ -597,17 +597,16 @@ func _build_splash() -> AudioStreamWAV:
 func _build_spear_fire() -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 203
-	var buf := _buffer(0.5)
-	_add_noise(buf, 0.0, 0.024, 2.0, 0.75, 0.5, 0.02, 3.0, rng)
-	_add_thump(buf, 0.0, 0.06, 2200.0, 1200.0, 0.42, 0.004, 0.01, 0.0008)
-	_add_thump(buf, 0.0, 0.25, 190.0, 78.0, 0.7, 0.025, 0.05, 0.003)
-	_add_noise(buf, 0.004, 0.3, 2.8, 0.32, 0.04, 0.015, 2.5, rng)
-	_add_noise_swell(buf, 0.04, 0.36, 1.7, 0.04, 0.26, 0.05, 0.18, 0.45, rng)
-	_add_sweep(buf, 0.04, 0.26, 360.0, 170.0, 0.12, 0.05, 0.6)
-	_add_bubble(buf, 0.1, 0.055, 340.0, 620.0, 0.09)
-	_add_bubble(buf, 0.17, 0.05, 460.0, 780.0, 0.07)
-	_add_bubble(buf, 0.24, 0.06, 300.0, 560.0, 0.05)
-	return _wav(buf, 0.92)
+	var buf := _buffer(0.22)
+	_add_noise(buf, 0.0, 0.02, 2.0, 0.75, 0.5, 0.02, 3.0, rng)
+	_add_thump(buf, 0.0, 0.05, 2200.0, 1200.0, 0.4, 0.004, 0.009, 0.0008)
+	_add_thump(buf, 0.0, 0.1, 180.0, 85.0, 0.55, 0.02, 0.035, 0.003)
+	_add_noise(buf, 0.004, 0.1, 2.6, 0.32, 0.05, 0.015, 2.4, rng)
+	_add_noise_swell(buf, 0.03, 0.16, 1.5, 0.04, 0.24, 0.05, 0.16, 0.5, rng)
+	_add_sweep(buf, 0.03, 0.12, 380.0, 180.0, 0.1, 0.05, 0.65)
+	_add_bubble(buf, 0.055, 0.04, 360.0, 660.0, 0.08)
+	_add_bubble(buf, 0.1, 0.035, 300.0, 560.0, 0.05)
+	return _wav(buf, 0.9, 3.0)
 
 
 func _build_fish_hook() -> AudioStreamWAV:

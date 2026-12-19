@@ -35,6 +35,9 @@ light_mode = 1
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_sky"]
 light_mode = 1
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_water"]
+size = Vector2(18000, 4)
+
 [node name="Main" type="Node2D" unique_id=1193441298]
 script = ExtResource("1_main")
 world_settings = ExtResource("2_settings")
@@ -83,6 +86,14 @@ ocean_light_path = NodePath("../OceanLight")
 [node name="WaterSurface" type="Node2D" parent="." unique_id=1492462499]
 z_index = 4
 script = ExtResource("3_surface")
+
+[node name="WaterBarrier" type="StaticBody2D" parent="."]
+position = Vector2(0, -2)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape2D" parent="WaterBarrier"]
+shape = SubResource("RectangleShape2D_water")
 
 [node name="Seabed" type="StaticBody2D" parent="." unique_id=1435929834]
 script = ExtResource("4_seabed")
