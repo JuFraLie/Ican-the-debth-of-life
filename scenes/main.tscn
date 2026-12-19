@@ -28,6 +28,21 @@ script = ExtResource("1_main")
 world_settings = ExtResource("2_settings")
 game_tuning = ExtResource("12_tuning")
 
+[node name="Sky" type="Polygon2D" parent="."]
+z_index = -18
+color = Color(0.38, 0.3, 0.48, 1)
+polygon = PackedVector2Array(-6200, -900, 6200, -900, 6200, 0, -6200, 0)
+
+[node name="SkyMid" type="Polygon2D" parent="."]
+z_index = -17
+color = Color(0.58, 0.41, 0.52, 1)
+polygon = PackedVector2Array(-6200, -320, 6200, -320, 6200, -95, -6200, -95)
+
+[node name="SkyHorizon" type="Polygon2D" parent="."]
+z_index = -16
+color = Color(0.82, 0.58, 0.56, 1)
+polygon = PackedVector2Array(-6200, -95, 6200, -95, 6200, 0, -6200, 0)
+
 [node name="Background" type="Polygon2D" parent="." unique_id=903210446]
 z_index = -20
 position = Vector2(-28, -9)

@@ -1,17 +1,19 @@
 extends Node2D
-## PLACEHOLDER SKY: draws the sun and moon as simple circles above the water.
-## They sit in the world background behind the boat and diver, partially
-## tucked off the top edge at the surface, so they naturally leave the screen
-## when Raka dives. The circles use OceanLight's real sun/moon colours and an
-## unshaded material so CanvasModulate does not dim them.
+## PLACEHOLDER SKY: draws the sun and moon as simple circles in the sky.
+## They live in the world background behind the boat, water and diver, and use
+## OceanLight's real sun/moon colours. The sun arcs from high noon down toward
+## the horizon on the right while the moon rises on the left and fades in with
+## the night. Their positions are in the open sky revealed when the camera
+## pans up at the surface.
 
 @export var player_path: NodePath
 @export var ocean_light_path: NodePath
-@export var sun_radius := 24.0
-@export var moon_radius := 20.0
-@export var sky_y := -62.0
-@export var sun_travel := 320.0
-@export var moon_travel := 320.0
+@export var sun_radius := 26.0
+@export var moon_radius := 22.0
+@export var sun_start := Vector2(40.0, -470.0)
+@export var sun_end := Vector2(330.0, -85.0)
+@export var moon_start := Vector2(-310.0, -85.0)
+@export var moon_end := Vector2(20.0, -430.0)
 
 var _player: Node
 var _camera: Camera2D
@@ -42,9 +44,16 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	var t := clampf(GameClock.elapsed / maxf(GameClock.NIGHT_TIME, 1.0), 0.0, 1.0)
-	var sun_pos := Vector2(lerpf(0.0, sun_travel, t), lerpf(sky_y - 2.0, sky_y + 18.0, t))
-	var moon_pos := Vector2(lerpf(-moon_travel, 0.0, t), lerpf(sky_y + 18.0, sky_y - 2.0, t))
+	var t := clampf(GameClock.elapsed / maxf(Threat.HUNT_TIME, 1.0), 0.0, 1.0)
+	var sun_pos := Vector2(
+		lerpf(sun_start.x, sun_end.x, t),
+		lerpf(sun_start.y, sun_end.y, t * t)
+	)
+	var moon_rise := 1.0 - (1.0 - t) * (1.0 - t)
+	var moon_pos := Vector2(
+		lerpf(moon_start.x, moon_end.x, t),
+		lerpf(moon_start.y, moon_end.y, moon_rise)
+	)
 	var moon_alpha := 1.0 - _daylight
 
 	if _daylight > 0.001:

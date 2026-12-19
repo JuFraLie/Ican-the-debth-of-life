@@ -10,8 +10,9 @@ extends Node2D
 ## World y of the water line. The player is clamped below this and can never
 ## break the surface, but can still swim anywhere in the water beneath it.
 @export var water_surface_y := 0.0
-## How far below the surface the diver is kept, in pixels.
-@export var surface_swim_margin := 26.0
+## How far below the surface the diver is kept, in pixels. Kept small so Raka
+## floats at the waterline with his head above water and body below.
+@export var surface_swim_margin := 2.0
 
 @export_group("Run Rules")
 @export var exit_duration := 8.0
@@ -84,8 +85,9 @@ func _configure_player() -> void:
 	var top := world_settings.world_top
 	var bottom := world_settings.world_bottom
 
-	# The diver lives in the water column. The surface is a hard ceiling: the
-	# player can swim right up to it but can never break through into the air.
+	# The diver lives in the water column. The surface is a soft ceiling: Raka
+	# can float at the waterline with his head above water, but cannot leave
+	# the water and fly into the air.
 	var swim_top := water_surface_y + surface_swim_margin
 	player.world_bounds = Rect2(
 		left + 50.0,

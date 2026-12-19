@@ -11,11 +11,13 @@
 > (`scripts/ui/intro.gd`, `scenes/ui/intro.tscn`), the persistent greed prompt
 > (`GreedPrompt` in `scripts/ui/hud.gd`), and the three ending description
 > screens (`scripts/main.gd`). The palette uses an evening sunset theme: warm
-> mauve to indigo ocean bands, sun and moon circles in the background partly
-> tucked off the top edge (`scripts/world/celestial_bodies.gd`), and
-> cream/gray/plum UI with rounded panels. The game still uses flat placeholder
-> art and has no audio yet; the art/audio notes below are directions for that
-> pass and are mirrored in [ASSETS.md](ASSETS.md).
+> mauve to indigo ocean bands below a flat sunset sky, sun and moon circles
+> crossing the sky (`scripts/world/celestial_bodies.gd`), and cream/gray/plum
+> UI with rounded panels. Near the surface the camera pans up to reveal the sky
+> while Raka floats at the waterline near the bottom of the frame.
+> The game still uses flat placeholder art and has no audio yet; the
+> art/audio notes below are directions for that pass and are mirrored in
+> [ASSETS.md](ASSETS.md).
 
 ## 1. Core Premise & Theme
 
@@ -46,9 +48,12 @@
 - **Money rule:** fish only become money when unloaded on the boat
   (`Economy.deposit_all`). Fish still on Raka's belt are lost if he is eaten.
   Endings check `Economy.boat_money`.
-- **No visible clock and no drowning:** the surface is a hard ceiling. Depth,
-  light, oxygen, the radio and the Sea King are the pressure. The player starts
-  beside the boat and swims down from the surface.
+- **No visible clock and no drowning:** the surface is a soft ceiling. Raka can
+  float at the waterline with his head and upper body above water, and cannot
+  swim into the air. Near the surface the camera pans up to show the sky until
+  the top of the sky stops it, leaving Raka near the bottom of the frame.
+  Depth, light, oxygen, the radio and the Sea King are the pressure. The player
+  starts beside the boat and swims down from the surface.
 
 ## 2. Scene 0: Intro Sequence (Dialogue)
 

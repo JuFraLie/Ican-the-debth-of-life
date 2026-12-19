@@ -10,7 +10,9 @@ extends Resource
 @export var pixels_per_meter := 32.0
 @export var world_left := -6200.0
 @export var world_right := 6200.0
-@export var world_top := -70.0
+## World top includes the open sky above the waterline. The camera stops here
+## when Raka swims up, leaving him near the bottom of the frame under the sky.
+@export var world_top := -700.0
 @export var world_bottom := 8000.0
 @export var floor_bottom := 8300.0
 

@@ -70,6 +70,16 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 @export var dropoff_depth := 45.0
 @export var abyss_depth := 85.0
 
+@export_group("Camera")
+## Camera centre above the diver while diving normally.
+@export var camera_offset_y := -46.0
+## Target when close to the surface: the camera pans up to show the sky and
+## leaves the diver near the bottom of the frame. The world top stops it.
+@export var camera_lookup_offset_y := -320.0
+## Vertical distance below the surface swim ceiling where the camera starts
+## panning up to reveal the sky.
+@export var camera_lookup_distance := 190.0
+
 @export_group("World")
 @export var world_bounds := Rect2(-6200.0, -70.0, 12400.0, 5000.0)
 
@@ -480,7 +490,10 @@ func _update_flashlight(delta: float) -> void:
 func _update_camera(delta: float) -> void:
 	var look_ahead := signf(velocity.x) * 34.0
 	camera.position.x = lerpf(camera.position.x, look_ahead, 1.0 - exp(-2.0 * delta))
-	camera.position.y = lerpf(camera.position.y, -46.0, 1.0 - exp(-2.0 * delta))
+	var below_top := maxf(0.0, global_position.y - world_bounds.position.y)
+	var near_surface := 1.0 - clampf(below_top / maxf(camera_lookup_distance, 0.001), 0.0, 1.0)
+	var target_y := lerpf(camera_offset_y, camera_lookup_offset_y, smoothstep(0.0, 1.0, near_surface))
+	camera.position.y = lerpf(camera.position.y, target_y, 1.0 - exp(-2.0 * delta))
 
 
 func _anchor_flashlight_beam() -> void:
