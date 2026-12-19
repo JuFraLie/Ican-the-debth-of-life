@@ -1,12 +1,6 @@
 extends Node2D
 class_name FishSpawner
-## Ini yang sebar ikan ke laut waktu scene siap. Ngana bisa edit daftar ikan,
-## seed, deng batas kedalaman di inspector. Matikan spawn_on_ready kalau mau
-## taruh ikan satu-satu pake tangan.
-##
-## Tiap entry ada tag `behavior`:
-##   drift, school, fast, ambush, curious, aggressive.
-## Ikan school: satu pemimpin, sisanya ikut formasi di belakangnya.
+## Sebar daftar ikan ke laut; edit roster, seed, deng kedalaman di inspector.
 
 @export var settings: WorldSettings
 @export var fish_scene: PackedScene = preload("res://scenes/world/fish.tscn")
@@ -14,14 +8,12 @@ class_name FishSpawner
 @export var spawn_seed := 44117
 @export var edge_margin := 120.0
 @export var min_depth_m := 3.0
-## How far above the seabed a fish must stay, in metres.
+## Jarak minimum ikan dari dasar (meter).
 @export var floor_clearance_m := 2.0
 
-## Samua ikan di sini pake nama Indonesia, mayoritas ikan laut Sulawesi deng
-## nama lokal Manado/Bunaken. Biar pasar malam terasa kayak laut torang
-## sendiri, bukan laut orang sebelah.
+## Nama ikan Indonesia/Sulawesi; satu entry satu spesies, count = jumlah spawn.
 @export_group("Roster")
-## Satu entry satu spesies. Count = berapa banyak yang muncul.
+## Satu entry satu spesies; count = jumlah yang muncul.
 @export var roster: Array[Dictionary] = [
 	{"name": "Lemuru", "value": 5_000, "weight": 0.3, "zone": 1, "scale": 0.8, "speed": 46.0, "color": Color(0.42, 0.62, 0.6, 0.8), "count": 12, "behavior": "school"},
 	{"name": "Baronang", "value": 10_000, "weight": 0.7, "zone": 1, "scale": 1.0, "speed": 26.0, "color": Color(0.55, 0.66, 0.55, 0.8), "count": 8, "behavior": "drift"},
@@ -67,7 +59,7 @@ func spawn() -> Array[Node]:
 	return _fish
 
 
-## One leader patrols normally; the followers hold a small ring around it.
+## Satu pemimpin jalan biasa; pengikut formasi lingkaran kecil.
 func _spawn_school(entry: Dictionary, count: int, rng: RandomNumberGenerator) -> void:
 	var point := _find_spawn_point(entry, rng)
 	var bounds: Vector2 = point["bounds"]
@@ -107,8 +99,7 @@ func _spawn_fish(entry: Dictionary, x: float, y: float, bounds: Vector2) -> Node
 	return fish
 
 
-## Finds water deep enough for a fish and, for ambush species, nudges the
-## spawn depth down toward the seabed without leaving the species' zone.
+## Cari tempat cukup dalam; ikan ambush agak dekat dasar.
 func _find_spawn_point(entry: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var zone: int = int(entry.get("zone", 1))
 	var depth_range := settings.zone_depth_range(zone)
@@ -142,27 +133,27 @@ func _find_spawn_point(entry: Dictionary, rng: RandomNumberGenerator) -> Diction
 	}
 
 
-## Horizontal range a fish can patrol at this depth without leaving the water.
+## Jarak jelajah horizontal ikan di kedalaman ini.
 func _patrol_bounds(depth_m: float) -> Vector2:
 	var outer_margin := edge_margin
 	var left := settings.world_left + outer_margin
 	var right := settings.world_right - outer_margin
 	var required := depth_m + floor_clearance_m
 
-	# Shallow fish can cross the whole map above the shelf.
+	# Ikan dangkal bisa lewat seluruh map di atas rak.
 	if required <= settings.shallow_depth:
 		return Vector2(left, right)
 
-	# If even the map edges are deep enough, the fish may roam the whole map.
+	# Kalau pinggir map cukup dalam, ikan bisa jelajah seluruh map.
 	if settings.floor_depth(left) >= required and settings.floor_depth(right) >= required:
 		return Vector2(left, right)
 
-	# The trench is deepest at the centre, so deep fish stay inside it.
+	# Trench paling dalam di tengah; ikan dalam tetap di dalamnya.
 	var limit := maxf(_depth_limit_x(required) - 80.0, 0.0)
 	return Vector2(maxf(left, -limit), minf(right, limit))
 
 
-## Furthest |x| from the centre where the seabed is still at least target_depth.
+## |x| terjauh dari tengah yang dasar lautnya masih cukup dalam.
 func _depth_limit_x(target_depth: float) -> float:
 	var lo := 0.0
 	var hi := settings.world_right

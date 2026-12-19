@@ -1,36 +1,32 @@
 @tool
 class_name WorldSettings
 extends Resource
-## Shared world size and seabed profile. One resource is assigned to every node
-## that needs it, so changing these values updates the whole dive consistently.
-## Edit resources/world_settings.tres in the inspector.
+## Ukuran dunia deng profil dasar laut; edit resources/world_settings.tres.
 
 @export_group("World Bounds")
-## Pixels that represent one metre. Everything in the world is sized from this.
+## Piksel per meter; semua ukuran dunia ikut ini.
 @export var pixels_per_meter := 32.0
 @export var world_left := -6200.0
 @export var world_right := 6200.0
-## World top includes the open sky above the waterline. The camera stops here
-## when Raka swims up, leaving him near the bottom of the frame under the sky.
+## Batas atas dunia termasuk langit; kamera berhenti di sini.
 @export var world_top := -700.0
 @export var world_bottom := 8000.0
 @export var floor_bottom := 8300.0
 
 @export_group("Seabed Profile")
-## Floor depth (metres) near the boat.
+## Kedalaman dasar dekat boat (meter).
 @export var shallow_depth := 14.0
-## Floor depth on the first shelf.
+## Kedalaman dasar di rak pertama.
 @export var shelf_depth := 58.0
-## Floor depth at the drop-off.
+## Kedalaman dasar di drop-off.
 @export var drop_depth := 150.0
-## Floor depth of the abyss.
+## Kedalaman dasar di jurang.
 @export var abyss_depth := 230.0
 @export var shallow_wave := 0.6
 @export var abyss_wave := 5.0
 
 
-## Depth in metres of the seabed at world x (deep Mariana Trench in the middle,
-## high shallow shelves on the left and right).
+## Kedalaman dasar laut (meter) di posisi x dunia.
 func floor_depth(x: float) -> float:
 	var ax := absf(x)
 	var d := abyss_depth
@@ -50,12 +46,12 @@ func floor_depth(x: float) -> float:
 	return d
 
 
-## World y of the seabed at world x.
+## Posisi y dunia dasar laut di posisi x.
 func floor_y(x: float) -> float:
 	return floor_depth(x) * pixels_per_meter
 
 
-## Sampling range (metres) used when fish are scattered into each depth zone.
+## Rentang sampling (meter) buat sebar ikan per zona.
 func zone_depth_range(zone: int) -> Vector2:
 	match zone:
 		1:

@@ -1,5 +1,5 @@
 extends Node
-## Registers the prototype control scheme at runtime.
+## Daftarin kontrol prototipe waktu runtime.
 
 func _ready() -> void:
 	_add("swim_left", KEY_A)

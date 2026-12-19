@@ -1,7 +1,5 @@
 extends Node
-## Threat itu jejak Raka di air. Seng pernah muncul jadi bar: cuma ngubah apa
-## yang pemain dengar deng lihat. Hunt-nya ikut jam tersembunyi: 9:30 (570 s).
-## Menyelam terlalu dalam bikin Ikan Raja Laut bangun lebih cepat.
+## Jejak Raka di air tanpa bar; hunt ikut jam 9:30 atau kedalaman.
 
 signal hunt_started
 
@@ -43,20 +41,18 @@ func reset_run() -> void:
 	warning_sent = false
 
 
-## Dipanggil tiap physics frame sama Raka. Gear yang senyap ngasih nilai
-## stealth di bawah 1.0, jadi seluruh jejak threat Raka melambat.
+## Update tiap physics frame; gear senyap ngelambatin threat.
 func report_player(zone: int, depth: float, sprint_noise: float, stealth := 1.0) -> void:
 	current_zone = zone
 	noise_rate = sprint_noise
 	stealth_multiplier = clampf(stealth, 0.05, 1.0)
 
-	# Menyelam terlalu dalam itu cara lain buat bangunin Ikan Raja Laut sebelum 9:30.
+	# Menyelam terlalu dalam bangunin Ikan Raja Laut sebelum 9:30.
 	if depth >= DEEP_HUNT_DEPTH and not hunt_active:
 		_trigger_deep_hunt()
 
 
-## Lonjakan suara sekali jalan (tembakan tombak, ngelawan ikan). Diabaikan
-## kalau hunt so jalan.
+## Lonjakan suara sekali jalan; diabaikan kalau hunt so jalan.
 func pulse_threat(amount: float) -> void:
 	if hunt_active:
 		return
@@ -64,7 +60,7 @@ func pulse_threat(amount: float) -> void:
 	_update_state()
 
 
-## Jam tersembunyi tetap. Threat cuma ngubah suasana, bukan waktunya.
+## Jam tersembunyi tetap; Threat cuma ngubah suasana.
 func hunt_time() -> float:
 	return HUNT_TIME
 
@@ -88,7 +84,7 @@ func _process(delta: float) -> void:
 
 	var now := GameClock.elapsed
 
-	# Kasih tanda sedikit sebelum jam tersembunyi habis.
+	# Kasih tanda sebelum jam tersembunyi habis.
 	if not warning_sent and now >= HUNT_TIME - WARNING_LEAD:
 		warning_sent = true
 

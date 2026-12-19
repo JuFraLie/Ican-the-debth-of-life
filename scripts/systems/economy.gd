@@ -1,6 +1,5 @@
 extends Node
-## Everything that has to do with money. Fish only become money when they
-## are dropped on the boat, so a catch carried during death is lost.
+## Semua soal duit; ikan baru jadi duit setelah diturunkan di boat.
 
 signal target_reached(tier: int)
 
@@ -27,7 +26,7 @@ func reset_run() -> void:
 	tier_reached = 0
 
 
-## catch data: { "name": String, "value": int, "weight": float, "condition": float }
+## Data tangkapan: name, value, weight, condition.
 func add_catch(data: Dictionary) -> void:
 	carried.append(data)
 
@@ -55,8 +54,7 @@ func deposit_all() -> int:
 	return total
 
 
-## The market boat takes money straight from what has already been unloaded.
-## Returns false when the boat cannot cover the price.
+## Market boat ambil duit dari yang so diturunkan; false kalau kurang.
 func spend(amount: int) -> bool:
 	if amount <= 0 or boat_money < amount:
 		return false
@@ -64,7 +62,7 @@ func spend(amount: int) -> bool:
 	return true
 
 
-## Debug-only credit so endings can be tested before fish exist.
+## Kredit debug buat tes ending.
 func debug_credit(amount: int) -> void:
 	boat_money += amount
 	_check_tier()
@@ -79,7 +77,7 @@ func _check_tier() -> void:
 		target_reached.emit(1)
 
 
-## Value = base * size * condition * depth bonus (GDD 4.4).
+## Nilai = base * ukuran * kondisi * bonus kedalaman.
 func catch_value(base_value: int, size_mult: float, condition_mult: float, zone: int) -> int:
 	var depth_bonus: float = float(ZONE_VALUE_BONUS.get(zone, 1.0))
 	return int(round(base_value * size_mult * condition_mult * depth_bonus))

@@ -1,9 +1,7 @@
 @tool
 extends StaticBody2D
 class_name Seabed
-## Builds the dark seabed polygon from the shared WorldSettings resource.
-## It draws in the editor so you can see the floor while placing things, and
-## creates its collision only when the game runs.
+## Bangun polygon dasar laut dari WorldSettings; collision cuma waktu main.
 
 @export var settings: WorldSettings
 @export var sample_step := 110.0

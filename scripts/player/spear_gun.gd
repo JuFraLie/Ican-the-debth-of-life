@@ -1,7 +1,5 @@
 extends Node2D
-## PLACEHOLDER SPEAR GUN: its own single block, aimed with the mouse.
-## Kept as a separate node so it can be swapped for a real asset later.
-## Length, thickness and colour are exported on the Player/SpearGun node.
+## Placeholder spear gun: satu kotak, diarahkan pake mouse, ukuran di inspector.
 
 @export var length := 34.0:
 	set(value):

@@ -1,13 +1,6 @@
 extends CharacterBody2D
 class_name SwimController
-## 2D side-view swimming. The spear gun is a separate box aimed with the mouse.
-##
-## The spear is a tethered harpoon. It no longer reloads by itself:
-##   shoot -> the fish is hooked -> the fish runs and pays out the cable
-##   -> hold REEL to drag it back -> the fish is landed and the spear returns.
-## A missed spear stays out there until the player reels it back in.
-##
-## Oxygen drains underwater and refills near the surface. Empty tank = Ending 3.
+## Swimming 2D: tombak ditarik pake reel, oksigen habis di bawah = Ending 3.
 
 signal oxygen_depleted
 
@@ -25,12 +18,11 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 
 @export_group("Harpoon")
 @export var spear_range := 520.0
-## The spear is a real projectile: it travels at this speed and only hooks a
-## fish it actually crosses, so fast fish need a lead shot.
+## Kecepatan tombak; cuma kena ikan yang dilewatinya.
 @export var spear_speed := 1500.0
-## Extra hit radius around the spear tip, on top of the fish's body radius.
+## Radius kena ekstra di ujung tombak.
 @export var spear_hit_radius := 2.0
-## Fish inside this radius of a shot scatter away from the noise.
+## Ikan dalam radius ini kabur waktu ditembak.
 @export var scare_radius := 260.0
 @export var max_line := 680.0
 @export var min_line := 46.0
@@ -39,13 +31,13 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 @export var catch_distance := 62.0
 
 @export_group("Oxygen")
-## Seconds of air in a full tank. Upgrades raise this.
+## Detik udara di tangki penuh; upgrade nambah ini.
 @export var oxygen_max := 150.0
 @export var oxygen_drain_rate := 1.0
-## Sprinting burns air faster than cruising.
+## Sprint buang udara lebih cepat.
 @export var oxygen_sprint_drain := 1.35
 @export var oxygen_refill_rate := 40.0
-## Above this depth (metres) the tank refills at the surface.
+## Di atas kedalaman ini (meter) tangki isi ulang.
 @export var oxygen_refill_depth := 2.5
 
 @export_group("Flashlight")
@@ -53,14 +45,13 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 @export var flashlight_energy := 1.2
 @export var flashlight_low_battery := 20.0
 @export var flashlight_flicker_speed := 0.02
-## Half-width of the cone at the lens and at the far edge, as a fraction of
-## half the texture height. The cone widens smoothly from near to far.
+## Lebar kerucut senter di lensa deng ujung jauh.
 @export var flashlight_cone_near := 0.06
 @export var flashlight_cone_far := 1.0
-## Brightness at the middle of the beam vs. its soft outer edge.
+## Terang di tengah beam dibanding pinggirnya.
 @export var flashlight_center_strength := 0.9
 @export var flashlight_edge_strength := 0.15
-## How quickly the light fades with distance. Higher = shorter useful throw.
+## Seberapa cepat cahaya senter pudar; makin besar makin pendek.
 @export_range(0.5, 4.0) var flashlight_falloff := 1.4
 @export var flashlight_texture_width := 256
 @export var flashlight_texture_height := 280
@@ -71,13 +62,11 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 @export var abyss_depth := 85.0
 
 @export_group("Camera")
-## Camera centre above the diver while diving normally.
+## Posisi kamera di atas Raka waktu menyelam normal.
 @export var camera_offset_y := -46.0
-## Target when close to the surface: the camera pans up to show the sky and
-## leaves the diver near the bottom of the frame. The world top stops it.
+## Kamera naik ke langit dekat permukaan, Raka di bawah frame.
 @export var camera_lookup_offset_y := -320.0
-## Vertical distance below the surface swim ceiling where the camera starts
-## panning up to reveal the sky.
+## Jarak dari permukaan tempat kamera mulai naik.
 @export var camera_lookup_distance := 190.0
 
 @export_group("World")
@@ -89,9 +78,9 @@ var sprinting := false
 var moving := false
 var locked := false
 var carry_weight := 0.0
-## 1.0 is normal noise. Quiet gear lowers this and slows threat gain.
+## Noise 1.0 itu normal; gear senyap ngurangin threat.
 var stealth_multiplier := 1.0
-## Current air, in seconds. Reads as a bar in the HUD.
+## Udara sekarang (detik); ditampilin di bar HUD.
 var oxygen := 0.0
 var _oxygen_depleted := false
 
@@ -121,8 +110,7 @@ func _ready() -> void:
 	_anchor_flashlight_beam()
 
 
-## A charging fish can shove the diver. The stun blocks new shots for a moment
-## but never takes over the boat exit or the ending state.
+## Ikan nyerang bisa nyodok Raka dan stun sebentar.
 func bump(direction: Vector2, force: float, stun: float) -> void:
 	if locked:
 		return
@@ -169,7 +157,7 @@ func _physics_process(delta: float) -> void:
 		speed = sprint_speed
 	speed *= clampf(1.0 - carry_weight * carry_weight_slowdown, carry_min_speed_multiplier, 1.0)
 
-	# A taut line drags on the diver.
+	# Tali kencang narik Raka.
 	var tug := 0.0
 	if spear_state == SpearState.HOOKED and hooked_fish != null:
 		if global_position.distance_to(hooked_fish.global_position) > line_length * 0.9:
@@ -195,9 +183,7 @@ func _physics_process(delta: float) -> void:
 	Threat.report_player(zone, depth, sprint_noise, stealth_multiplier)
 
 
-# ---------------------------------------------------------------------------
-# Market boat upgrades
-# ---------------------------------------------------------------------------
+# --- Upgrade market boat ---
 
 func upgrade_spear(range_bonus: float, line_bonus: float) -> void:
 	spear_range += range_bonus
@@ -236,9 +222,7 @@ func reset_oxygen() -> void:
 	_oxygen_depleted = false
 
 
-# ---------------------------------------------------------------------------
-# Tethered spear
-# ---------------------------------------------------------------------------
+# --- Tombak pake tali ---
 
 func _gun_tip() -> Vector2:
 	var aim := aim_direction()
@@ -264,18 +248,18 @@ func _update_hooked(delta: float) -> void:
 
 	var anchor := _gun_tip()
 
-	# The fish keeps paying line out while it runs. Heavy fish pull harder.
+	# Ikan terus tarik tali selama lari; ikan berat lebih kuat.
 	var pull: float = line_pull * float(hooked_fish.pull_multiplier)
 	line_length = minf(max_line, line_length + pull * delta)
 
-	# The player wins line back by reeling.
+	# Pemain tarik balik tali pake reel.
 	if reeling:
 		line_length = maxf(min_line, line_length - reel_speed * delta)
 
 	var to_fish: Vector2 = hooked_fish.global_position - anchor
 	var dist: float = to_fish.length()
 
-	# The cable is a hard limit: the fish can never get farther than the line.
+	# Panjang tali batas keras; ikan seng bisa lebih jauh.
 	if dist > line_length and dist > 0.001:
 		hooked_fish.global_position = anchor + to_fish.normalized() * line_length
 		dist = line_length
@@ -295,7 +279,7 @@ func _update_flying(delta: float) -> void:
 		step = maxf(remaining, 0.0)
 	var to := from + _spear_dir * step
 
-	# The seabed stops the spear. It stays there until the player reels it in.
+	# Dasar laut nahan tombak sampai ditarik balik.
 	var floor_hit = _raycast_seabed(from, to)
 	if floor_hit != null:
 		_spear_pos = floor_hit
@@ -306,7 +290,7 @@ func _update_flying(delta: float) -> void:
 		_provoke_fish(_spear_pos, 320.0)
 		return
 
-	# Hook the first fish the spear actually crosses this frame.
+	# Kait ikan pertama yang dilewati tombak frame ini.
 	var fish := _find_spear_hit(from, to)
 	if fish != null:
 		_spear_pos = fish.global_position
@@ -359,8 +343,7 @@ func _hook_fish(fish: Node2D, anchor: Vector2) -> void:
 	Threat.pulse_threat(3.0 + float(fish.weight) * 0.5)
 
 
-## The spear only hooks what it crosses. Sweeping the segment from the last
-## tip position to the new one stops fast fish from tunnelling through it.
+## Tombak cuma kait yang dilewati; cek segmen biar ikan cepat seng lolos.
 func _find_spear_hit(from: Vector2, to: Vector2) -> Node2D:
 	var best: Node2D = null
 	var best_dist := INF
@@ -380,7 +363,7 @@ func _find_spear_hit(from: Vector2, to: Vector2) -> Node2D:
 	return best
 
 
-## Returns the point where the spear meets the seabed, or null if it misses.
+## Titik tombak kena dasar, atau null kalau meleset.
 func _raycast_seabed(from: Vector2, to: Vector2):
 	var space := get_world_2d().direct_space_state
 	var query := PhysicsRayQueryParameters2D.create(from, to)
@@ -392,7 +375,7 @@ func _raycast_seabed(from: Vector2, to: Vector2):
 	return result.position
 
 
-## A shot is loud: nearby fish scatter away from the gun.
+## Tembakan berisik; ikan dekat kabur dari gun.
 func _scare_fish(origin: Vector2, radius: float) -> void:
 	for node in get_tree().get_nodes_in_group("fish"):
 		if node == null or not is_instance_valid(node):
@@ -404,7 +387,7 @@ func _scare_fish(origin: Vector2, radius: float) -> void:
 			fish.call("scare", origin, 1.5)
 
 
-## A missed shot can provoke an aggressive fish near where the spear lands.
+## Tembakan meleset bisa mancing ikan aggressive di sekitar situ.
 func _provoke_fish(origin: Vector2, radius: float) -> void:
 	for node in get_tree().get_nodes_in_group("fish"):
 		if node == null or not is_instance_valid(node):
@@ -497,9 +480,7 @@ func _update_camera(delta: float) -> void:
 
 
 func _anchor_flashlight_beam() -> void:
-	# PointLight2D draws its texture centred on `offset`. Put the bright left
-	# edge of the cone at the gun muzzle so none of the beam is wasted behind
-	# the diver. Increase the Flashlight node's texture_scale for more range.
+	# Offset PointLight2D di tengah; taruh ujung terang di moncong gun.
 	var texture_size := flashlight.texture.get_size()
 	flashlight.offset = Vector2(texture_size.x * flashlight.texture_scale * 0.5, 0.0)
 
@@ -512,13 +493,13 @@ func _make_flashlight_texture() -> ImageTexture:
 		var ny := (float(y) / float(h - 1)) * 2.0 - 1.0
 		for x in range(w):
 			var nx := float(x) / float(w - 1)
-			# The cone starts narrow at the lens and widens toward the far edge.
+			# Kerucut sempit di lensa lalu melebar ke ujung.
 			var half_width := lerpf(flashlight_cone_near, flashlight_cone_far, nx)
 			var lateral := clampf(absf(ny) / maxf(half_width, 0.001), 0.0, 1.0)
-			# Soft round beam: bright in the middle, zero outside the cone rim.
+			# Beam bulat lembut: terang di tengah, nol di pinggir.
 			var cone := 1.0 - lateral
 			var angular := lerpf(flashlight_edge_strength, flashlight_center_strength, smoothstep(0.0, 0.7, cone)) * cone
-			# Real flashlights lose strength steadily as the beam travels.
+			# Senter makin redup makin jauh.
 			var dist_fade := pow(1.0 - nx, flashlight_falloff)
 			var alpha := clampf(angular * dist_fade, 0.0, 1.0)
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))

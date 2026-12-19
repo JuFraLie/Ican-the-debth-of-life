@@ -1,6 +1,5 @@
 extends CanvasLayer
-## Cuma buat tampilan. HUD baca state dari player deng sistem, seng pernah
-## ngubah jalan cerita. Semua label ada di scenes/ui/hud.tscn.
+## HUD cuma tampilan; semua label ada di scenes/ui/hud.tscn.
 
 signal shop_buy(id: String)
 signal shop_closed
@@ -103,8 +102,7 @@ func _process(delta: float) -> void:
 	_target.text = ("SURGERY PAID" if target_reached else "SURGERY  " + Economy.format_rp(Economy.TIER_ONE))
 	_target.add_theme_color_override("font_color", COLOR_ACCENT if target_reached else COLOR_TEXT)
 
-	# Prompt greed tetap muncul setelah duit cukup: buat pulang itu pilihan
-	# fisik (swimming balik ke boat), bukan menu.
+	# Prompt greed tetap muncul; pulang itu pilihan fisik, bukan menu.
 	_greed_prompt.visible = target_reached
 	if target_reached:
 		var pulse := 0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.004)
@@ -113,7 +111,7 @@ func _process(delta: float) -> void:
 	if _belt_open:
 		_refresh_belt()
 
-	# Enak di atas, makin berat di bawah. Vignette-nya pelan saja, seng berlebihan.
+	# Vignette pelan: nyaman di atas, makin berat di bawah.
 	var depth_pressure := clampf(player.depth / 140.0, 0.0, 1.0)
 	var watched := 0.0
 	if Threat.is_stalking():
@@ -358,7 +356,7 @@ func _update_radio(delta: float) -> void:
 
 
 func _on_phase_changed(phase: int) -> void:
-	# Phase.NIGHT == 1 in game_clock.gd
+	# Phase.NIGHT == 1 di game_clock.gd.
 	if phase == 1 and not _radio_sunset:
 		_radio_sunset = true
 		show_radio("The light is gone. The sea is black now.", 7.0)

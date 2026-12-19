@@ -1,7 +1,7 @@
 @tool
 extends Node2D
 class_name WaterSurface
-## Garis datar permukaan laut. Ngana bisa ubah panjang atau warnanya di inspector.
+## Garis permukaan laut; atur panjang deng warna di inspector.
 
 @export var length := 12500.0:
 	set(value):

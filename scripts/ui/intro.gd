@@ -1,8 +1,5 @@
 extends CanvasLayer
-## Intro gaya visual-novel: kotak dialog deng nama pembicara, teks ngetik
-## pelan-pelan, lanjut pake klik/Space. Scene pertama Raka ngobrol sama dokter;
-## sisanya Raka ngomong sendiri sebelum menyelam.
-## Concept art deng audio buat scene ini masih aset masa depan.
+## Intro visual-novel: dialog ngetik pake klik/Space sebelum menyelam.
 
 signal finished
 

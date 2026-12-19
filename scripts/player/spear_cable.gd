@@ -1,9 +1,6 @@
 extends Node2D
 class_name SpearCable
-## The spear line. A small verlet rope with real sag and tension.
-## One end is pinned to the spear gun, the other to the spear tip / hooked fish.
-## Nothing here is animated by hand: the rope is simulated every frame.
-## Rope feel and colours are exported on the Player/SpearCable node.
+## Tali tombak (verlet rope); ujungnya di gun deng tombak/ikan, diatur di inspector.
 
 @export_range(1, 64) var segments := 18
 @export var gravity := 70.0
@@ -72,7 +69,7 @@ func update_rope(start: Vector2, end: Vector2, total_length: float, delta: float
 	var seg := length / float(n)
 	var dist := start.distance_to(end)
 
-	# A taut line is a straight line. A slack line falls and bows underwater.
+	# Tali kencang lurus; tali kendor melengkung di air.
 	if dist >= length - 1.5:
 		for i in range(n + 1):
 			var p := start.lerp(end, float(i) / float(n))

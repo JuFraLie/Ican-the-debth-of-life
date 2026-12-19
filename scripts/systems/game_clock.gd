@@ -1,7 +1,5 @@
 extends Node
-## The single run clock. One real second is one in-game minute.
-## The clock itself is hidden from the player: the light carries it.
-## 0:00 = noon, 9:00 = night falls, 9:30 = the hunt.
+## Jam tersembunyi: 1 detik asli = 1 menit game; 9:00 malam, 9:30 hunt.
 
 signal phase_changed(phase: int)
 
@@ -51,7 +49,7 @@ func current_phase() -> int:
 	return Phase.NOON
 
 
-## 12:00 -> 21:30. One elapsed second = one game minute.
+## Format jam 12:00 sampai 21:30; satu detik = satu menit game.
 func clock_text() -> String:
 	var total_minutes := NOON_HOUR * 60 + int(elapsed)
 	var hour := (total_minutes / 60) % 24

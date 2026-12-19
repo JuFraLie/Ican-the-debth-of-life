@@ -1,10 +1,5 @@
 extends Node2D
-## Catatan: matahari deng bulan itu cuma satu bulatan bulat di langit, ada
-## bloom lembut di belakangnya biar cahayanya terasa hidup, bukan cincin
-## kedua. Posisi dorang tetap di dunia, seng ikut kamera atau pemain, jadi
-## waktu Raka swimming kiri-kanan, matahari/bulan lewat di langit seperti
-## latar yang jauh. Warna diambil dari OceanLight. Matahari turun ke kanan,
-## bulan naik di kiri, dan bulan baru muncul kalau malam so datang.
+## Matahari/bulan satu bulatan deng bloom; tetap di dunia, seng ikut pemain.
 
 @export var ocean_light_path: NodePath
 @export var sun_radius := 26.0
@@ -13,8 +8,7 @@ extends Node2D
 @export var sun_end := Vector2(360.0, -90.0)
 @export var moon_start := Vector2(-320.0, -90.0)
 @export var moon_end := Vector2(-40.0, -430.0)
-## Seberapa lebar bloom di sekitar bulatan. 3.2 berarti radius bloom 3.2x
-## radius bulatan.
+## Lebar bloom = radius bulatan x nilai ini.
 @export var bloom_scale := 3.2
 @export_range(0.0, 1.0) var bloom_strength := 0.9
 
@@ -58,8 +52,7 @@ func _draw() -> void:
 
 
 func _draw_body(pos: Vector2, radius: float, color: Color, alpha: float) -> void:
-	# Bloom: satu tekstur radial yang halus, jadi pinggirnya melunak pelan-pelan
-	# dan seng kelihatan kayak lingkaran kedua.
+	# Bloom pake tekstur radial halus, bukan lingkaran kedua.
 	if _bloom_texture != null and bloom_strength > 0.0 and bloom_scale > 1.0:
 		var bloom_size := radius * bloom_scale * 2.0
 		var bloom_rect := Rect2(
@@ -68,7 +61,7 @@ func _draw_body(pos: Vector2, radius: float, color: Color, alpha: float) -> void
 		)
 		var bloom_color := Color(color.r, color.g, color.b, alpha * bloom_strength)
 		draw_texture_rect(_bloom_texture, bloom_rect, false, bloom_color)
-	# Bulatan matahari/bulan cuma satu, antialiased biar rapi.
+	# Bulatan matahari/bulan cuma satu, antialiased.
 	draw_circle(pos, radius, Color(color.r, color.g, color.b, alpha), true, -1.0, true)
 
 

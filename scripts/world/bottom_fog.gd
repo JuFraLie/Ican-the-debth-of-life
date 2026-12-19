@@ -1,9 +1,7 @@
 @tool
 extends Polygon2D
 class_name BottomFog
-## A murky fog layer hugging the seabed. It fades from opaque near the floor to
-## transparent above it, so the bottom of the sea reads as depth and haze.
-## Visual only, and it follows the floor profile from WorldSettings.
+## Kabut tebal di dasar laut; pudar ke atas, ngikutin profil dasar.
 
 @export var settings: WorldSettings
 @export var fog_height := 170.0

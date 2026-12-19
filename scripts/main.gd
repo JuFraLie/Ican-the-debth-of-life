@@ -1,17 +1,13 @@
 extends Node2D
-## Ini yang jalankan penyelaman. Dunianya dirakit dari node di main.tscn:
-## seabed, boat, fish spawner, player, Ikan Raja Laut, ocean light deng HUD
-## semua bisa diedit di editor. Script ini cuma pegang aturan main.
+## Jalanin penyelaman; aturan main ada di sini, dunia dirakit di main.tscn.
 
 @export var world_settings: WorldSettings
 @export var game_tuning: GameTuning
 
 @export_group("Water Surface")
-## Posisi y dunia buat garis air. Pemain ditahan di bawah ini dan seng bisa
-## terbang ke udara, tapi tetap bebas swimming di kolam air di bawahnya.
+## Posisi y garis air; Raka ditahan di bawah ini.
 @export var water_surface_y := 0.0
-## Seberapa jauh di bawah permukaan Raka ditahan, dalam piksel. Kecil saja
-## supaya Raka ngambang di garis air, kepala di atas deng badan di bawah.
+## Jarak Raka dari permukaan (piksel) biar ngambang di garis air.
 @export var surface_swim_margin := 2.0
 
 @export_group("Run Rules")
@@ -48,8 +44,7 @@ func _ready() -> void:
 
 	Threat.hunt_started.connect(_on_hunt_started)
 
-	# Intro overlay main dolo. Dia stop jam deng kunci Raka sampai
-	# dialog terakhir selesai, baru pelan-pelan masuk ke penyelaman.
+	# Intro main dulu; jam deng Raka dikunci sampai dialog habis.
 	_prepare_intro()
 
 
@@ -85,8 +80,7 @@ func _configure_player() -> void:
 	var top := world_settings.world_top
 	var bottom := world_settings.world_bottom
 
-	# Raka hidup di kolam air. Permukaan itu plafon lembut: dia bisa ngambang
-	# di garis air dengan kepala di atas, tapi seng bisa keluar terbang ke udara.
+	# Permukaan itu plafon lembut; Raka seng bisa terbang ke udara.
 	var swim_top := water_surface_y + surface_swim_margin
 	player.world_bounds = Rect2(
 		left + 50.0,

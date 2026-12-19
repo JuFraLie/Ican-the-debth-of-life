@@ -1,8 +1,5 @@
 extends Sprite2D
-## A guaranteed-visible glow for the flashlight. It lives on its own CanvasLayer,
-## so CanvasModulate (night / hunt darkness) cannot dim it. The PointLight2D
-## still lights the world; this sprite makes sure the beam itself never
-## disappears when the scenery turns black.
+## Glow senter di CanvasLayer sendiri biar seng ikut gelap CanvasModulate.
 
 @export var player_path: NodePath
 @export var beam_alpha := 0.4

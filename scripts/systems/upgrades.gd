@@ -1,7 +1,5 @@
 extends Node
-## The market boat's upgrade catalog. Upgrades apply to the diver immediately
-## and last until the run ends. Prices are paid from the money already unloaded
-## at the home boat, so every purchase delays the surgery.
+## Katalog upgrade market boat; kepake langsung dan bertahan sampai run habis.
 
 signal changed
 

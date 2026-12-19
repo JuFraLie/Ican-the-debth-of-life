@@ -1,6 +1,5 @@
 extends Node2D
-## PLACEHOLDER PLAYER: one block. No animation. Replace later.
-## Size and colour are exported so the block can be tuned on the Player/Visual node.
+## Placeholder Raka: satu kotak, ukuran deng warna di inspector.
 
 @export var size := Vector2(44.0, 26.0):
 	set(value):

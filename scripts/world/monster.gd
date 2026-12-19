@@ -1,14 +1,10 @@
 extends Node2D
-## Ikan Raja Laut (Latimeria menadoensis). Siluet gede warna datar yang muncul
-## kalau jam tersembunyi so habis atau Raka menyelam terlalu dalam. Dia seng
-## teleport: naik dari gelap lalu kejar Raka beneran, sekali sentuh run selesai.
-## Ini ikan purba khas Sulawesi/Manado, nama lokalnya Ikan Raja Laut.
-## Semua tuning ada di inspector (scenes/world/monster.tscn).
+## Ikan Raja Laut (Latimeria menadoensis): silhouette pemburu dari kegelapan.
 
 signal caught_player
 
 @export_group("Identity")
-## Nama yang ditampilin di ending deng dokumentasi.
+## Nama yang tampil di ending deng dokumentasi.
 @export var display_name := "Ikan Raja Laut (Latimeria menadoensis)"
 
 @export_group("Chase")
@@ -79,7 +75,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var dir := to_player / dist
-	# Surge pelan-pelan, seng meluncur mulus terus.
+	# Serangan pelan-pelan, seng meluncur mulus terus.
 	var speed := chase_speed * (1.0 + surge_amount * sin(_time * surge_rate))
 	global_position += dir * speed * delta
 	rotation = lerp_angle(rotation, dir.angle(), 1.0 - exp(-turn_speed * delta))
@@ -95,5 +91,5 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# PLACEHOLDER: satu balok gede dulu. Belum ada mata, sirip, atau bentuk lain.
+	# Placeholder satu balok gede dulu.
 	draw_rect(Rect2(-body_size * 0.5, body_size), body_color)
