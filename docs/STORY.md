@@ -26,8 +26,8 @@
 
 ## 1. Core Premise & Theme
 
-- **Protagonist:** Raka, an experienced local fisherman.
-- **Deuteragonist:** Raka's young daughter. She is never shown during the run;
+- **Protagonist:** Raka, an experienced local fisherman in his twenties.
+- **Deuteragonist:** Raka's younger sister. She is never shown during the run;
   her condition is carried by the radio and the ending art direction.
 - **Core theme:** Fishing & Greed. Desperation forces Raka into dangerous
   water; the player's own greed — staying in the water after earning enough —
@@ -86,10 +86,10 @@ while the intro plays.
 
 | Scene | Speaker | Line |
 | --- | --- | --- |
-| Hospital | Doctor | "Her condition is critical. She needs surgery tomorrow morning. If not, she won't survive." |
+| Hospital | Doctor | "Your sister's condition is critical. She needs surgery tomorrow morning. If not, she won't survive." |
 | Hospital | Raka | "How much is it?" |
 | Hospital | Doctor | "Rp 2.000.000. It has to be paid before morning, or we have to cancel." |
-| Hospital | Raka | "I don't have that kind of money... If I can't get it tonight, I'll lose her." |
+| Hospital | Raka | "I don't have that kind of money... If I can't get it tonight, I'll lose my sister." |
 | The boat | Raka | "I'm a fisherman. Hunting the sea is the only thing I know." |
 | The boat | Raka | "They say massive, expensive fish live deep in the trench. My boat can't reach them, so I have to swim down myself." |
 | The trench | Raka | "Local fishermen warned me about Ikan Raja Laut down there. The old fish hunts people, and going too deep wakes it early." |
@@ -143,11 +143,11 @@ quotes or closing captions.
   during the hunt if he still reaches the boat; the surgery is paid, not
   merely "survived until midnight".
 - **On-screen description:** "Raka reached the boat with [money]. The bill is
-  paid. The operation succeeds. In the morning, Raka is beside his daughter's
+  paid. The operation succeeds. In the morning, Raka is beside his sister's
   bed when she wakes."
 - **Concept art direction (future):** warm golden morning light through a
-  coastal hospital window overlooking a calm sea. Raka leans beside the
-  hospital bed, hugging his smiling, recovering daughter.
+  coastal hospital window overlooking a calm sea. Raka, in his twenties, leans
+  beside the hospital bed, hugging his smiling, recovering younger sister.
 - **Audio cue (future):** gentle acoustic music or soft morning birds outside
   the window; calm, distant waves.
 
@@ -162,7 +162,7 @@ quotes or closing captions.
 - **Concept art direction (future):** the same hospital room layout as Ending
   1, flipped to a cold, desaturated blue-gray dawn palette with bleak rain
   outside the window. Raka sits slumped beside the bed with his head bowed in
-  grief, gently holding his daughter's pale, still hand resting beneath a
+  grief, gently holding his sister's pale, still hand resting beneath a
   white sheet.
 - **Audio cue (future):** muted rain against the window glass and a single
   soft, somber piano note fading into silence.

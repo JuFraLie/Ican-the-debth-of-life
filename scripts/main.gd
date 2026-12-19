@@ -266,7 +266,7 @@ func _complete_exit() -> void:
 	if money >= Economy.TIER_ONE:
 		title = "Ending 1: You Got the Money"
 		body = "Raka reached the boat with %s. The bill is paid.\n\n" % Economy.format_rp(money)
-		body += "The operation succeeds. In the morning, Raka is beside his daughter's bed when she wakes."
+		body += "The operation succeeds. In the morning, Raka is beside his sister's bed when she wakes."
 	else:
 		body += "Morning arrives without the money. The operation never happened."
 

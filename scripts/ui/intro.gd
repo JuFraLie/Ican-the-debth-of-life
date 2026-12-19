@@ -54,7 +54,7 @@ func _build_lines(target_text: String) -> void:
 		{
 			"scene": "hospital",
 			"speaker": "Doctor",
-			"text": "Her condition is critical. She needs surgery tomorrow morning. If not, she won't survive.",
+			"text": "Your sister's condition is critical. She needs surgery tomorrow morning. If not, she won't survive.",
 		},
 		{
 			"scene": "hospital",
@@ -69,7 +69,7 @@ func _build_lines(target_text: String) -> void:
 		{
 			"scene": "hospital",
 			"speaker": "Raka",
-			"text": "I don't have that kind of money... If I can't get it tonight, I'll lose her.",
+			"text": "I don't have that kind of money... If I can't get it tonight, I'll lose my sister.",
 		},
 		{
 			"scene": "boat",

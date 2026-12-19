@@ -1,6 +1,6 @@
 # Ican: The Depth of Life
 
-Raka has one dive to earn Rp 2.000.000 for his child's surgery. The dive starts in warm water at noon, but the clock is hidden. At 9:00 the sun becomes the moon, and at 9:30 something comes up from the dark. Earn the money and leave before then.
+Raka, a fisherman in his twenties, has one dive to earn Rp 2.000.000 for his sister's surgery. The dive starts in warm water at noon, but the clock is hidden. At 9:00 the sun becomes the moon, and at 9:30 something comes up from the dark. Earn the money and leave before then.
 
 Sometimes a market boat hails Raka on the radio and waits at the surface. Swim up, press **E**, and trade boat money for upgrades that last for the dive: a longer spear gun, a brighter flashlight, faster fins, quieter gear, a stronger reel or a bigger oxygen tank.
 

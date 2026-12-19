@@ -6,7 +6,7 @@ What still needs to be made. The game currently uses flat placeholder blocks.
 
 | Asset | Needed for |
 | --- | --- |
-| Raka (diver) | Side-view swimmer: idle, swim, sprint, aim, fire, reel, hurt/death. |
+| Raka (diver, in his twenties) | Side-view swimmer: idle, swim, sprint, aim, fire, reel, hurt/death. |
 | Spear gun | Handheld gun that aims with the mouse. |
 | Harpoon spear | Flying, hooked and returning states. The cable is drawn in code. |
 | Oxygen tank | Tank and regulator on Raka; drives the HUD oxygen bar. |
