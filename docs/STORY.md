@@ -10,11 +10,14 @@
 > **Implemented in the current build:** the visual-novel style dialogue intro
 > (`scripts/ui/intro.gd`, `scenes/ui/intro.tscn`), the persistent greed prompt
 > (`GreedPrompt` in `scripts/ui/hud.gd`), and the three ending description
-> screens (`scripts/main.gd`). The palette uses an evening sunset theme: warm
-> mauve to indigo ocean bands below a flat sunset sky, sun and moon circles
-> crossing the sky (`scripts/world/celestial_bodies.gd`), and cream/gray/plum
-> UI with rounded panels. Near the surface the camera pans up to reveal the sky
-> while Raka floats at the waterline near the bottom of the frame.
+> screens (`scripts/main.gd`). The palette pairs a smooth sunset sky gradient
+> (dusk blue through mauve into a warm peach horizon) with a cooler teal-blue
+> sea that deepens into indigo; a pale waterline and soft horizon haze keep
+> sky and water distinct. Sun and moon circles are fixed in the world sky
+> (`scripts/world/sky_backdrop.gd`, `scripts/world/celestial_bodies.gd`), and
+> the UI uses cream/gray/plum with rounded panels. Near the surface the camera
+> pans up to reveal the sky while Raka floats at the waterline near the bottom
+> of the frame.
 > The game still uses flat placeholder art and has no audio yet; the
 > art/audio notes below are directions for that pass and are mirrored in
 > [ASSETS.md](ASSETS.md).

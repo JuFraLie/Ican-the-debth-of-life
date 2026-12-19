@@ -13,15 +13,16 @@ class_name OceanLight
 @export var moon_light_path: NodePath
 
 @export_group("Water Colour")
-## Flat colour bands, one per band_depth_m of depth. No gradients.
+## Flat colour bands, one per band_depth_m of depth. No gradients. The cool
+## blue shallows separate the sea from the warm sunset sky at the horizon.
 @export var depth_bands: Array[Color] = [
-	Color(0.55, 0.38, 0.43),
-	Color(0.42, 0.32, 0.44),
-	Color(0.30, 0.26, 0.43),
-	Color(0.21, 0.21, 0.40),
-	Color(0.15, 0.17, 0.37),
-	Color(0.11, 0.14, 0.33),
-	Color(0.08, 0.11, 0.28),
+	Color(0.27, 0.55, 0.80),
+	Color(0.23, 0.45, 0.72),
+	Color(0.19, 0.36, 0.62),
+	Color(0.15, 0.27, 0.51),
+	Color(0.12, 0.20, 0.42),
+	Color(0.09, 0.14, 0.33),
+	Color(0.06, 0.09, 0.24),
 ]
 @export var band_depth_m := 24.0
 ## Over this many metres the water colour eases into the next band instead of
@@ -92,7 +93,7 @@ func _update(delta: float) -> void:
 
 	# One flat colour per depth band, but the last stretch of each band eases
 	# into the next one so the water never snaps colour at a band boundary.
-	var base := Color(0.55, 0.38, 0.43)
+	var base := Color(0.27, 0.55, 0.80)
 	if not depth_bands.is_empty():
 		var last_band := depth_bands.size() - 1
 		var band_f := clampf(light_depth / band_depth_m, 0.0, float(last_band))

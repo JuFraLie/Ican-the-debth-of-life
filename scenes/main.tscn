@@ -16,6 +16,15 @@
 [ext_resource type="Script" uid="uid://bbxqtmyp7ybcx" path="res://scripts/world/ocean_light.gd" id="16_ocean_light"]
 [ext_resource type="PackedScene" path="res://scenes/world/market_boat.tscn" id="17_market"]
 [ext_resource type="Script" uid="uid://cousn85be44q4" path="res://scripts/world/celestial_bodies.gd" id="18_celestial"]
+[ext_resource type="Script" uid="uid://ciq4ju2rg72x5" path="res://scripts/world/sky_backdrop.gd" id="19_sky"]
+
+[sub_resource type="Gradient" id="Gradient_sky_day"]
+offsets = PackedFloat32Array(0, 0.32, 0.58, 0.8, 0.93, 1)
+colors = PackedColorArray(0.1, 0.16, 0.34, 1, 0.25, 0.28, 0.52, 1, 0.57, 0.38, 0.58, 1, 0.9, 0.55, 0.5, 1, 0.99, 0.68, 0.45, 1, 1, 0.82, 0.58, 1)
+
+[sub_resource type="Gradient" id="Gradient_sky_night"]
+offsets = PackedFloat32Array(0, 0.32, 0.6, 0.84, 1)
+colors = PackedColorArray(0.03, 0.04, 0.11, 1, 0.06, 0.07, 0.21, 1, 0.1, 0.1, 0.28, 1, 0.15, 0.14, 0.36, 1, 0.24, 0.21, 0.46, 1)
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
 blend_mode = 1
@@ -23,30 +32,26 @@ blend_mode = 1
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_celestial"]
 light_mode = 1
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_sky"]
+light_mode = 1
+
 [node name="Main" type="Node2D" unique_id=1193441298]
 script = ExtResource("1_main")
 world_settings = ExtResource("2_settings")
 game_tuning = ExtResource("12_tuning")
 
-[node name="Sky" type="Polygon2D" parent="."]
+[node name="Sky" type="Node2D" parent="."]
 z_index = -18
-color = Color(0.38, 0.3, 0.48, 1)
-polygon = PackedVector2Array(-6200, -900, 6200, -900, 6200, 0, -6200, 0)
-
-[node name="SkyMid" type="Polygon2D" parent="."]
-z_index = -17
-color = Color(0.58, 0.41, 0.52, 1)
-polygon = PackedVector2Array(-6200, -320, 6200, -320, 6200, -95, -6200, -95)
-
-[node name="SkyHorizon" type="Polygon2D" parent="."]
-z_index = -16
-color = Color(0.82, 0.58, 0.56, 1)
-polygon = PackedVector2Array(-6200, -95, 6200, -95, 6200, 0, -6200, 0)
+material = SubResource("CanvasItemMaterial_sky")
+script = ExtResource("19_sky")
+ocean_light_path = NodePath("../OceanLight")
+day_gradient = SubResource("Gradient_sky_day")
+night_gradient = SubResource("Gradient_sky_night")
 
 [node name="Background" type="Polygon2D" parent="." unique_id=903210446]
 z_index = -20
 position = Vector2(-28, -9)
-color = Color(0.55, 0.38, 0.43, 1)
+color = Color(0.27, 0.55, 0.8, 1)
 polygon = PackedVector2Array(-6200, -200, 6200, -200, 6200, 8300, -6200, 8300)
 
 [node name="CanvasModulate" type="CanvasModulate" parent="." unique_id=1850654031]
@@ -73,7 +78,6 @@ moon_light_path = NodePath("../MoonLight")
 z_index = -15
 material = SubResource("CanvasItemMaterial_celestial")
 script = ExtResource("18_celestial")
-player_path = NodePath("../Player")
 ocean_light_path = NodePath("../OceanLight")
 
 [node name="WaterSurface" type="Node2D" parent="." unique_id=1492462499]
