@@ -240,7 +240,7 @@ theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
 theme_override_font_sizes/font_size = 16
 mouse_filter = 2
 
-[node name="BeltPanel" type="ColorRect" parent="Root"]
+[node name="BeltPanel" type="Panel" parent="Root"]
 visible = false
 layout_mode = 1
 anchor_top = 0.5
@@ -251,7 +251,6 @@ offset_right = 470.0
 offset_bottom = 250.0
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.04, 0.03, 0.065, 0.92)
 
 [node name="Margin" type="MarginContainer" parent="Root/BeltPanel"]
 layout_mode = 1
@@ -261,31 +260,39 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 18
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 22
 
 [node name="Content" type="VBoxContainer" parent="Root/BeltPanel/Margin"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="BeltTitle" type="Label" parent="Root/BeltPanel/Margin/Content"]
+[node name="BeltTitlePlate" type="PanelContainer" parent="Root/BeltPanel/Margin/Content"]
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
-theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 16
+mouse_filter = 2
+theme_type_variation = &"NameTag"
+
+[node name="BeltTitle" type="Label" parent="Root/BeltPanel/Margin/Content/BeltTitlePlate"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 20
 text = "BELT"
+vertical_alignment = 1
 mouse_filter = 2
 
-[node name="BeltSummary" type="Label" parent="Root/BeltPanel/Margin/Content"]
+[node name="BeltSummaryMargin" type="MarginContainer" parent="Root/BeltPanel/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
-theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 16
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+
+[node name="BeltSummary" type="Label" parent="Root/BeltPanel/Margin/Content/BeltSummaryMargin"]
+layout_mode = 2
+theme_type_variation = &"Muted"
+theme_override_font_sizes/font_size = 15
 text = "Empty  ·  0.0 kg"
 mouse_filter = 2
 
@@ -298,18 +305,17 @@ mouse_filter = 0
 [node name="BeltList" type="VBoxContainer" parent="Root/BeltPanel/Margin/Content/BeltScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 8
 
 [node name="BeltFooter" type="Label" parent="Root/BeltPanel/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
-theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 16
+theme_type_variation = &"Muted"
+theme_override_font_sizes/font_size = 14
 text = "TAB  close"
+horizontal_alignment = 1
 mouse_filter = 2
 
-[node name="ShopPanel" type="ColorRect" parent="Root"]
+[node name="ShopPanel" type="Panel" parent="Root"]
 visible = false
 layout_mode = 1
 anchor_left = 0.5
@@ -323,7 +329,6 @@ offset_bottom = 290.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0.04, 0.03, 0.065, 0.96)
 
 [node name="ShopMargin" type="MarginContainer" parent="Root/ShopPanel"]
 layout_mode = 1
@@ -332,39 +337,50 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 22
-theme_override_constants/margin_top = 18
-theme_override_constants/margin_right = 22
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 24
 
 [node name="Content" type="VBoxContainer" parent="Root/ShopPanel/ShopMargin"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
-[node name="ShopTitle" type="Label" parent="Root/ShopPanel/ShopMargin/Content"]
+[node name="ShopTitlePlate" type="PanelContainer" parent="Root/ShopPanel/ShopMargin/Content"]
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.76, 0.46, 1)
-theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 22
+mouse_filter = 2
+theme_type_variation = &"NameTag"
+
+[node name="ShopTitle" type="Label" parent="Root/ShopPanel/ShopMargin/Content/ShopTitlePlate"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
 text = "MARKET BOAT"
+vertical_alignment = 1
 mouse_filter = 2
 
-[node name="ShopMoney" type="Label" parent="Root/ShopPanel/ShopMargin/Content"]
+[node name="ShopMoneyMargin" type="MarginContainer" parent="Root/ShopPanel/ShopMargin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
-theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
-theme_override_constants/outline_size = 6
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+
+[node name="ShopMoney" type="Label" parent="Root/ShopPanel/ShopMargin/Content/ShopMoneyMargin"]
+layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "BOAT  Rp 0"
 mouse_filter = 2
 
-[node name="ShopStatus" type="Label" parent="Root/ShopPanel/ShopMargin/Content"]
+[node name="ShopStatusMargin" type="MarginContainer" parent="Root/ShopPanel/ShopMargin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.75, 0.78, 1)
-theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 16
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_right = 36
+
+[node name="ShopStatus" type="Label" parent="Root/ShopPanel/ShopMargin/Content/ShopStatusMargin"]
+layout_mode = 2
+theme_type_variation = &"Muted"
+theme_override_font_sizes/font_size = 15
 text = "Gear lasts for this dive. Money comes from the home boat."
 autowrap_mode = 3
 mouse_filter = 2
@@ -378,22 +394,21 @@ mouse_filter = 0
 [node name="ShopList" type="VBoxContainer" parent="Root/ShopPanel/ShopMargin/Content/ShopScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
 
 [node name="ShopFooter" type="Label" parent="Root/ShopPanel/ShopMargin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
-theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 16
+theme_type_variation = &"Muted"
+theme_override_font_sizes/font_size = 14
 text = "E / ESC  close"
+horizontal_alignment = 1
 mouse_filter = 2
 
 [node name="ShopClose" type="Button" parent="Root/ShopPanel/ShopMargin/Content"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "Close"
+text = "CLOSE"
 
 [node name="EndPanel" type="ColorRect" parent="Root"]
 visible = false
@@ -406,15 +421,66 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.035, 0.028, 0.06, 0.95)
 
-[node name="EndText" type="Label" parent="Root/EndPanel"]
+[node name="Paper" type="Panel" parent="Root/EndPanel"]
 layout_mode = 1
-offset_left = 30.0
-offset_top = 30.0
-offset_right = 730.0
-offset_bottom = 430.0
-theme_override_colors/font_color = Color(0.97, 0.92, 0.85, 1)
-theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 16
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -440.0
+offset_top = -270.0
+offset_right = 440.0
+offset_bottom = 270.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="Root/EndPanel/Paper"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 52
+theme_override_constants/margin_top = 44
+theme_override_constants/margin_right = 52
+theme_override_constants/margin_bottom = 40
+
+[node name="Content" type="VBoxContainer" parent="Root/EndPanel/Paper/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="TitlePlate" type="PanelContainer" parent="Root/EndPanel/Paper/Margin/Content"]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NamePlate"
+
+[node name="EndTitle" type="Label" parent="Root/EndPanel/Paper/Margin/Content/TitlePlate"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
+text = "Ending"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="EndBody" type="Label" parent="Root/EndPanel/Paper/Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 18
+text = "The sea keeps what it takes."
 autowrap_mode = 3
+mouse_filter = 2
+
+[node name="EndHint" type="Label" parent="Root/EndPanel/Paper/Margin/Content"]
+layout_mode = 2
+theme_type_variation = &"Accent"
+theme_override_font_sizes/font_size = 16
+text = "PRESS R TO DIVE AGAIN"
+horizontal_alignment = 1
 mouse_filter = 2

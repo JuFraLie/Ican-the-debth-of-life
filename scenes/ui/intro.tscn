@@ -1,17 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/intro.gd" id="1_intro"]
 [ext_resource type="Theme" path="res://resources/ui_theme.tres" id="2_theme"]
-[ext_resource type="FontFile" path="res://assets/fonts/BarlowSemiCondensed-SemiBold.ttf" id="3_semibold"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialogue"]
-bg_color = Color(0.055, 0.045, 0.08, 0.94)
-corner_radius_top_left = 24
-corner_radius_top_right = 24
-corner_radius_bottom_right = 24
-corner_radius_bottom_left = 24
-shadow_color = Color(0.01, 0.008, 0.02, 0.35)
-shadow_size = 10
+[ext_resource type="Texture2D" path="res://assets/UI/processed/confirm_arrow.png" id="3_confirm"]
 
 [node name="Intro" type="CanvasLayer"]
 layer = 20
@@ -38,15 +29,21 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.07, 0.055, 0.09, 1)
 
-[node name="SceneLabel" type="Label" parent="Root"]
+[node name="SceneTag" type="PanelContainer" parent="Root"]
 layout_mode = 1
-offset_left = 36.0
-offset_top = 28.0
-offset_right = 700.0
-offset_bottom = 58.0
-theme_override_colors/font_color = Color(0.96, 0.75, 0.47, 0.9)
+offset_left = 32.0
+offset_top = 26.0
+offset_right = 252.0
+offset_bottom = 74.0
+mouse_filter = 2
+theme_type_variation = &"NameTag"
+
+[node name="SceneLabel" type="Label" parent="Root/SceneTag"]
+layout_mode = 2
+theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 16
 text = "HOSPITAL"
+vertical_alignment = 1
 mouse_filter = 2
 
 [node name="DialogueBox" type="Panel" parent="Root"]
@@ -56,26 +53,28 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 44.0
-offset_top = -276.0
+offset_top = -320.0
 offset_right = -44.0
 offset_bottom = -32.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_dialogue")
 
-[node name="Speaker" type="Label" parent="Root/DialogueBox"]
+[node name="SpeakerPlate" type="PanelContainer" parent="Root/DialogueBox"]
 layout_mode = 1
-offset_left = 34.0
-offset_top = 22.0
-offset_right = 520.0
-offset_bottom = 62.0
-theme_override_colors/font_color = Color(0.72, 0.72, 0.75, 1)
-theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
-theme_override_constants/outline_size = 6
-theme_override_fonts/font = ExtResource("3_semibold")
-theme_override_font_sizes/font_size = 26
+offset_left = 30.0
+offset_top = -34.0
+offset_right = 292.0
+offset_bottom = 66.0
+mouse_filter = 2
+theme_type_variation = &"NamePlate"
+
+[node name="Speaker" type="Label" parent="Root/DialogueBox/SpeakerPlate"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 24
 text = "Doctor"
+vertical_alignment = 1
 mouse_filter = 2
 
 [node name="Body" type="Label" parent="Root/DialogueBox"]
@@ -83,15 +82,12 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 34.0
-offset_top = 72.0
-offset_right = -34.0
-offset_bottom = -42.0
+offset_left = 64.0
+offset_top = 96.0
+offset_right = -72.0
+offset_bottom = -66.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(0.97, 0.93, 0.87, 1)
-theme_override_colors/font_outline_color = Color(0.035, 0.025, 0.06, 0.9)
-theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
 mouse_filter = 2
@@ -103,14 +99,34 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -280.0
-offset_top = -38.0
-offset_right = -24.0
-offset_bottom = -10.0
+offset_left = -392.0
+offset_top = -54.0
+offset_right = -112.0
+offset_bottom = -20.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_override_colors/font_color = Color(0.78, 0.70, 0.76, 0.85)
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"Muted"
+theme_override_font_sizes/font_size = 14
 text = "click / SPACE"
 horizontal_alignment = 2
 mouse_filter = 2
+
+[node name="Confirm" type="TextureButton" parent="Root/DialogueBox"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -100.0
+offset_top = -80.0
+offset_right = -36.0
+offset_bottom = -22.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+tooltip_text = "Continue"
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("3_confirm")
+ignore_texture_size = true
+stretch_mode = 5

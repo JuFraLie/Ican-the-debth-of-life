@@ -15,15 +15,16 @@
 > sea that deepens into indigo; a pale waterline and soft horizon haze keep
 > sky and water distinct. Sun and moon circles are fixed in the world sky
 > with a soft bloom (`scripts/world/sky_backdrop.gd`,
-> `scripts/world/celestial_bodies.gd`), and the UI uses cream/gray/plum with
-> rounded panels. Near the surface the camera pans up to reveal the sky while
+> `scripts/world/celestial_bodies.gd`), and the menus use a hand-drawn
+> paper-and-ink sketch UI (`assets/UI/`, `resources/ui_theme.tres`) over the
+> world HUD. Near the surface the camera pans up to reveal the sky while
 > Raka floats at the waterline near the bottom of the frame. The fish roster
 > uses Indonesian/Sulawesi names, and the hunt monster is Ikan Raja Laut
 > (Latimeria menadoensis).
-> The game still uses flat placeholder art. Audio is procedural SFX only
-> (no music or ambient loops) in `scripts/systems/sfx.gd`; the art notes
-> below are directions for that pass and are mirrored in
-> [ASSETS.md](ASSETS.md).
+> World and character art is still in progress; the dive currently uses
+> placeholder shapes. Audio is procedural SFX only (no music or ambient
+> loops) in `scripts/systems/sfx.gd`; the art notes below are directions for
+> that pass and are mirrored in [ASSETS.md](ASSETS.md).
 
 ## 1. Core Premise & Theme
 
@@ -74,11 +75,13 @@ while the intro plays.
 **Presentation (visual-novel style):**
 
 - Full-screen scene backdrop that changes colour per scene (hospital → boat at
-  noon → the trench) with a small location label.
-- A large rounded dark dialogue box at the bottom with a bold gray speaker
-  name and typewriter text.
-- First click / Space / Enter finishes the current line; the next advances to
-  the next line. After the last line the intro fades into the live dive.
+  noon → the trench) with a small nameplate location label (`HOSPITAL`,
+  `THE BOAT`, `THE TRENCH`).
+- A sketch paper dialogue box at the bottom with a nameplate speaker label,
+  typewriter text, and a hand-drawn arrow confirm button at its bottom-right.
+- First click / Space / Enter — or clicking the arrow button — finishes the
+  current line; the next advances to the next line. After the last line the
+  intro fades into the live dive.
 - Pressing **R** on an ending screen reloads the scene and replays the intro.
 - The Rp amount comes from `Economy.TIER_ONE`, so changing `tier_one` in
   `resources/game_tuning.tres` updates the dialogue automatically.

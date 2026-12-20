@@ -1,7 +1,12 @@
 # Ican — Asset List
 
-What still needs to be made. The game currently uses flat placeholder blocks
-and procedural placeholder audio.
+What still needs to be made. World objects (fish, boat, gear, environment)
+still use flat placeholder blocks and procedural placeholder audio. The
+hand-drawn sketch UI and character portraits have been delivered (see the UI
+section below).
+
+Character portraits live in `assets/character art/` (`raka.png`, `docter.png`,
+`emma.png`); they are not yet wired into the scenes.
 
 ## Player & Gear
 
@@ -58,11 +63,22 @@ such as Tude, Bobara and Alu-Alu.
 
 ## UI
 
+The hand-drawn sketch UI in `assets/UI/` is processed into `assets/UI/processed/`
+and wired through `resources/ui_theme.tres`:
+
+| File | Used for |
+| --- | --- |
+| `panel_9slice.png` | 9-slice paper panel for the belt menu, market shop, dialogue text box and ending screen. |
+| `nameplate.png` | Speaker plate for Raka and the Doctor. |
+| `nameplate_small.png` | Name tags for locations (`HOSPITAL`, `THE BOAT`, `THE TRENCH`), shop item names and belt rows. |
+| `confirm_arrow.png` | Confirm/advance button at the bottom-right of the dialogue text box. |
+
+Still needed:
+
 | Asset | Needed for |
 | --- | --- |
 | HUD icons | Money/surgery, depth, oxygen, belt, flashlight battery, harpoon state. |
-| Market shop panel | Upgrade list, prices and buy buttons. |
-| Ending screen art | Optional background for the text-only ending screen. |
+| Ending screen art | Optional background for the ending screen. |
 
 ## Audio
 

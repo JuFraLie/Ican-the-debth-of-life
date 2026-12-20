@@ -10,22 +10,24 @@ const SCENES := {
 	"deep": {"label": "THE TRENCH", "color": Color(0.025, 0.03, 0.07)},
 }
 const SPEAKER_COLORS := {
-	"Doctor": Color(0.72, 0.72, 0.75),
-	"Raka": Color(0.72, 0.72, 0.75),
+	"Doctor": Color(0.18, 0.20, 0.23),
+	"Raka": Color(0.22, 0.16, 0.12),
 }
 
 @onready var _root: Control = $Root
 @onready var _background: ColorRect = $Root/Background
-@onready var _scene_label: Label = $Root/SceneLabel
-@onready var _speaker: Label = $Root/DialogueBox/Speaker
+@onready var _scene_label: Label = $Root/SceneTag/SceneLabel
+@onready var _speaker: Label = $Root/DialogueBox/SpeakerPlate/Speaker
 @onready var _body: Label = $Root/DialogueBox/Body
 @onready var _hint: Label = $Root/DialogueBox/Hint
+@onready var _confirm: TextureButton = $Root/DialogueBox/Confirm
 
 var _lines: Array[Dictionary] = []
 var _line_index := 0
 var _active := false
 var _advancing := false
 var _typing := false
+var _hovering := false
 var _type_progress := 0.0
 var _current_scene := ""
 var _bg_tween: Tween = null
@@ -34,6 +36,9 @@ var _bg_tween: Tween = null
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_root.visible = false
+	_confirm.pressed.connect(_advance)
+	_confirm.mouse_entered.connect(_set_confirm_hover.bind(true))
+	_confirm.mouse_exited.connect(_set_confirm_hover.bind(false))
 	set_process(true)
 
 
@@ -132,14 +137,17 @@ func _show_line() -> void:
 func _process(delta: float) -> void:
 	if not _active or _advancing:
 		return
+
+	var pulse := 0.72 + 0.28 * sin(Time.get_ticks_msec() * 0.005)
+	_hint.modulate.a = 0.45 if _typing else pulse
+	_confirm.modulate.a = 1.0 if _hovering else (0.4 if _typing else pulse)
+
 	if _typing:
 		_type_progress += delta * TYPE_SPEED
 		var length := _body.text.length()
 		_body.visible_characters = int(_type_progress)
 		if _type_progress >= float(length):
 			_finish_typing()
-		return
-	_hint.modulate.a = 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.005)
 
 
 func _finish_typing() -> void:
@@ -150,12 +158,18 @@ func _finish_typing() -> void:
 		_hint.text = "click / SPACE to begin the dive"
 
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
 	if not _active or _advancing:
 		return
 	if not _is_advance(event):
 		return
 	get_viewport().set_input_as_handled()
+	_advance()
+
+
+func _advance() -> void:
+	if not _active or _advancing:
+		return
 
 	if _typing:
 		_finish_typing()
@@ -170,6 +184,10 @@ func _input(event: InputEvent) -> void:
 	var tween := create_tween()
 	tween.tween_property(_root, "modulate:a", 0.0, 0.4)
 	tween.tween_callback(_finish_intro)
+
+
+func _set_confirm_hover(value: bool) -> void:
+	_hovering = value
 
 
 func _is_advance(event: InputEvent) -> bool:

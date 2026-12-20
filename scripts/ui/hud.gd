@@ -6,7 +6,9 @@ signal shop_closed
 
 const COLOR_TEXT := Color(0.97, 0.92, 0.85)
 const COLOR_ACCENT := Color(0.98, 0.76, 0.46)
-const COLOR_OUTLINE := Color(0.035, 0.025, 0.06, 0.9)
+const COLOR_INK := Color(0.15, 0.13, 0.11)
+const COLOR_INK_MUTED := Color(0.42, 0.38, 0.33)
+const COLOR_ACCENT_INK := Color(0.6, 0.32, 0.12)
 
 var player: Node
 
@@ -25,16 +27,18 @@ var player: Node
 @onready var _greed_prompt: Label = $Root/GreedPrompt
 @onready var _debug: Label = $Root/Debug
 @onready var _belt_panel: Control = $Root/BeltPanel
-@onready var _belt_title: Label = $Root/BeltPanel/Margin/Content/BeltTitle
-@onready var _belt_summary: Label = $Root/BeltPanel/Margin/Content/BeltSummary
+@onready var _belt_title: Label = $Root/BeltPanel/Margin/Content/BeltTitlePlate/BeltTitle
+@onready var _belt_summary: Label = $Root/BeltPanel/Margin/Content/BeltSummaryMargin/BeltSummary
 @onready var _belt_list: VBoxContainer = $Root/BeltPanel/Margin/Content/BeltScroll/BeltList
 @onready var _shop_panel: Control = $Root/ShopPanel
-@onready var _shop_money: Label = $Root/ShopPanel/ShopMargin/Content/ShopMoney
-@onready var _shop_status: Label = $Root/ShopPanel/ShopMargin/Content/ShopStatus
+@onready var _shop_money: Label = $Root/ShopPanel/ShopMargin/Content/ShopMoneyMargin/ShopMoney
+@onready var _shop_status: Label = $Root/ShopPanel/ShopMargin/Content/ShopStatusMargin/ShopStatus
 @onready var _shop_list: VBoxContainer = $Root/ShopPanel/ShopMargin/Content/ShopScroll/ShopList
 @onready var _shop_close: Button = $Root/ShopPanel/ShopMargin/Content/ShopClose
 @onready var _end_panel: Control = $Root/EndPanel
-@onready var _end_text: Label = $Root/EndPanel/EndText
+@onready var _end_title: Label = $Root/EndPanel/Paper/Margin/Content/TitlePlate/EndTitle
+@onready var _end_body: Label = $Root/EndPanel/Paper/Margin/Content/EndBody
+@onready var _end_hint: Label = $Root/EndPanel/Paper/Margin/Content/EndHint
 
 var _gameplay: Array[Control] = []
 var _vignette_mat: ShaderMaterial
@@ -225,18 +229,34 @@ func _refresh_belt(force := false) -> void:
 		Economy.format_rp(Economy.carried_value()),
 	]
 	for entry in Economy.carried:
-		var row := Label.new()
-		row.text = "%s   %.1f kg   %s" % [
-			String(entry.get("name", "Fish")),
-			float(entry.get("weight", 1.0)),
-			Economy.format_rp(int(entry.get("value", 0))),
-		]
-		row.add_theme_color_override("font_color", COLOR_TEXT)
-		row.add_theme_color_override("font_outline_color", COLOR_OUTLINE)
-		row.add_theme_constant_override("outline_size", 6)
-		row.add_theme_font_size_override("font_size", 16)
+		var plate := PanelContainer.new()
+		plate.theme_type_variation = &"NameTag"
+		plate.custom_minimum_size = Vector2(0, 46)
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_belt_list.add_child(row)
+
+		var name_label := _shop_label(String(entry.get("name", "Fish")), 15, COLOR_INK)
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+		var weight_label := _shop_label("%.1f kg" % float(entry.get("weight", 1.0)), 14, COLOR_INK_MUTED)
+		weight_label.custom_minimum_size.x = 70
+		weight_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		weight_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+		var value_label := _shop_label(Economy.format_rp(int(entry.get("value", 0))), 14, COLOR_ACCENT_INK)
+		value_label.custom_minimum_size.x = 100
+		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+		row.add_child(name_label)
+		row.add_child(weight_label)
+		row.add_child(value_label)
+		plate.add_child(row)
+		_belt_list.add_child(plate)
 
 
 func open_shop() -> void:
@@ -292,26 +312,35 @@ func _refresh_shop() -> void:
 		text_box.add_theme_constant_override("separation", 2)
 		text_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+		var title_plate := PanelContainer.new()
+		title_plate.theme_type_variation = &"NameTag"
+		title_plate.custom_minimum_size = Vector2(0, 48)
+		title_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
 		var title := _shop_label(
 			"%s   ·   Lv %d/%d" % [String(item.get("name", "")), level, max_level],
-			17,
-			COLOR_ACCENT
+			16,
+			COLOR_INK
 		)
+		title.theme_type_variation = &"Heading"
+		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		title_plate.add_child(title)
+
 		var description := _shop_label(
 			String(item.get("description", "")),
 			15,
-			Color(0.86, 0.80, 0.78)
+			COLOR_INK_MUTED
 		)
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.custom_minimum_size = Vector2(360, 0)
 		description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-		text_box.add_child(title)
+		text_box.add_child(title_plate)
 		text_box.add_child(description)
 		row.add_child(text_box)
 
 		var buy := Button.new()
-		buy.custom_minimum_size = Vector2(150, 44)
+		buy.custom_minimum_size = Vector2(150, 48)
 		buy.add_theme_font_size_override("font_size", 16)
 		if next_price < 0:
 			buy.text = "MAX"
@@ -327,8 +356,6 @@ func _shop_label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", COLOR_OUTLINE)
-	label.add_theme_constant_override("outline_size", 4)
 	label.add_theme_font_size_override("font_size", font_size)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
@@ -344,7 +371,9 @@ func show_ending(title: String, body: String) -> void:
 	_started = false
 	set_gameplay_visible(false)
 	_radio.text = ""
-	_end_text.text = "%s\n\n%s\n\nPress R to dive again" % [title, body]
+	_end_title.text = title
+	_end_body.text = body
+	_end_hint.text = "PRESS R TO DIVE AGAIN"
 	_end_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
