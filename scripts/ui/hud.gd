@@ -37,7 +37,7 @@ var player: Node
 @onready var _shop_close: Button = $Root/ShopPanel/ShopMargin/Content/ShopClose
 @onready var _end_panel: Control = $Root/EndPanel
 @onready var _end_title: Label = $Root/EndPanel/Paper/Margin/Content/TitlePlate/EndTitle
-@onready var _end_body: Label = $Root/EndPanel/Paper/Margin/Content/EndBody
+@onready var _end_body: Label = $Root/EndPanel/Paper/Margin/Content/BodyMargin/EndBody
 @onready var _end_hint: Label = $Root/EndPanel/Paper/Margin/Content/EndHint
 
 var _gameplay: Array[Control] = []

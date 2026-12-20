@@ -137,9 +137,9 @@ swim and when they stop.
 
 ## 4. Endings
 
-Ending numbers follow the current code (`scripts/main.gd`). Each ending screen
-shows only its title, a short description and "Press R to dive again" — no
-quotes or closing captions.
+Ending numbers follow the current code (`scripts/main.gd`). Ending 1 and 2
+show a centered title and short description with space left for art; Ending 3
+shows its title and a closing quote. All end with "Press R to dive again".
 
 ### Ending 1: You Got the Money (Good Ending)
 
@@ -172,7 +172,7 @@ quotes or closing captions.
 - **Audio cue (implemented SFX):** muted rain-like wash and sparse soft clicks
   (`ending_not_enough`); procedural SFX only, no music or voice.
 
-### Ending 3: Eaten (Bad Ending)
+### Ending 3 (Bad Ending)
 
 - **Trigger:** Ikan Raja Laut touches Raka during the hunt
   (`monster.caught_player` -> `main._on_monster_caught`), or Raka's oxygen tank
@@ -181,12 +181,10 @@ quotes or closing captions.
   depth (`deep_hunt_depth = 190`). There is no timer-based death; the creature
   must physically catch him. If Raka reaches the boat first, he can still
   escape with Ending 1 or Ending 2 depending on the money on the boat.
-- **On-screen description (Ikan Raja Laut):** "Ikan Raja Laut (Latimeria
-  menadoensis) came up out of the dark and took Raka whole. The bill is still
-  on the table. The sea does not negotiate."
-- **On-screen description (oxygen):** "Raka's air ran out before he reached
-  the surface. He never saw the boat again. Ikan Raja Laut (Latimeria
-  menadoensis) found him in the dark. The bill is still on the table."
+- **On-screen quote (caught):** "The dark came up and took Raka whole. The
+  bill is still on the table. The sea does not negotiate."
+- **On-screen quote (oxygen):** "Raka's air ran out before he reached the
+  surface. He never saw the boat again. The bill is still on the table."
 - **Concept art direction (future):** a vast, dark, empty night ocean fading
   into thick fog. Floating alone on the rippling surface is Raka's weathered
   harpoon gun (reel, grip, barrel and pointed spear tip angled across the
@@ -217,7 +215,7 @@ burst) and keep the story present during the dive without cutscenes:
 | Goal `Rp. [Target Amount]` in variables. | `tier_one = 2000000` in `resources/game_tuning.tres`; intro and HUD read it from `Economy.TIER_ONE`. |
 | Greed Option A "return to shore" triggers Ending 1 immediately. | The choice is physical: swim to the boat, unload with **E**, hold **E** ~8 s; moving cancels. A persistent HUD prompt reminds the player after the target is met. |
 | Ending 1 requires surviving the night. | Ending 1 triggers on completing the boat escape with `boat_money >= tier_one`; it can happen before nightfall. |
-| Draft's "Ending 2 — Bad Ending (Killed by Ancient Fish)". | This is **Ending 3: Eaten** in the code. Ikan Raja Laut catches Raka during the hunt (9:30 or depth ≥ 190 m) and physically chases him; he can still escape by boat. The same ending also plays if the oxygen tank empties. |
+| Draft's "Ending 2 — Bad Ending (Killed by Ancient Fish)". | This is **Ending 3** in the code. The creature catches Raka during the hunt (9:30 or depth ≥ 190 m) and physically chases him; he can still escape by boat. The same ending also plays if the oxygen tank empties. |
 | Draft's "Ending 3 — Grief Ending (survive until midnight, money < target)". | This is **Ending 2 — Not Enough** in the code. It triggers on completing the boat escape with `boat_money < tier_one`, at any time; there is no midnight survival check. |
 | Dock at moody sunset / "ancient fish lurking in those depths tonight". | Starts on the boat at noon in warm light; Ikan Raja Laut wakes with the night clock at 9:30 and earlier only if Raka goes 190 m deep. |
-| Quotes and closing captions on endings; concept art and audio cues. | Ending screens were simplified to title + short description only; the quotes/captions were cut. Art is still placeholder; audio is procedural SFX only (no music or ambient loops) in `scripts/systems/sfx.gd`, listed in [ASSETS.md](ASSETS.md). |
+| Quotes and closing captions on endings; concept art and audio cues. | Ending 1 and 2 show a centered short description with room for ending art; Ending 3 shows its title and a closing quote. Art is still placeholder; audio is procedural SFX only (no music or ambient loops) in `scripts/systems/sfx.gd`, listed in [ASSETS.md](ASSETS.md). |

@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://resources/ui_theme.tres" id="2_theme"]
@@ -20,6 +20,16 @@ void fragment() {
 shader = SubResource("Shader_vignette")
 shader_parameter/intensity = 0.2
 shader_parameter/tint = Color(0.02, 0.012, 0.05, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_shop_shadow"]
+bg_color = Color(0, 0, 0, 0)
+shadow_color = Color(0.01, 0.008, 0.02, 0.62)
+shadow_size = 18
+shadow_offset = Vector2(0, 12)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
 
 [node name="HUD" type="CanvasLayer"]
 layer = 10
@@ -281,6 +291,7 @@ layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 20
 text = "BELT"
+horizontal_alignment = 1
 vertical_alignment = 1
 mouse_filter = 2
 
@@ -330,6 +341,21 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
 
+[node name="ShopShadow" type="Panel" parent="Root/ShopPanel"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -16.0
+offset_top = -16.0
+offset_right = 16.0
+offset_bottom = 16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_shop_shadow")
+
 [node name="ShopMargin" type="MarginContainer" parent="Root/ShopPanel"]
 layout_mode = 1
 anchors_preset = 15
@@ -357,6 +383,7 @@ layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 26
 text = "MARKET BOAT"
+horizontal_alignment = 1
 vertical_alignment = 1
 mouse_filter = 2
 
@@ -452,10 +479,10 @@ theme_override_constants/margin_bottom = 40
 [node name="Content" type="VBoxContainer" parent="Root/EndPanel/Paper/Margin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 16
 
 [node name="TitlePlate" type="PanelContainer" parent="Root/EndPanel/Paper/Margin/Content"]
-custom_minimum_size = Vector2(0, 100)
+custom_minimum_size = Vector2(0, 84)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"NamePlate"
@@ -463,24 +490,34 @@ theme_type_variation = &"NamePlate"
 [node name="EndTitle" type="Label" parent="Root/EndPanel/Paper/Margin/Content/TitlePlate"]
 layout_mode = 2
 theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 22
 text = "Ending"
 horizontal_alignment = 1
 vertical_alignment = 1
 mouse_filter = 2
 
-[node name="EndBody" type="Label" parent="Root/EndPanel/Paper/Margin/Content"]
+[node name="BodyMargin" type="MarginContainer" parent="Root/EndPanel/Paper/Margin/Content"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 18
+mouse_filter = 2
+theme_override_constants/margin_left = 130
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 130
+theme_override_constants/margin_bottom = 6
+
+[node name="EndBody" type="Label" parent="Root/EndPanel/Paper/Margin/Content/BodyMargin"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
 text = "The sea keeps what it takes."
+horizontal_alignment = 1
+vertical_alignment = 1
 autowrap_mode = 3
 mouse_filter = 2
 
 [node name="EndHint" type="Label" parent="Root/EndPanel/Paper/Margin/Content"]
 layout_mode = 2
 theme_type_variation = &"Accent"
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 14
 text = "PRESS R TO DIVE AGAIN"
 horizontal_alignment = 1
 mouse_filter = 2

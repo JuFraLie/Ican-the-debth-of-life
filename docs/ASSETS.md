@@ -78,7 +78,7 @@ Still needed:
 | Asset | Needed for |
 | --- | --- |
 | HUD icons | Money/surgery, depth, oxygen, belt, flashlight battery, harpoon state. |
-| Ending screen art | Optional background for the ending screen. |
+| Ending screen art | One illustration per ending screen; the paper panel leaves space around the centered text. |
 
 ## Audio
 

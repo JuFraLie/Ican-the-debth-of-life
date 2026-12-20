@@ -325,23 +325,13 @@ func _on_hunt_started() -> void:
 		monster.begin_hunt()
 
 
-func _monster_name() -> String:
-	if monster != null:
-		var value: Variant = monster.get("display_name")
-		if value != null:
-			var text := String(value)
-			if not text.is_empty():
-				return text
-	return "Ikan Raja Laut (Latimeria menadoensis)"
-
-
 func _on_oxygen_depleted() -> void:
 	if _ending:
 		return
 	_end_run(
-		"Ending 3: Eaten",
-		"Raka's air ran out before he reached the surface. He never saw the boat again.\n\n"
-		+ ("%s found him in the dark. The bill is still on the table." % _monster_name())
+		"Ending 3",
+		"\"Raka's air ran out before he reached the surface. He never saw the boat again.\n\n"
+		+ "The bill is still on the table.\""
 	)
 
 
@@ -349,9 +339,9 @@ func _on_monster_caught() -> void:
 	if _ending:
 		return
 	_end_run(
-		"Ending 3: Eaten",
-		("%s came up out of the dark and took Raka whole.\n\n" % _monster_name())
-		+ "The bill is still on the table. The sea does not negotiate."
+		"Ending 3",
+		"\"The dark came up and took Raka whole.\n\n"
+		+ "The bill is still on the table. The sea does not negotiate.\""
 	)
 
 
