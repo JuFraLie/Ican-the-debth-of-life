@@ -17,7 +17,8 @@
 > with a soft bloom (`scripts/world/sky_backdrop.gd`,
 > `scripts/world/celestial_bodies.gd`), and the menus use a hand-drawn
 > paper-and-ink sketch UI (`assets/UI/`, `resources/ui_theme.tres`) over the
-> world HUD. Near the surface the camera pans up to reveal the sky while
+> world HUD, with hand-drawn character portraits in the intro. Near the surface
+> the camera pans up to reveal the sky while
 > Raka floats at the waterline near the bottom of the frame. The fish roster
 > uses Indonesian/Sulawesi names, and the hunt monster is Ikan Raja Laut
 > (Latimeria menadoensis).
@@ -74,14 +75,18 @@ while the intro plays.
 
 **Presentation (visual-novel style):**
 
-- Full-screen scene backdrop that changes colour per scene (hospital → boat at
-  noon → the trench) with a small nameplate location label (`HOSPITAL`,
-  `THE BOAT`, `THE TRENCH`).
+- Full-screen scene backdrop with two scenes only (hospital → trench) and a
+  small nameplate location label (`HOSPITAL`, `THE TRENCH`).
+- Hand-drawn character portraits appear for the cast in each scene: Emma and
+  Raka in the hospital, the Doctor joining them when Emma's condition worsens,
+  and Raka alone at the trench. The active speaker is highlighted while
+  listeners are dimmed, and the cast stays on screen for the whole scene.
 - A sketch paper dialogue box at the bottom with a nameplate speaker label,
   typewriter text, and a hand-drawn arrow confirm button at its bottom-right.
 - First click / Space / Enter — or clicking the arrow button — finishes the
-  current line; the next advances to the next line. After the last line the
-  intro fades into the live dive.
+  current line; the next advances to the next line. A short screen shake marks
+  Emma's turn for the worse. After the last line the intro fades into the live
+  dive.
 - Pressing **R** on an ending screen reloads the scene and replays the intro.
 - The Rp amount comes from `Economy.TIER_ONE`, so changing `tier_one` in
   `resources/game_tuning.tres` updates the dialogue automatically.
@@ -90,20 +95,23 @@ while the intro plays.
 
 | Scene | Speaker | Line |
 | --- | --- | --- |
-| Hospital | Doctor | "Your sister's condition is critical. She needs surgery tomorrow morning. If not, she won't survive." |
+| Hospital | Emma | "Raka... you came. You should be out on the water." |
+| Hospital | Raka | "The boat can wait. How are you feeling?" |
+| Hospital | Emma | "Tired. But I'm glad you're here." |
+| Hospital | Emma | "Wait... Raka... I... I can't breathe..." |
+| Hospital | Raka | "Emma? Emma, stay with me!" |
+| Hospital | Doctor | "Her condition just worsened. She needs surgery before morning, or she won't survive." |
 | Hospital | Raka | "How much is it?" |
 | Hospital | Doctor | "Rp 2.000.000. It has to be paid before morning, or we have to cancel." |
-| Hospital | Raka | "I don't have that kind of money... If I can't get it tonight, I'll lose my sister." |
-| The boat | Raka | "I'm a fisherman. Hunting the sea is the only thing I know." |
-| The boat | Raka | "They say massive, expensive fish live deep in the trench. My boat can't reach them, so I have to swim down myself." |
-| The trench | Raka | "Local fishermen warned me about Ikan Raja Laut down there. The old fish hunts people, and going too deep wakes it early." |
-| The trench | Raka | "I only have from noon until nightfall. Get the money... and get back to the boat." |
+| Hospital | Raka | "Two million... I don't have that kind of money. But I'll find it." |
+| The trench | Raka | "The big fish live deep in the trench. My boat can't reach them, so I'll swim down myself." |
+| The trench | Raka | "It's dangerous... but this is my only way to get that much money. I have until nightfall." |
 
 **Concept art direction (future):** dim hospital room with a slow
-heartbeat monitor; the wooden fishing boat in warm noon light; a huge shadow
-gliding far below the surface in the trench. Backgrounds are not in the build
-yet; audio is procedural SFX only (dialogue tick and the splash into the dive)
-with no music or voice.
+heartbeat monitor; a huge shadow gliding far below the surface in the trench.
+The sketch character portraits for Raka, Emma and the Doctor are in the build;
+the scene backdrops are still flat colours. Audio is procedural SFX only
+(dialogue tick and the splash into the dive) with no music or voice.
 
 ## 3. The Greed Mechanic
 
@@ -211,7 +219,7 @@ burst) and keep the story present during the dive without cutscenes:
 | Draft said | Current build / remade version |
 | --- | --- |
 | Title "Raka's Night"; time window "dusk until midnight". | Game is *Ican: The Depth of Life*; dive starts at **noon** (`12:00`), night falls at 9:00, the hunt starts at 9:30. No midnight timeout. |
-| Intro triggers from "Title Screen → Play"; narrative beats with quotes. | No title screen. A visual-novel dialogue intro plays when `main.tscn` loads: Raka speaks with the doctor, then talks to himself before the dive. The Socrates beat was cut; **R** after an ending reloads and replays the intro. |
+| Intro triggers from "Title Screen → Play"; narrative beats with quotes. | No title screen. A visual-novel dialogue intro plays when `main.tscn` loads: Raka talks with Emma in the hospital, her condition worsens and the Doctor says she needs surgery, then Raka stands before the trench. **R** after an ending reloads and replays the intro. |
 | Goal `Rp. [Target Amount]` in variables. | `tier_one = 2000000` in `resources/game_tuning.tres`; intro and HUD read it from `Economy.TIER_ONE`. |
 | Greed Option A "return to shore" triggers Ending 1 immediately. | The choice is physical: swim to the boat, unload with **E**, hold **E** ~8 s; moving cancels. A persistent HUD prompt reminds the player after the target is met. |
 | Ending 1 requires surviving the night. | Ending 1 triggers on completing the boat escape with `boat_money >= tier_one`; it can happen before nightfall. |

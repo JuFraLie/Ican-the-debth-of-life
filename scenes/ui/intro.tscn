@@ -1,8 +1,11 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/intro.gd" id="1_intro"]
 [ext_resource type="Theme" path="res://resources/ui_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/UI/processed/confirm_arrow.png" id="3_confirm"]
+[ext_resource type="Texture2D" path="res://assets/character art/processed/raka_intro.png" id="4_raka"]
+[ext_resource type="Texture2D" path="res://assets/character art/processed/doctor_intro.png" id="5_doctor"]
+[ext_resource type="Texture2D" path="res://assets/character art/processed/emma_intro.png" id="6_emma"]
 
 [node name="Intro" type="CanvasLayer"]
 layer = 20
@@ -28,6 +31,56 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.07, 0.055, 0.09, 1)
+
+[node name="Cast" type="Control" parent="Root"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -640.0
+offset_top = -700.0
+offset_right = 640.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Raka" type="TextureRect" parent="Root/Cast"]
+visible = false
+layout_mode = 0
+offset_left = 720.0
+offset_top = 60.0
+offset_right = 1082.0
+offset_bottom = 620.0
+mouse_filter = 2
+texture = ExtResource("4_raka")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Doctor" type="TextureRect" parent="Root/Cast"]
+visible = false
+layout_mode = 0
+offset_left = 20.0
+offset_top = 60.0
+offset_right = 523.0
+offset_bottom = 620.0
+mouse_filter = 2
+texture = ExtResource("5_doctor")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Emma" type="TextureRect" parent="Root/Cast"]
+visible = false
+layout_mode = 0
+offset_left = 260.0
+offset_top = 60.0
+offset_right = 647.0
+offset_bottom = 620.0
+mouse_filter = 2
+texture = ExtResource("6_emma")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="SceneTag" type="PanelContainer" parent="Root"]
 layout_mode = 1

@@ -6,7 +6,9 @@ hand-drawn sketch UI and character portraits have been delivered (see the UI
 section below).
 
 Character portraits live in `assets/character art/` (`raka.png`, `docter.png`,
-`emma.png`); they are not yet wired into the scenes.
+`emma.png`). Cropped versions in `assets/character art/processed/`
+(`raka_intro.png`, `doctor_intro.png`, `emma_intro.png`) are used in the
+dialogue intro; they are not yet wired into gameplay.
 
 ## Player & Gear
 
