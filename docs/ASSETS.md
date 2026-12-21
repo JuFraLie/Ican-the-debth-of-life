@@ -1,9 +1,10 @@
 # Ican — Asset List
 
-What still needs to be made. Fish, player gear, boats and the monster still use
-flat placeholder shapes, and audio is procedural placeholder SFX. The hand-drawn
-sketch UI, character portraits, ending illustrations and seabed rocks/seaweed
-have been delivered.
+What still needs to be made. Fish, the diver body, harpoon and boats still use
+flat placeholder shapes, diver-mounted gear is drawn in code, and audio is
+procedural placeholder SFX. The hand-drawn sketch UI, character portraits,
+ending illustrations, spear gun, Ikan Raja Laut and seabed rocks/seaweed have
+been delivered.
 
 Character portraits live in `assets/character art/` (`raka.png`, `docter.png`,
 `emma.png`). Cropped versions in `assets/character art/processed/`
@@ -15,7 +16,7 @@ dialogue intro only; they are not yet wired into gameplay.
 | Asset | Needed for |
 | --- | --- |
 | Raka (diver, in his twenties) | Side-view swimmer: idle, swim, sprint, aim, fire, reel, hurt/death. |
-| Spear gun | Handheld gun that aims with the mouse. |
+| Spear gun | Handheld gun that aims with the mouse. Wired into `scenes/player.tscn` using `assets/speargun/processed/speargun.png` (cropped, straightened and flipped from `assets/speargun/speargun.png`); the sprite flips vertically when aiming left. |
 | Harpoon spear | Flying, hooked and returning states. The cable is drawn in code. |
 | Oxygen tank | Tank and regulator on Raka; drives the HUD oxygen bar. |
 | Flashlight beam | Optional texture. The current cone is generated in code. |
@@ -47,7 +48,7 @@ such as Tude, Bobara and Alu-Alu.
 
 | Asset | Needed for |
 | --- | --- |
-| Ikan Raja Laut (Latimeria menadoensis) | Huge silhouette that rises during the hunt, chases and eats the diver. |
+| Ikan Raja Laut (Latimeria menadoensis) | Huge silhouette that rises during the hunt, chases and eats the diver. Wired into `scenes/world/monster.tscn` using `assets/monster fish/processed/monster_fish.png` (cropped from `assets/monster fish/monster fish.png`), flipped to face along its travel direction. |
 
 ## Environment
 
@@ -66,8 +67,11 @@ such as Tude, Bobara and Alu-Alu.
 `SeabedDecor` (`scenes/world/seabed_decor.tscn`, `scripts/world/seabed_decor.gd`)
 deterministically scatters rocks and gently swaying seaweed along the seabed
 profile with no collision: clusters on the trench floor under the boat where the
-dive starts, plus coverage across the shallow shelves on both sides. Sprite
-scale and tint adapt to local depth.
+dive starts, plus coverage across the shallow shelves on both sides. Most rocks
+are embedded sideways into the trench walls from the shelf edge down to the
+trench floor, tilted along the wall normal and drawn behind the seabed polygon so
+only roughly 10–42% of each rock shows. Sprite scale and tint adapt to local
+depth.
 
 ## UI
 

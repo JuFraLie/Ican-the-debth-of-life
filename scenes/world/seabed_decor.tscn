@@ -10,7 +10,6 @@
 [ext_resource type="Texture2D" path="res://assets/invorement/seawed c.png" id="8_seaweed_c"]
 
 [node name="SeabedDecor" type="Node2D"]
-z_index = 1
 script = ExtResource("1_decor")
 rock_a = ExtResource("2_rock_a")
 rock_b = ExtResource("3_rock_b")

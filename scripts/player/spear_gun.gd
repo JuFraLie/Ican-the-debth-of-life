@@ -1,29 +1,13 @@
 extends Node2D
-## Placeholder spear gun: satu kotak, diarahkan pake mouse, ukuran di inspector.
-
-@export var length := 34.0:
-	set(value):
-		length = value
-		queue_redraw()
-@export var thickness := 8.0:
-	set(value):
-		thickness = value
-		queue_redraw()
-@export var color := Color(0.62, 0.56, 0.4):
-	set(value):
-		color = value
-		queue_redraw()
-
+## Visual spear gun; rotates toward the mouse. Texture lives in scenes/player.tscn.
 
 func _process(_delta: float) -> void:
 	var to_mouse := get_global_mouse_position() - global_position
 	if to_mouse.length() > 0.5:
 		rotation = to_mouse.angle()
+	# Jaga grip tetap di bawah waktu ngarah ke kiri.
+	scale.y = -1.0 if cos(rotation) < 0.0 else 1.0
 
 
 func aim_direction() -> Vector2:
 	return Vector2.RIGHT.rotated(rotation)
-
-
-func _draw() -> void:
-	draw_rect(Rect2(0.0, -thickness * 0.5, length, thickness), color)

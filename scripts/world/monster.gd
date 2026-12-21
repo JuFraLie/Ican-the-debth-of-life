@@ -1,5 +1,5 @@
 extends Node2D
-## Ikan Raja Laut (Latimeria menadoensis): silhouette pemburu dari kegelapan.
+## Ikan Raja Laut (Latimeria menadoensis): pemburu dari kegelapan.
 
 signal caught_player
 
@@ -20,10 +20,6 @@ signal caught_player
 @export var chase_max := Vector2(6000.0, 4980.0)
 @export var spawn_min := Vector2(-5800.0, 900.0)
 @export var spawn_max := Vector2(5800.0, 4900.0)
-
-@export_group("Placeholder Art")
-@export var body_size := Vector2(340.0, 170.0)
-@export var body_color := Color(0.055, 0.07, 0.08)
 
 var active := false
 var target: Node2D = null
@@ -97,8 +93,3 @@ func _physics_process(delta: float) -> void:
 		active = false
 		set_physics_process(false)
 		caught_player.emit()
-
-
-func _draw() -> void:
-	# Placeholder satu balok gede dulu.
-	draw_rect(Rect2(-body_size * 0.5, body_size), body_color)

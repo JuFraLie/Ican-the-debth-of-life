@@ -20,6 +20,11 @@ class_name SeabedDecor
 ## Rak dangkal kiri dan kanan.
 @export var shelf_rock_count := 24
 @export var shelf_seaweed_count := 40
+## Batu yang ditanam di dinding jurang; cuma sebagian kecil yang nongol.
+@export var wall_rock_count := 120
+## Porsi batu dinding yang kelihatan (sisanya ketutup polygon dasar laut).
+@export_range(0.05, 0.9) var wall_show_min := 0.1
+@export_range(0.05, 0.9) var wall_show_max := 0.42
 @export var edge_margin := 160.0
 ## Beda tinggi dasar kiri-kanan yang masih dianggap cukup datar buat pijakan.
 @export var max_slope_rise := 64.0
@@ -66,6 +71,8 @@ func _rebuild() -> void:
 	_scatter_seaweed(rng, shelf_seaweed_count, false)
 	_scatter_rock(rng, trench_rock_count, true)
 	_scatter_rock(rng, shelf_rock_count, false)
+	_scatter_wall_rock(rng, 1.0)
+	_scatter_wall_rock(rng, -1.0)
 
 
 func _scatter_seaweed(rng: RandomNumberGenerator, count: int, trench: bool) -> void:
@@ -107,15 +114,53 @@ func _scatter_rock(rng: RandomNumberGenerator, count: int, trench: bool) -> void
 		var x := _pick_ground_x(rng, trench)
 		if is_nan(x):
 			continue
-		var base_scale := rng.randf_range(0.1, 0.2)
+		var base_scale := rng.randf_range(0.065, 0.135)
 		if tex == rock_c or tex == rock_d:
-			base_scale = rng.randf_range(0.09, 0.19)
+			base_scale = rng.randf_range(0.06, 0.125)
 		var scale_value := _fit_scale(tex, x, base_scale)
 		var deepness := clampf((settings.floor_depth(x) - 12.0) / 150.0, 0.0, 1.0)
 		var tint := Color(0.62, 0.74, 0.82, 0.94).lerp(Color(0.42, 0.5, 0.66, 0.86), deepness)
 		tint = _vary(tint, rng)
 		var sprite := _make_sprite(tex, x, scale_value, rng.randf() < 0.5, tint, 5.0)
 		sprite.rotation = rng.randf_range(-0.09, 0.09)
+
+
+## Tanam batu di dinding jurang. Sprite diputar ngikutin normal dinding dan
+## ditaruh di belakang polygon Seabed biar bagian dalamnya ketutup tanah.
+func _scatter_wall_rock(rng: RandomNumberGenerator, side: float) -> void:
+	var textures: Array[Texture2D] = [rock_a, rock_b, rock_c, rock_d]
+	for _i in range(wall_rock_count):
+		var tex := _pick_texture(rng, textures)
+		if tex == null:
+			continue
+		var x := side * rng.randf_range(380.0, 1610.0)
+		var base_scale := rng.randf_range(0.06, 0.125)
+		var scale_value := _fit_scale(tex, x, base_scale)
+		var deepness := clampf((settings.floor_depth(x) - 12.0) / 150.0, 0.0, 1.0)
+		var tint := Color(0.66, 0.76, 0.83, 0.95).lerp(Color(0.46, 0.53, 0.67, 0.9), deepness)
+		tint = _vary(tint, rng)
+		var normal := _wall_normal(x)
+		var rotation_value := atan2(normal.x, -normal.y) + rng.randf_range(-0.14, 0.14)
+		var radius := float(tex.get_height()) * 0.5 * scale_value
+		var show := rng.randf_range(wall_show_min, wall_show_max)
+		var surface := Vector2(x, settings.floor_y(x))
+		var sprite := Sprite2D.new()
+		sprite.texture = tex
+		sprite.centered = true
+		sprite.position = surface + normal * radius * (2.0 * show - 1.0)
+		sprite.scale = Vector2(scale_value, scale_value)
+		sprite.flip_h = rng.randf() < 0.5
+		sprite.rotation = rotation_value
+		sprite.modulate = tint
+		sprite.z_index = -1
+		add_child(sprite)
+
+
+## Normal yang nunjuk dari dinding ke arah air (tengah jurang).
+func _wall_normal(x: float) -> Vector2:
+	var eps := 16.0
+	var slope := (settings.floor_y(x + eps) - settings.floor_y(x - eps)) / (2.0 * eps)
+	return Vector2(slope, -1.0).normalized()
 
 
 func _vary(color: Color, rng: RandomNumberGenerator) -> Color:
@@ -178,5 +223,6 @@ func _make_sprite(
 	sprite.scale = Vector2(scale_value, scale_value)
 	sprite.flip_h = flip
 	sprite.modulate = tint
+	sprite.z_index = 1
 	add_child(sprite)
 	return sprite
