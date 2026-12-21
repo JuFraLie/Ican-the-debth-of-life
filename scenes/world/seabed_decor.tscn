@@ -1,0 +1,21 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/seabed_decor.gd" id="1_decor"]
+[ext_resource type="Texture2D" path="res://assets/invorement/processed/rock_a.png" id="2_rock_a"]
+[ext_resource type="Texture2D" path="res://assets/invorement/processed/rock_b.png" id="3_rock_b"]
+[ext_resource type="Texture2D" path="res://assets/invorement/rock c.png" id="4_rock_c"]
+[ext_resource type="Texture2D" path="res://assets/invorement/rock d.png" id="5_rock_d"]
+[ext_resource type="Texture2D" path="res://assets/invorement/seawed a.png" id="6_seaweed_a"]
+[ext_resource type="Texture2D" path="res://assets/invorement/seawed b.png" id="7_seaweed_b"]
+[ext_resource type="Texture2D" path="res://assets/invorement/seawed c.png" id="8_seaweed_c"]
+
+[node name="SeabedDecor" type="Node2D"]
+z_index = 1
+script = ExtResource("1_decor")
+rock_a = ExtResource("2_rock_a")
+rock_b = ExtResource("3_rock_b")
+rock_c = ExtResource("4_rock_c")
+rock_d = ExtResource("5_rock_d")
+seaweed_a = ExtResource("6_seaweed_a")
+seaweed_b = ExtResource("7_seaweed_b")
+seaweed_c = ExtResource("8_seaweed_c")

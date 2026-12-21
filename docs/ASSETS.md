@@ -1,14 +1,14 @@
 # Ican — Asset List
 
-What still needs to be made. World objects (fish, boat, gear, environment)
-still use flat placeholder blocks and procedural placeholder audio. The
-hand-drawn sketch UI and character portraits have been delivered (see the UI
-section below).
+What still needs to be made. Fish, player gear, boats and the monster still use
+flat placeholder shapes, and audio is procedural placeholder SFX. The hand-drawn
+sketch UI, character portraits, ending illustrations and seabed rocks/seaweed
+have been delivered.
 
 Character portraits live in `assets/character art/` (`raka.png`, `docter.png`,
 `emma.png`). Cropped versions in `assets/character art/processed/`
 (`raka_intro.png`, `doctor_intro.png`, `emma_intro.png`) are used in the
-dialogue intro; they are not yet wired into gameplay.
+dialogue intro only; they are not yet wired into gameplay.
 
 ## Player & Gear
 
@@ -57,11 +57,17 @@ such as Tude, Bobara and Alu-Alu.
 | Water surface | Pale waterline between the warm sky and cool sea; the diver can float with head above it but cannot swim into the air. |
 | Sun and moon | One fixed world-space sky circle each with a soft bloom: sun sets on the right, moon rises on the left. |
 | Trench seabed | Deep centre, shallow shelves on both sides. |
-| Rocks | Scattered seabed rocks. |
-| Coral | Seabed coral pieces. |
-| Kelp | Swaying seafloor plants. |
+| Rocks | Seabed rock sprites wired in `SeabedDecor` (`scripts/world/seabed_decor.gd`): `assets/invorement/rock a.png` and `rock b.png` cropped into `assets/invorement/processed/rock_a.png` and `rock_b.png`, plus `rock c.png` and `rock d.png`. |
+| Coral | Seabed coral pieces (not delivered yet). |
+| Kelp | Swaying seafloor plants wired in `SeabedDecor`: `assets/invorement/seawed a.png`, `seawed b.png` and `seawed c.png`. |
 | Boat | Side-view fishing boat; unload catch and escape point. Small lantern marks it at night. |
 | Market boat | Random surface trader; currently a plain block placeholder. |
+
+`SeabedDecor` (`scenes/world/seabed_decor.tscn`, `scripts/world/seabed_decor.gd`)
+deterministically scatters rocks and gently swaying seaweed along the seabed
+profile with no collision: clusters on the trench floor under the boat where the
+dive starts, plus coverage across the shallow shelves on both sides. Sprite
+scale and tint adapt to local depth.
 
 ## UI
 
@@ -71,16 +77,28 @@ and wired through `resources/ui_theme.tres`:
 | File | Used for |
 | --- | --- |
 | `panel_9slice.png` | 9-slice paper panel for the belt menu, market shop, dialogue text box and ending screen. |
-| `nameplate.png` | Speaker plate for Raka and the Doctor. |
-| `nameplate_small.png` | Name tags for locations (`HOSPITAL`, `THE BOAT`, `THE TRENCH`), shop item names and belt rows. |
+| `nameplate.png` | Speaker plate for Raka, Emma and the Doctor. |
+| `nameplate_small.png` | Name tags for locations (`HOSPITAL`, `THE TRENCH`), shop item names and belt rows. |
 | `confirm_arrow.png` | Confirm/advance button at the bottom-right of the dialogue text box. |
+
+## Ending Art
+
+Full-screen monochrome sketch illustrations in `assets/ending/` are wired into
+the ending panel (`scripts/ui/hud.gd`, `scenes/ui/hud.tscn`). Each has a
+compact paper card with the title, centered text and retry hint placed in the
+illustration's open space:
+
+| File | Ending | Card position |
+| --- | --- | --- |
+| `ending 1.jpeg` | Ending 1: You Got the Money | Right side |
+| `ending 2.png` | Ending 2: Not Enough | Bottom centre |
+| `ending 3.jpeg` | Ending 3 | Bottom-left |
 
 Still needed:
 
 | Asset | Needed for |
 | --- | --- |
 | HUD icons | Money/surgery, depth, oxygen, belt, flashlight battery, harpoon state. |
-| Ending screen art | One illustration per ending screen; the paper panel leaves space around the centered text. |
 
 ## Audio
 

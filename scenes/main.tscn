@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world/market_boat.tscn" id="17_market"]
 [ext_resource type="Script" uid="uid://cousn85be44q4" path="res://scripts/world/celestial_bodies.gd" id="18_celestial"]
 [ext_resource type="Script" uid="uid://ciq4ju2rg72x5" path="res://scripts/world/sky_backdrop.gd" id="19_sky"]
+[ext_resource type="PackedScene" path="res://scenes/world/seabed_decor.tscn" id="20_decor"]
 
 [sub_resource type="Gradient" id="Gradient_sky_day"]
 offsets = PackedFloat32Array(0, 0.32, 0.58, 0.8, 0.93, 1)
@@ -97,6 +98,9 @@ shape = SubResource("RectangleShape2D_water")
 
 [node name="Seabed" type="StaticBody2D" parent="." unique_id=1435929834]
 script = ExtResource("4_seabed")
+settings = ExtResource("2_settings")
+
+[node name="SeabedDecor" parent="." instance=ExtResource("20_decor")]
 settings = ExtResource("2_settings")
 
 [node name="BottomFog" type="Polygon2D" parent="." unique_id=1638293365]

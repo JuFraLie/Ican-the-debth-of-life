@@ -9,8 +9,10 @@
 >
 > **Implemented in the current build:** the visual-novel style dialogue intro
 > (`scripts/ui/intro.gd`, `scenes/ui/intro.tscn`), the persistent greed prompt
-> (`GreedPrompt` in `scripts/ui/hud.gd`), and the three ending description
-> screens (`scripts/main.gd`). The palette pairs a smooth sunset sky gradient
+> (`GreedPrompt` in `scripts/ui/hud.gd`), the three ending screens with
+> full-screen sketch illustrations (`scripts/main.gd`, `scripts/ui/hud.gd`),
+> and the rock and seaweed seabed decor (`scripts/world/seabed_decor.gd`).
+> The palette pairs a smooth sunset sky gradient
 > (dusk blue through mauve into a warm peach horizon) with a cooler teal-blue
 > sea that deepens into indigo; a pale waterline and soft horizon haze keep
 > sky and water distinct. Sun and moon circles are fixed in the world sky
@@ -22,16 +24,16 @@
 > Raka floats at the waterline near the bottom of the frame. The fish roster
 > uses Indonesian/Sulawesi names, and the hunt monster is Ikan Raja Laut
 > (Latimeria menadoensis).
-> World and character art is still in progress; the dive currently uses
-> placeholder shapes. Audio is procedural SFX only (no music or ambient
-> loops) in `scripts/systems/sfx.gd`; the art notes below are directions for
-> that pass and are mirrored in [ASSETS.md](ASSETS.md).
+> The dive's fish, player gear, boats and monster still use placeholder shapes;
+> rock and seaweed art already dresses the seabed. Audio is procedural SFX only
+> (no music or ambient loops) in `scripts/systems/sfx.gd`; the remaining art
+> notes below are mirrored in [ASSETS.md](ASSETS.md).
 
 ## 1. Core Premise & Theme
 
 - **Protagonist:** Raka, an experienced local fisherman in his twenties.
 - **Deuteragonist:** Raka's younger sister. She is never shown during the run;
-  her condition is carried by the radio and the ending art direction.
+  her condition is carried by the intro, the radio and the ending illustrations.
 - **Core theme:** Fishing & Greed. Desperation forces Raka into dangerous
   water; the player's own greed — staying in the water after earning enough —
   decides whether he leaves alive or dies in the deep.
@@ -110,7 +112,7 @@ while the intro plays.
 **Concept art direction (future):** dim hospital room with a slow
 heartbeat monitor; a huge shadow gliding far below the surface in the trench.
 The sketch character portraits for Raka, Emma and the Doctor are in the build;
-the scene backdrops are still flat colours. Audio is procedural SFX only
+the intro scene backdrops are still flat colours. Audio is procedural SFX only
 (dialogue tick and the splash into the dive) with no music or voice.
 
 ## 3. The Greed Mechanic
@@ -145,9 +147,12 @@ swim and when they stop.
 
 ## 4. Endings
 
-Ending numbers follow the current code (`scripts/main.gd`). Ending 1 and 2
-show a centered title and short description with space left for art; Ending 3
-shows its title and a closing quote. All end with "Press R to dive again".
+Ending numbers follow the current code (`scripts/main.gd`). Each ending is a
+full-screen monochrome sketch illustration in `assets/ending/` with a compact
+paper card holding its title, centered text and "Press R to dive again". The
+card sits in the illustration's open space: right side for Ending 1, bottom
+centre for Ending 2, and bottom-left for Ending 3. Ending 1 and 2 show a short
+description; Ending 3 shows a closing quote.
 
 ### Ending 1: You Got the Money (Good Ending)
 
@@ -158,9 +163,9 @@ shows its title and a closing quote. All end with "Press R to dive again".
 - **On-screen description:** "Raka reached the boat with [money]. The bill is
   paid. The operation succeeds. In the morning, Raka is beside his sister's
   bed when she wakes."
-- **Concept art direction (future):** warm golden morning light through a
-  coastal hospital window overlooking a calm sea. Raka, in his twenties, leans
-  beside the hospital bed, hugging his smiling, recovering younger sister.
+- **Illustration (implemented):** `assets/ending/ending 1.jpeg` — monochrome
+  sketch of Raka hugging his sister against a soft smoke backdrop, with the
+  text card on the open right side.
 - **Audio cue (implemented SFX):** soft water wash and distant gull calls
   (`ending_good`); procedural SFX only, no music or voice.
 
@@ -172,11 +177,9 @@ shows its title and a closing quote. All end with "Press R to dive again".
   Ikan Raja Laut catches Raka instead, Ending 3 plays.
 - **On-screen description:** "Raka reached the boat with [money]. The bill is
   [target]. Morning arrives without the money. The operation never happened."
-- **Concept art direction (future):** the same hospital room layout as Ending
-  1, flipped to a cold, desaturated blue-gray dawn palette with bleak rain
-  outside the window. Raka sits slumped beside the bed with his head bowed in
-  grief, gently holding his sister's pale, still hand resting beneath a
-  white sheet.
+- **Illustration (implemented):** `assets/ending/ending 2.png` — high-contrast
+  sketch of two hands holding each other through grief, with the text card
+  along the bottom.
 - **Audio cue (implemented SFX):** muted rain-like wash and sparse soft clicks
   (`ending_not_enough`); procedural SFX only, no music or voice.
 
@@ -193,10 +196,9 @@ shows its title and a closing quote. All end with "Press R to dive again".
   bill is still on the table. The sea does not negotiate."
 - **On-screen quote (oxygen):** "Raka's air ran out before he reached the
   surface. He never saw the boat again. The bill is still on the table."
-- **Concept art direction (future):** a vast, dark, empty night ocean fading
-  into thick fog. Floating alone on the rippling surface is Raka's weathered
-  harpoon gun (reel, grip, barrel and pointed spear tip angled across the
-  centre frame). Nothing else remains of Raka.
+- **Illustration (implemented):** `assets/ending/ending 3.jpeg` — Raka's
+  sunken boat, bag and a lone starfish drifting on the seabed, with the text
+  card in the bottom-left.
 - **Audio cue (implemented SFX):** low thud, growl and bubbles
   (`ending_eaten`); procedural SFX only, no music or voice.
 
@@ -226,4 +228,4 @@ burst) and keep the story present during the dive without cutscenes:
 | Draft's "Ending 2 — Bad Ending (Killed by Ancient Fish)". | This is **Ending 3** in the code. The creature catches Raka during the hunt (9:30 or depth ≥ 190 m) and physically chases him; he can still escape by boat. The same ending also plays if the oxygen tank empties. |
 | Draft's "Ending 3 — Grief Ending (survive until midnight, money < target)". | This is **Ending 2 — Not Enough** in the code. It triggers on completing the boat escape with `boat_money < tier_one`, at any time; there is no midnight survival check. |
 | Dock at moody sunset / "ancient fish lurking in those depths tonight". | Starts on the boat at noon in warm light; Ikan Raja Laut wakes with the night clock at 9:30 and earlier only if Raka goes 190 m deep. |
-| Quotes and closing captions on endings; concept art and audio cues. | Ending 1 and 2 show a centered short description with room for ending art; Ending 3 shows its title and a closing quote. Art is still placeholder; audio is procedural SFX only (no music or ambient loops) in `scripts/systems/sfx.gd`, listed in [ASSETS.md](ASSETS.md). |
+| Quotes and closing captions on endings; concept art and audio cues. | Each ending now has a full-screen monochrome sketch illustration behind a compact paper text card; Ending 1 and 2 show a short description, Ending 3 shows its title and closing quote. Rocks and swaying seaweed from `assets/invorement/` dress the seabed via `SeabedDecor`. Audio is procedural SFX only (no music or ambient loops) in `scripts/systems/sfx.gd`, listed in [ASSETS.md](ASSETS.md). |

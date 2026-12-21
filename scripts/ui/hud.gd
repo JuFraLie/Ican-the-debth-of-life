@@ -9,6 +9,11 @@ const COLOR_ACCENT := Color(0.98, 0.76, 0.46)
 const COLOR_INK := Color(0.15, 0.13, 0.11)
 const COLOR_INK_MUTED := Color(0.42, 0.38, 0.33)
 const COLOR_ACCENT_INK := Color(0.6, 0.32, 0.12)
+const ENDING_ART := {
+	1: preload("res://assets/ending/ending 1.jpeg"),
+	2: preload("res://assets/ending/ending 2.png"),
+	3: preload("res://assets/ending/ending 3.jpeg"),
+}
 
 var player: Node
 
@@ -36,7 +41,15 @@ var player: Node
 @onready var _shop_list: VBoxContainer = $Root/ShopPanel/ShopMargin/Content/ShopScroll/ShopList
 @onready var _shop_close: Button = $Root/ShopPanel/ShopMargin/Content/ShopClose
 @onready var _end_panel: Control = $Root/EndPanel
+@onready var _end_art: TextureRect = $Root/EndPanel/EndingArt
+@onready var _end_right_fade: TextureRect = $Root/EndPanel/EndingRightFade
+@onready var _end_fade: TextureRect = $Root/EndPanel/EndingFade
+@onready var _end_paper: Control = $Root/EndPanel/Paper
+@onready var _end_margin: MarginContainer = $Root/EndPanel/Paper/Margin
+@onready var _end_content: VBoxContainer = $Root/EndPanel/Paper/Margin/Content
+@onready var _end_title_plate: PanelContainer = $Root/EndPanel/Paper/Margin/Content/TitlePlate
 @onready var _end_title: Label = $Root/EndPanel/Paper/Margin/Content/TitlePlate/EndTitle
+@onready var _end_body_margin: MarginContainer = $Root/EndPanel/Paper/Margin/Content/BodyMargin
 @onready var _end_body: Label = $Root/EndPanel/Paper/Margin/Content/BodyMargin/EndBody
 @onready var _end_hint: Label = $Root/EndPanel/Paper/Margin/Content/EndHint
 
@@ -371,11 +384,89 @@ func show_ending(title: String, body: String) -> void:
 	_started = false
 	set_gameplay_visible(false)
 	_radio.text = ""
+	var ending_number := _ending_number(title)
+	_end_art.texture = ENDING_ART.get(ending_number)
+	_layout_ending(ending_number)
 	_end_title.text = title
 	_end_body.text = body
 	_end_hint.text = "PRESS R TO DIVE AGAIN"
 	_end_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _ending_number(title: String) -> int:
+	if title.begins_with("Ending 1"):
+		return 1
+	if title.begins_with("Ending 2"):
+		return 2
+	return 3
+
+
+## Tiap ilustrasi punya komposisi beda; kartu teks ditaruh di ruang kosongnya.
+func _layout_ending(ending_number: int) -> void:
+	match ending_number:
+		1:
+			_place_control(_end_art, 0.0, 0.0, 1.0, 1.0, -150.0, 0.0, -150.0, 0.0)
+			_end_right_fade.visible = true
+			_end_fade.visible = false
+			_place_control(_end_paper, 1.0, 0.5, 1.0, 0.5, -512.0, -310.0, -32.0, 310.0)
+			_tune_ending_card(34, 32, 34, 56, 10, 84, 21, 34)
+		2:
+			_place_control(_end_art, 0.0, 0.0, 1.0, 1.0, 0.0, -115.0, 0.0, -115.0)
+			_end_right_fade.visible = false
+			_end_fade.visible = true
+			_place_control(_end_paper, 0.5, 1.0, 0.5, 1.0, -430.0, -292.0, 430.0, -10.0)
+			_tune_ending_card(36, 16, 36, 52, 6, 84, 21, 110)
+		_:
+			_place_control(_end_art, 0.0, 0.0, 1.0, 1.0, 0.0, -72.0, 0.0, -72.0)
+			_end_right_fade.visible = false
+			_end_fade.visible = true
+			_place_control(_end_paper, 0.0, 1.0, 0.0, 1.0, 42.0, -292.0, 682.0, -10.0)
+			_tune_ending_card(34, 16, 34, 52, 6, 84, 21, 64)
+
+
+func _place_control(
+	control: Control,
+	anchor_left: float,
+	anchor_top: float,
+	anchor_right: float,
+	anchor_bottom: float,
+	left: float,
+	top: float,
+	right: float,
+	bottom: float
+) -> void:
+	control.anchor_left = anchor_left
+	control.anchor_top = anchor_top
+	control.anchor_right = anchor_right
+	control.anchor_bottom = anchor_bottom
+	control.offset_left = left
+	control.offset_top = top
+	control.offset_right = right
+	control.offset_bottom = bottom
+
+
+func _tune_ending_card(
+	margin_left: int,
+	margin_top: int,
+	margin_right: int,
+	margin_bottom: int,
+	separation: int,
+	title_height: int,
+	title_size: int,
+	body_margin: int
+) -> void:
+	_end_margin.add_theme_constant_override("margin_left", margin_left)
+	_end_margin.add_theme_constant_override("margin_top", margin_top)
+	_end_margin.add_theme_constant_override("margin_right", margin_right)
+	_end_margin.add_theme_constant_override("margin_bottom", margin_bottom)
+	_end_content.add_theme_constant_override("separation", separation)
+	_end_title_plate.custom_minimum_size = Vector2(0.0, float(title_height))
+	_end_title.add_theme_font_size_override("font_size", title_size)
+	_end_body_margin.add_theme_constant_override("margin_left", body_margin)
+	_end_body_margin.add_theme_constant_override("margin_top", 0)
+	_end_body_margin.add_theme_constant_override("margin_right", body_margin)
+	_end_body_margin.add_theme_constant_override("margin_bottom", 0)
 
 
 func _update_radio(delta: float) -> void:
