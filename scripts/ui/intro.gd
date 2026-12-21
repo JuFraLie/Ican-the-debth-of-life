@@ -88,13 +88,13 @@ func _build_lines(target_text: String) -> void:
 			"scene": "hospital",
 			"speaker": "Emma",
 			"cast": hospital_duo,
-			"text": "Raka... you came. You should be out on the water.",
+			"text": "Raka... you came.",
 		},
 		{
 			"scene": "hospital",
 			"speaker": "Raka",
 			"cast": hospital_duo,
-			"text": "The boat can wait. How are you feeling?",
+			"text": "Of course I came. How are you feeling?",
 		},
 		{
 			"scene": "hospital",
@@ -144,7 +144,7 @@ func _build_lines(target_text: String) -> void:
 			"scene": "trench",
 			"speaker": "Raka",
 			"cast": trench_solo,
-			"text": "The big fish live deep in the trench. My boat can't reach them, so I'll swim down myself.",
+			"text": "They say huge fish live deep in the trench. I'll have to dive down for them myself.",
 		},
 		{
 			"scene": "trench",

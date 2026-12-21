@@ -95,8 +95,8 @@ while the intro plays.
 
 | Scene | Speaker | Line |
 | --- | --- | --- |
-| Hospital | Emma | "Raka... you came. You should be out on the water." |
-| Hospital | Raka | "The boat can wait. How are you feeling?" |
+| Hospital | Emma | "Raka... you came." |
+| Hospital | Raka | "Of course I came. How are you feeling?" |
 | Hospital | Emma | "Tired. But I'm glad you're here." |
 | Hospital | Emma | "Wait... Raka... I... I can't breathe..." |
 | Hospital | Raka | "Emma? Emma, stay with me!" |
@@ -104,7 +104,7 @@ while the intro plays.
 | Hospital | Raka | "How much is it?" |
 | Hospital | Doctor | "Rp 2.000.000. It has to be paid before morning, or we have to cancel." |
 | Hospital | Raka | "Two million... I don't have that kind of money. But I'll find it." |
-| The trench | Raka | "The big fish live deep in the trench. My boat can't reach them, so I'll swim down myself." |
+| The trench | Raka | "They say huge fish live deep in the trench. I'll have to dive down for them myself." |
 | The trench | Raka | "It's dangerous... but this is my only way to get that much money. I have until nightfall." |
 
 **Concept art direction (future):** dim hospital room with a slow
