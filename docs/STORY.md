@@ -13,8 +13,9 @@
 > full-screen sketch illustrations (`scripts/main.gd`, `scripts/ui/hud.gd`),
 > the rock and seaweed seabed decor (`scripts/world/seabed_decor.gd`), the
 > spear gun and Ikan Raja Laut art (`scenes/player.tscn`,
-> `scenes/world/monster.tscn`), and fourteen fish illustrations
-> (`scripts/world/fish.gd`).
+> `scenes/world/monster.tscn`), fourteen fish illustrations
+> (`scripts/world/fish.gd`), and the cutout diver rig
+> (`scripts/player/diver_visual.gd`).
 > The palette pairs a smooth sunset sky gradient
 > (dusk blue through mauve into a warm peach horizon) with a cooler teal-blue
 > sea that deepens into indigo; a pale waterline and soft horizon haze keep
@@ -27,10 +28,10 @@
 > Raka floats at the waterline near the bottom of the frame. The fish roster
 > uses the common names from the asset list (sardine to ghost shark), and the
 > hunt monster is Ikan Raja Laut (Latimeria menadoensis).
-> The diver body and boats still use placeholder shapes; the fish, spear gun,
-> Ikan Raja Laut, rock and seaweed art are already wired in. Audio is
-> procedural SFX only (no music or ambient loops) in `scripts/systems/sfx.gd`;
-> the remaining art notes below are mirrored in [ASSETS.md](ASSETS.md).
+> The boats still use placeholder shapes; the diver, fish, spear gun, Ikan Raja
+> Laut, rock and seaweed art are already wired in. Audio is procedural SFX only
+> (no music or ambient loops) in `scripts/systems/sfx.gd`; the remaining art
+> notes below are mirrored in [ASSETS.md](ASSETS.md).
 
 ## 1. Core Premise & Theme
 

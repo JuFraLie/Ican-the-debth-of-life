@@ -1,9 +1,9 @@
 # Ican — Asset List
 
-What still needs to be made. The diver body, harpoon and boats still use flat
-placeholder shapes, and audio is procedural placeholder SFX. The hand-drawn
-sketch UI, character portraits, ending illustrations, spear gun, Ikan Raja
-Laut, all fish illustrations and seabed rocks/seaweed have been delivered.
+What still needs to be made. The harpoon and boats still use flat placeholder
+shapes, and audio is procedural placeholder SFX. The hand-drawn sketch UI,
+character portraits, ending illustrations, cutout diver parts, spear gun, Ikan
+Raja Laut, all fish illustrations and seabed rocks/seaweed have been delivered.
 
 Character portraits live in `assets/character art/` (`raka.png`, `docter.png`,
 `emma.png`). Cropped versions in `assets/character art/processed/`
@@ -14,7 +14,7 @@ dialogue intro only; they are not yet wired into gameplay.
 
 | Asset | Needed for |
 | --- | --- |
-| Raka (diver, in his twenties) | Side-view swimmer: idle, swim, sprint, aim, fire, reel, hurt/death. |
+| Raka (diver, in his twenties) | Side-view swimmer: idle, swim, sprint, aim, fire, reel, hurt/death. Wired as a cutout rig in `scenes/player.tscn` using the cut parts in `assets/player/processed/` (`torso`, `pelvis`, `head`, `leg_upper_1/2`, `leg_lower_1/2`, `arm_upper_1/2`, `arm_lower_1/2`), assembled and animated by `scripts/player/diver_visual.gd`; both hands stay on the gun, the body turns with aim and the legs kick while swimming. |
 | Spear gun | Handheld gun that aims with the mouse. Wired into `scenes/player.tscn` using `assets/speargun/processed/speargun.png` (cropped, straightened and flipped from `assets/speargun/speargun.png`); the sprite flips vertically when aiming left. |
 | Harpoon spear | Flying, hooked and returning states. The cable is drawn in code. |
 | Oxygen tank | Tank and regulator on Raka; drives the HUD oxygen bar. |

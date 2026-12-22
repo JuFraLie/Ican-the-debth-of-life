@@ -253,8 +253,8 @@ func reset_oxygen() -> void:
 func _gun_tip() -> Vector2:
 	var aim := aim_direction()
 	if gun != null:
-		return gun.global_position + aim * 30.0
-	return global_position + aim * 30.0
+		return gun.global_position + aim * 42.0
+	return global_position + aim * 42.0
 
 
 func _update_spear(delta: float) -> void:
