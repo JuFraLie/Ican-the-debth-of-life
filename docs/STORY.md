@@ -57,8 +57,9 @@
   `resources/game_tuning.tres`), configurable in that resource. Tier 2
   (`4.000.000`) exists in tuning but is not used by any ending.
 - **Oxygen:** the HUD shows an oxygen tank that drains underwater (faster when
-  sprinting), refills near the surface and ends the dive in Ending 3 when it
-  empties. A bigger tank can be bought from the market boat.
+  sprinting, and faster the deeper Raka goes), refills near the surface and
+  ends the dive in Ending 3 when it empties. A bigger tank from the market boat
+  adds capacity and eases the depth drain.
 - **Market boat:** sometimes hails Raka on the radio and waits at the surface.
   Swim up and press **E** to spend unloaded boat money on upgrades that last
   for the dive (spear, light, oxygen tank, fins, stealth, reel).

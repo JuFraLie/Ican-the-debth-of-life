@@ -19,7 +19,7 @@ var CATALOG := [
 	{
 		"id": "oxygen",
 		"name": "Bigger oxygen tank",
-		"description": "+60s oxygen capacity. Refills when you reach the surface.",
+		"description": "+60s oxygen capacity and -40% depth oxygen drain. Refills when you reach the surface.",
 		"prices": [80_000, 200_000],
 	},
 	{

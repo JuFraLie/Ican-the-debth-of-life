@@ -36,6 +36,10 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 @export var oxygen_drain_rate := 1.0
 ## Sprint buang udara lebih cepat.
 @export var oxygen_sprint_drain := 1.35
+## Makin dalam makin cepat udara habis; ini tambahan laju per meter tanpa upgrade.
+@export var oxygen_depth_drain_per_m := 0.012
+## Seberapa besar upgrade tangki nahan laju kedalaman (0.4 = kurangi 40% per level).
+@export_range(0.0, 1.0) var oxygen_depth_relief_per_upgrade := 0.4
 @export var oxygen_refill_rate := 40.0
 ## Di atas kedalaman ini (meter) tangki isi ulang.
 @export var oxygen_refill_depth := 2.5
@@ -83,6 +87,7 @@ var carry_weight := 0.0
 var stealth_multiplier := 1.0
 ## Udara sekarang (detik); ditampilin di bar HUD.
 var oxygen := 0.0
+var oxygen_upgrades := 0
 var _oxygen_depleted := false
 
 var spear_state: int = SpearState.READY
@@ -227,6 +232,7 @@ func upgrade_reel(reel_bonus: float, line_bonus: float) -> void:
 
 func upgrade_oxygen(bonus: float) -> void:
 	oxygen_max += bonus
+	oxygen_upgrades += 1
 	oxygen = oxygen_max
 	_oxygen_warn_stage = 0
 
@@ -484,7 +490,7 @@ func _update_oxygen(delta: float) -> void:
 		return
 
 	_refilling = false
-	var drain: float = oxygen_drain_rate
+	var drain: float = oxygen_drain_rate * oxygen_depth_multiplier()
 	if sprinting:
 		drain *= oxygen_sprint_drain
 	oxygen = maxf(0.0, oxygen - drain * delta)
@@ -498,6 +504,17 @@ func _update_oxygen(delta: float) -> void:
 	if oxygen <= 0.0:
 		_oxygen_depleted = true
 		oxygen_depleted.emit()
+
+
+## Laju buangan udara karena makin dalam; upgrade tangki nahan sebagian.
+func oxygen_depth_multiplier() -> float:
+	var meters := maxf(0.0, depth - oxygen_refill_depth)
+	var relief := clampf(
+		float(oxygen_upgrades) * oxygen_depth_relief_per_upgrade,
+		0.0,
+		0.8
+	)
+	return 1.0 + meters * oxygen_depth_drain_per_m * (1.0 - relief)
 
 
 func _update_swim_audio(delta: float) -> void:
