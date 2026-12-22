@@ -11,7 +11,17 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 @export_group("Swimming")
 @export var swim_speed := 132.0
 @export var sprint_speed := 225.0
-@export var acceleration := 3.4
+## Barotrauma-style smoothing: bagian gap yang ditutup tiap tick 60 Hz.
+@export var move_intent_close := 0.216
+@export var velocity_close := 0.40
+## Kalau arah renang nggak searah badan, velocity ngejar lebih pelan (1-10%).
+@export var reverse_close_min := 0.01
+@export var reverse_close_max := 0.10
+@export var off_heading_dot := 0.35
+## Torso ditarik ke arah renang; sprint nambah kekuatan (TorsoTorque 20/40).
+@export var body_turn_strength := 30.0
+@export var body_turn_strength_fast := 42.0
+@export var body_turn_damping := 9.0
 @export var drag := 2.6
 @export var carry_weight_slowdown := 0.06
 @export var carry_min_speed_multiplier := 0.55
@@ -82,6 +92,12 @@ var zone := 1
 var sprinting := false
 var moving := false
 var locked := false
+## Arah badan (torso) dalam radian; dikejar pakai spring-damper.
+var body_angle := 0.0
+var _body_angular_velocity := 0.0
+var _intended_velocity := Vector2.ZERO
+var _base_swim_speed := 132.0
+var _base_sprint_speed := 225.0
 var carry_weight := 0.0
 ## Noise 1.0 itu normal; gear senyap ngurangin threat.
 var stealth_multiplier := 1.0
@@ -115,6 +131,8 @@ var _fly_target := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group("player")
+	_base_swim_speed = swim_speed
+	_base_sprint_speed = sprint_speed
 	oxygen = oxygen_max
 	flashlight.visible = false
 	flashlight.energy = flashlight_energy
@@ -145,7 +163,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if locked:
+		moving = false
+		sprinting = false
+		_intended_velocity = Vector2.ZERO
 		velocity = velocity.move_toward(Vector2.ZERO, drag * 24.0 * delta)
+		_update_body_heading(delta, Vector2.ZERO)
 		return
 
 	if stun_timer > 0.0:
@@ -184,8 +206,22 @@ func _physics_process(delta: float) -> void:
 		speed *= 0.85
 
 	var target := wish * speed
-	var rate := acceleration if moving else drag
-	velocity = velocity.lerp(target, 1.0 - exp(-rate * delta))
+	_update_body_heading(delta, wish)
+	if stun_timer > 0.0:
+		_intended_velocity = Vector2.ZERO
+		velocity = velocity.lerp(Vector2.ZERO, 1.0 - exp(-drag * delta))
+	else:
+		# Dua tahap ala Barotrauma: niat dulu, baru velocity ngejar niat.
+		_intended_velocity = _intended_velocity.lerp(target, _close_fraction(move_intent_close, delta))
+		var close := velocity_close
+		if moving:
+			var align := wish.normalized().dot(Vector2.from_angle(body_angle))
+			if align < off_heading_dot:
+				if align >= 0.0:
+					close = lerpf(reverse_close_max, velocity_close, align / off_heading_dot)
+				else:
+					close = lerpf(reverse_close_min, reverse_close_max, align + 1.0)
+		velocity = velocity.lerp(_intended_velocity, _close_fraction(close, delta))
 	move_and_slide()
 
 	global_position.x = clampf(global_position.x, world_bounds.position.x, world_bounds.end.x)
@@ -199,6 +235,43 @@ func _physics_process(delta: float) -> void:
 
 	var sprint_noise := 0.5 if sprinting else 0.0
 	Threat.report_player(zone, depth, sprint_noise, stealth_multiplier)
+
+
+func _close_fraction(per_tick: float, delta: float) -> float:
+	return 1.0 - pow(1.0 - clampf(per_tick, 0.0001, 0.9999), delta * 60.0)
+
+
+## Torso ngejar arah renang; waktu idle condong 45 derajat dari garis bidik.
+func _update_body_heading(delta: float, wish: Vector2) -> void:
+	var target_angle := body_angle
+	if wish.length() > 0.05:
+		target_angle = wish.angle()
+	else:
+		target_angle = _aim_stance_angle()
+	var error := wrapf(target_angle - body_angle, -PI, PI)
+	var strength := body_turn_strength_fast if sprinting else body_turn_strength
+	strength *= speed_scale()
+	var torque := strength * error - body_turn_damping * _body_angular_velocity
+	_body_angular_velocity = clampf(_body_angular_velocity + torque * delta, -12.0, 12.0)
+	body_angle = wrapf(body_angle + _body_angular_velocity * delta, -PI, PI)
+
+
+func _aim_stance_angle() -> float:
+	var aim_angle := aim_direction().angle()
+	var a := wrapf(aim_angle + PI * 0.25, -PI, PI)
+	var b := wrapf(aim_angle - PI * 0.25, -PI, PI)
+	var da := absf(wrapf(a - body_angle, -PI, PI))
+	var db := absf(wrapf(b - body_angle, -PI, PI))
+	if absf(da - db) <= 0.05:
+		return a if sin(a) < sin(b) else b
+	return a if da < db else b
+
+
+## Upgrade sirip ikut nguatin steering, leg, dan arm target (speed modifier).
+func speed_scale() -> float:
+	var base := _base_sprint_speed if sprinting else _base_swim_speed
+	var current := sprint_speed if sprinting else swim_speed
+	return clampf(current / maxf(base, 0.001), 0.5, 3.0)
 
 
 # --- Upgrade market boat ---

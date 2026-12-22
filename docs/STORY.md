@@ -15,7 +15,11 @@
 > spear gun and Ikan Raja Laut art (`scenes/player.tscn`,
 > `scenes/world/monster.tscn`), fourteen fish illustrations
 > (`scripts/world/fish.gd`), and the cutout diver rig
-> (`scripts/player/diver_visual.gd`).
+> (`scripts/player/diver_visual.gd`) with Barotrauma-style target-driven
+> swimming: steering torso, alternating flutter kick with joint limits, cursor-
+> tracking head, idle aim stance off the cursor line, and two-stage movement
+> smoothing that is sluggish against the body heading
+> (`scripts/player/swim_controller.gd`).
 > The palette pairs a smooth sunset sky gradient
 > (dusk blue through mauve into a warm peach horizon) with a cooler teal-blue
 > sea that deepens into indigo; a pale waterline and soft horizon haze keep
