@@ -20,7 +20,7 @@ class_name FishSpawner
 	{"name": "Mackerel", "value": 12_000, "weight": 0.8, "zone": 1, "scale": 1.0, "speed": 52.0, "color": Color(0.35, 0.5, 0.6, 0.8), "count": 8, "behavior": "fast"},
 	{"name": "Red snapper", "value": 18_000, "weight": 1.2, "zone": 2, "scale": 1.1, "speed": 30.0, "color": Color(0.6, 0.36, 0.3, 0.85), "count": 9, "behavior": "ambush"},
 	{"name": "Small grouper", "value": 22_000, "weight": 1.5, "zone": 2, "scale": 1.2, "speed": 20.0, "color": Color(0.38, 0.45, 0.32, 0.85), "count": 9, "behavior": "ambush"},
-	{"name": "Yellowfin tuna", "value": 60_000, "weight": 4.0, "zone": 2, "scale": 1.6, "speed": 60.0, "color": Color(0.32, 0.46, 0.58, 0.9), "count": 9, "behavior": "fast"},
+	{"name": "Yellowfin tuna", "value": 60_000, "weight": 4.0, "zone": 2, "scale": 2.3, "speed": 60.0, "color": Color(0.32, 0.46, 0.58, 0.9), "count": 9, "behavior": "fast"},
 	{"name": "Tiger grouper", "value": 75_000, "weight": 5.0, "zone": 3, "scale": 1.8, "speed": 18.0, "color": Color(0.5, 0.42, 0.28, 0.9), "count": 7, "behavior": "ambush", "pull_multiplier": 1.6},
 	{"name": "Barracuda", "value": 70_000, "weight": 4.2, "zone": 3, "scale": 1.7, "speed": 54.0, "color": Color(0.42, 0.5, 0.5, 0.9), "count": 7, "behavior": "curious", "pull_multiplier": 1.2},
 	{"name": "Giant trevally", "value": 90_000, "weight": 6.0, "zone": 3, "scale": 1.9, "speed": 48.0, "color": Color(0.46, 0.54, 0.42, 0.9), "count": 7, "behavior": "aggressive"},
@@ -28,7 +28,7 @@ class_name FishSpawner
 	{"name": "Ghost Fish", "value": 130_000, "weight": 4.0, "zone": 4, "scale": 1.8, "speed": 30.0, "color": Color(0.28, 0.24, 0.34, 0.95), "count": 5, "behavior": "ambush"},
 	{"name": "Abyssal angler", "value": 160_000, "weight": 5.0, "zone": 4, "scale": 1.7, "speed": 22.0, "color": Color(0.2, 0.18, 0.22, 0.95), "count": 5, "behavior": "ambush"},
 	{"name": "Coelacanth", "value": 210_000, "weight": 8.0, "zone": 4, "scale": 2.1, "speed": 32.0, "color": Color(0.34, 0.44, 0.52, 0.95), "count": 4, "behavior": "drift", "pull_multiplier": 1.8},
-	{"name": "Ghost shark", "value": 260_000, "weight": 9.0, "zone": 4, "scale": 2.0, "speed": 38.0, "color": Color(0.48, 0.56, 0.62, 0.95), "count": 3, "behavior": "aggressive", "pull_multiplier": 2.0, "aggro_radius": 170.0},
+	{"name": "Ghost shark", "value": 260_000, "weight": 9.0, "zone": 4, "scale": 3.6, "speed": 38.0, "color": Color(0.48, 0.56, 0.62, 0.95), "count": 3, "behavior": "aggressive", "pull_multiplier": 2.0, "aggro_radius": 170.0},
 ]
 
 var _fish: Array[Node] = []
