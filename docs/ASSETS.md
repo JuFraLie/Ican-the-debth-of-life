@@ -1,10 +1,9 @@
 # Ican — Asset List
 
 What still needs to be made. The diver body, harpoon and boats still use flat
-placeholder shapes, the Lantern fish still uses a placeholder rectangle, and
-audio is procedural placeholder SFX. The hand-drawn sketch UI, character
-portraits, ending illustrations, spear gun, Ikan Raja Laut, fourteen fish
-illustrations and seabed rocks/seaweed have been delivered.
+placeholder shapes, and audio is procedural placeholder SFX. The hand-drawn
+sketch UI, character portraits, ending illustrations, spear gun, Ikan Raja
+Laut, all fish illustrations and seabed rocks/seaweed have been delivered.
 
 Character portraits live in `assets/character art/` (`raka.png`, `docter.png`,
 `emma.png`). Cropped versions in `assets/character art/processed/`
@@ -35,7 +34,6 @@ dialogue intro only; they are not yet wired into gameplay.
 | Barracuda | Long, fast drop-off predator. |
 | Giant trevally | Bulky drop-off fish. |
 | Hollow fish | Pale abyss fish. |
-| Lantern fish | Small glowing abyss fish. |
 | Ghost Fish | Conceal fish. |
 | Abyssal angler | Deep anglerfish with a lure. |
 | Coelacanth | Heavy armoured abyss fish. |
@@ -49,8 +47,9 @@ configured in `scripts/world/fish_spawner.gd`. Fourteen fish illustrations in
 `small_grouper`, `yellowfin_tuna`, `tiger_grouper`, `barracuda`,
 `giant_trevally`, `hollow_fish`, `ghost_fish`, `abyssal_angler`, `coelacanth`,
 `ghost_shark`). The Abyssal Angler and Ghost Shark source art was rotated
-upright before cropping. Lantern fish has no illustration yet and still uses the
-placeholder rectangle.
+upright before cropping. Every fish sprite is colour graded by depth
+(`shallow_grade` to `deep_grade` in `scripts/world/fish.gd`) so the art sits in
+the surrounding water instead of popping out flat.
 
 ## Monster
 
@@ -68,18 +67,18 @@ placeholder rectangle.
 | Trench seabed | Deep centre, shallow shelves on both sides. |
 | Rocks | Seabed rock sprites wired in `SeabedDecor` (`scripts/world/seabed_decor.gd`): `assets/invorement/rock a.png` and `rock b.png` cropped into `assets/invorement/processed/rock_a.png` and `rock_b.png`, plus `rock c.png` and `rock d.png`. |
 | Coral | Seabed coral pieces (not delivered yet). |
-| Kelp | Swaying seafloor plants wired in `SeabedDecor`: `assets/invorement/seawed a.png`, `seawed b.png` and `seawed c.png`. |
+| Kelp | Swaying seafloor plants wired in `SeabedDecor`: `assets/invorement/seawed a.png`, `seawed b.png` and `seawed c.png`; grows on the shallow shelves only, not on the trench floor. |
 | Boat | Side-view fishing boat; unload catch and escape point. Small lantern marks it at night. |
 | Market boat | Random surface trader; currently a plain block placeholder. |
 
 `SeabedDecor` (`scenes/world/seabed_decor.tscn`, `scripts/world/seabed_decor.gd`)
 deterministically scatters rocks and gently swaying seaweed along the seabed
-profile with no collision: clusters on the trench floor under the boat where the
-dive starts, plus coverage across the shallow shelves on both sides. Most rocks
-are embedded sideways into the trench walls from the shelf edge down to the
-trench floor, tilted along the wall normal and drawn behind the seabed polygon so
-only roughly 10–42% of each rock shows. Sprite scale and tint adapt to local
-depth.
+profile with no collision: rocks on the trench floor under the boat where the
+dive starts, and rocks plus seaweed across the shallow shelves on both sides
+(no seaweed on the trench floor). Most rocks are embedded sideways into the
+trench walls from the shelf edge down to the trench floor, tilted along the
+wall normal and drawn behind the seabed polygon so only roughly 10–42% of each
+rock shows. Sprite scale and tint adapt to local depth.
 
 ## UI
 

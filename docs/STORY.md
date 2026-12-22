@@ -27,11 +27,10 @@
 > Raka floats at the waterline near the bottom of the frame. The fish roster
 > uses the common names from the asset list (sardine to ghost shark), and the
 > hunt monster is Ikan Raja Laut (Latimeria menadoensis).
-> The diver body and boats still use placeholder shapes; the fish (except the
-> Lantern fish), spear gun, Ikan Raja Laut, rock and seaweed art are already
-> wired in. Audio is procedural SFX only (no music or ambient loops) in
-> `scripts/systems/sfx.gd`; the remaining art notes below are mirrored in
-> [ASSETS.md](ASSETS.md).
+> The diver body and boats still use placeholder shapes; the fish, spear gun,
+> Ikan Raja Laut, rock and seaweed art are already wired in. Audio is
+> procedural SFX only (no music or ambient loops) in `scripts/systems/sfx.gd`;
+> the remaining art notes below are mirrored in [ASSETS.md](ASSETS.md).
 
 ## 1. Core Premise & Theme
 

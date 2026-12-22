@@ -16,8 +16,7 @@ class_name SeabedDecor
 @export var decor_seed := 28041
 ## Dasar jurang tepat di bawah boat; dekor di sini yang pertama dilihat pemain.
 @export var trench_rock_count := 6
-@export var trench_seaweed_count := 9
-## Rak dangkal kiri dan kanan.
+## Rak dangkal kiri dan kanan; rumput laut cuma tumbuh di rak, bukan di jurang.
 @export var shelf_rock_count := 24
 @export var shelf_seaweed_count := 40
 ## Batu yang ditanam di dinding jurang; cuma sebagian kecil yang nongol.
@@ -67,21 +66,20 @@ func _rebuild() -> void:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = decor_seed
-	_scatter_seaweed(rng, trench_seaweed_count, true)
-	_scatter_seaweed(rng, shelf_seaweed_count, false)
+	_scatter_seaweed(rng, shelf_seaweed_count)
 	_scatter_rock(rng, trench_rock_count, true)
 	_scatter_rock(rng, shelf_rock_count, false)
 	_scatter_wall_rock(rng, 1.0)
 	_scatter_wall_rock(rng, -1.0)
 
 
-func _scatter_seaweed(rng: RandomNumberGenerator, count: int, trench: bool) -> void:
+func _scatter_seaweed(rng: RandomNumberGenerator, count: int) -> void:
 	var textures: Array[Texture2D] = [seaweed_a, seaweed_b, seaweed_c]
 	for _i in range(count):
 		var tex := _pick_texture(rng, textures)
 		if tex == null:
 			continue
-		var x := _pick_ground_x(rng, trench)
+		var x := _pick_ground_x(rng, false)
 		if is_nan(x):
 			continue
 		var base_scale := rng.randf_range(0.09, 0.19)

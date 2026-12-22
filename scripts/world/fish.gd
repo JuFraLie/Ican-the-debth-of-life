@@ -63,6 +63,13 @@ const FISH_TEXTURES := {
 ## Ukuran dasar gambar ikan; lebar ini dikali body_scale dan size_mult.
 @export var body_size := Vector2(52.0, 24.0)
 
+@export_group("Water Grade")
+## Warna art ikan dicampur ke palet laut sesuai kedalaman biar nyatu.
+@export var shallow_grade := Color(0.7, 0.82, 0.88, 0.93)
+@export var deep_grade := Color(0.45, 0.57, 0.72, 0.85)
+@export var grade_start_depth_m := 4.0
+@export var grade_end_depth_m := 140.0
+
 var size_mult := 1.0
 var alive := true
 var hooked := false
@@ -136,6 +143,10 @@ func _ready() -> void:
 		add_to_group("fish")
 		z_index = -2
 		queue_redraw()
+
+
+func _process(_delta: float) -> void:
+	_update_water_grade()
 
 
 func _apply_behavior_defaults() -> void:
@@ -452,6 +463,22 @@ func _setup_art() -> void:
 	var sprite_scale := width / maxf(1.0, float(_art_texture.get_width()))
 	sprite.scale = Vector2(sprite_scale, sprite_scale)
 	sprite.flip_h = _direction < 0.0
+	_update_water_grade()
+
+
+func _update_water_grade() -> void:
+	if _art_texture == null:
+		return
+	var sprite := get_node_or_null("Sprite") as Sprite2D
+	if sprite == null or not sprite.visible:
+		return
+	var depth_m := maxf(0.0, global_position.y) / 32.0
+	var t := clampf(
+		(depth_m - grade_start_depth_m) / maxf(grade_end_depth_m - grade_start_depth_m, 1.0),
+		0.0,
+		1.0
+	)
+	sprite.modulate = shallow_grade.lerp(deep_grade, smoothstep(0.0, 1.0, t))
 
 
 func _update_facing() -> void:
