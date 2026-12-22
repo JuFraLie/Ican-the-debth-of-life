@@ -11,9 +11,10 @@
 > (`scripts/ui/intro.gd`, `scenes/ui/intro.tscn`), the persistent greed prompt
 > (`GreedPrompt` in `scripts/ui/hud.gd`), the three ending screens with
 > full-screen sketch illustrations (`scripts/main.gd`, `scripts/ui/hud.gd`),
-> the rock and seaweed seabed decor (`scripts/world/seabed_decor.gd`), and the
+> the rock and seaweed seabed decor (`scripts/world/seabed_decor.gd`), the
 > spear gun and Ikan Raja Laut art (`scenes/player.tscn`,
-> `scenes/world/monster.tscn`).
+> `scenes/world/monster.tscn`), and fourteen fish illustrations
+> (`scripts/world/fish.gd`).
 > The palette pairs a smooth sunset sky gradient
 > (dusk blue through mauve into a warm peach horizon) with a cooler teal-blue
 > sea that deepens into indigo; a pale waterline and soft horizon haze keep
@@ -24,11 +25,11 @@
 > world HUD, with hand-drawn character portraits in the intro. Near the surface
 > the camera pans up to reveal the sky while
 > Raka floats at the waterline near the bottom of the frame. The fish roster
-> uses Indonesian/Sulawesi names, and the hunt monster is Ikan Raja Laut
-> (Latimeria menadoensis).
-> The dive's fish, diver body and boats still use placeholder shapes; the spear
-> gun, Ikan Raja Laut, rock and seaweed art are already wired in. Audio is
-> procedural SFX only (no music or ambient loops) in
+> uses the common names from the asset list (sardine to ghost shark), and the
+> hunt monster is Ikan Raja Laut (Latimeria menadoensis).
+> The diver body and boats still use placeholder shapes; the fish (except the
+> Lantern fish), spear gun, Ikan Raja Laut, rock and seaweed art are already
+> wired in. Audio is procedural SFX only (no music or ambient loops) in
 > `scripts/systems/sfx.gd`; the remaining art notes below are mirrored in
 > [ASSETS.md](ASSETS.md).
 

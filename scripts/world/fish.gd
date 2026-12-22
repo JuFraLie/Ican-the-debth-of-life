@@ -1,5 +1,22 @@
 extends Node2D
-## Ikan kotak placeholder; behaviour: drift, school, fast, ambush, curious, aggressive.
+## Ikan art atau kotak placeholder; behaviour: drift, school, fast, ambush, curious, aggressive.
+
+const FISH_TEXTURES := {
+	"Sardine": preload("res://assets/fish/processed/sardine.png"),
+	"Rabbitfish": preload("res://assets/fish/processed/rabbitfish.png"),
+	"Mackerel": preload("res://assets/fish/processed/mackerel.png"),
+	"Red snapper": preload("res://assets/fish/processed/red_snapper.png"),
+	"Small grouper": preload("res://assets/fish/processed/small_grouper.png"),
+	"Yellowfin tuna": preload("res://assets/fish/processed/yellowfin_tuna.png"),
+	"Tiger grouper": preload("res://assets/fish/processed/tiger_grouper.png"),
+	"Barracuda": preload("res://assets/fish/processed/barracuda.png"),
+	"Giant trevally": preload("res://assets/fish/processed/giant_trevally.png"),
+	"Hollow fish": preload("res://assets/fish/processed/hollow_fish.png"),
+	"Ghost Fish": preload("res://assets/fish/processed/ghost_fish.png"),
+	"Abyssal angler": preload("res://assets/fish/processed/abyssal_angler.png"),
+	"Coelacanth": preload("res://assets/fish/processed/coelacanth.png"),
+	"Ghost shark": preload("res://assets/fish/processed/ghost_shark.png"),
+}
 
 @export_group("Catch")
 @export var fish_name := "Fish"
@@ -43,7 +60,8 @@ extends Node2D
 @export var charge_stun := 0.55
 
 @export_group("Placeholder Art")
-@export var body_size := Vector2(22.0, 10.0)
+## Ukuran dasar gambar ikan; lebar ini dikali body_scale dan size_mult.
+@export var body_size := Vector2(52.0, 24.0)
 
 var size_mult := 1.0
 var alive := true
@@ -71,6 +89,7 @@ var _charge_timer := 0.0
 var _cooldown := 0.0
 var _burst_timer := 0.0
 var _burst_fast := true
+var _art_texture: Texture2D = null
 
 
 func configure(data: Dictionary) -> void:
@@ -91,6 +110,7 @@ func configure(data: Dictionary) -> void:
 	_bob_phase = randf() * TAU
 	_configured = true
 	_apply_behavior_defaults()
+	_setup_art()
 	add_to_group("fish")
 	z_index = -2
 	queue_redraw()
@@ -112,6 +132,7 @@ func _ready() -> void:
 		_patrol_anchor_x = position.x
 		_bob_phase = randf() * TAU
 		_apply_behavior_defaults()
+		_setup_art()
 		add_to_group("fish")
 		z_index = -2
 		queue_redraw()
@@ -415,7 +436,38 @@ func _face(x: float) -> void:
 	var next := signf(x)
 	if next != _direction:
 		_direction = next
-		queue_redraw()
+		_update_facing()
+
+
+func _setup_art() -> void:
+	_art_texture = FISH_TEXTURES.get(fish_name, null) as Texture2D
+	var sprite := get_node_or_null("Sprite") as Sprite2D
+	if sprite == null:
+		return
+	sprite.texture = _art_texture
+	sprite.visible = _art_texture != null
+	if _art_texture == null:
+		return
+	var width := _visual_size().x
+	var sprite_scale := width / maxf(1.0, float(_art_texture.get_width()))
+	sprite.scale = Vector2(sprite_scale, sprite_scale)
+	sprite.flip_h = _direction < 0.0
+
+
+func _update_facing() -> void:
+	if _art_texture != null:
+		var sprite := get_node_or_null("Sprite") as Sprite2D
+		if sprite != null:
+			sprite.flip_h = _direction < 0.0
+	queue_redraw()
+
+
+func _visual_size() -> Vector2:
+	var length := body_size.x * body_scale * size_mult
+	if _art_texture != null:
+		var aspect := float(_art_texture.get_height()) / maxf(1.0, float(_art_texture.get_width()))
+		return Vector2(length, length * aspect)
+	return body_size * body_scale * size_mult
 
 
 func _clamp_to_bounds() -> void:
@@ -465,13 +517,13 @@ func catch_data() -> Dictionary:
 
 
 func hit_radius() -> float:
-	var size := body_size * body_scale * size_mult
+	var size := _visual_size()
 	return maxf(size.x, size.y) * 0.5 + 4.0
 
 
 func _draw() -> void:
-	if not alive:
+	if not alive or _art_texture != null:
 		return
-	# Placeholder kotak; ikut skala ukuran biar tangkapan gede kelihatan gede.
-	var size := body_size * body_scale * size_mult
+	# Placeholder kotak buat ikan yang belum punya gambar.
+	var size := _visual_size()
 	draw_rect(Rect2(-size * 0.5, size), tint)

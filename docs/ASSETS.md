@@ -1,10 +1,10 @@
 # Ican — Asset List
 
-What still needs to be made. Fish, the diver body, harpoon and boats still use
-flat placeholder shapes, diver-mounted gear is drawn in code, and audio is
-procedural placeholder SFX. The hand-drawn sketch UI, character portraits,
-ending illustrations, spear gun, Ikan Raja Laut and seabed rocks/seaweed have
-been delivered.
+What still needs to be made. The diver body, harpoon and boats still use flat
+placeholder shapes, the Lantern fish still uses a placeholder rectangle, and
+audio is procedural placeholder SFX. The hand-drawn sketch UI, character
+portraits, ending illustrations, spear gun, Ikan Raja Laut, fourteen fish
+illustrations and seabed rocks/seaweed have been delivered.
 
 Character portraits live in `assets/character art/` (`raka.png`, `docter.png`,
 `emma.png`). Cropped versions in `assets/character art/processed/`
@@ -25,24 +25,32 @@ dialogue intro only; they are not yet wired into gameplay.
 
 | Asset | Needed for |
 | --- | --- |
-| Lemuru | Tiny, fast shallow-water schooling fish. |
-| Baronang | Small shallow-water reef fish. |
-| Tenggiri | Slim, fast shallow-water predator. |
-| Kakap Merah | Medium reef fish. |
-| Kerapu Lumpur | Medium reef fish. |
-| Tuna Madidihang | Large, fast reef fish. |
-| Kerapu Macan | Large drop-off fish. |
-| Alu-Alu | Long, fast drop-off predator. |
-| Bobara | Bulky drop-off fish. |
-| Kembung | Pale abyss fish. |
-| Tude | Small glowing abyss fish. |
-| Belut Laut | Long abyss eel. |
-| Ikan Pemancing | Deep anglerfish with a lure. |
-| Kerapu Sunu | Heavy armoured abyss fish. |
-| Hiu Tutul | Large pale abyss shark. |
+| Sardine | Tiny, fast shallow-water schooling fish. |
+| Rabbitfish | Small shallow-water reef fish. |
+| Mackerel | Slim, fast shallow-water predator. |
+| Red snapper | Medium reef fish. |
+| Small grouper | Medium reef fish. |
+| Yellowfin tuna | Large, fast reef fish. |
+| Tiger grouper | Large drop-off fish. |
+| Barracuda | Long, fast drop-off predator. |
+| Giant trevally | Bulky drop-off fish. |
+| Hollow fish | Pale abyss fish. |
+| Lantern fish | Small glowing abyss fish. |
+| Ghost Fish | Conceal fish. |
+| Abyssal angler | Deep anglerfish with a lure. |
+| Coelacanth | Heavy armoured abyss fish. |
+| Ghost shark | Large pale abyss shark. |
 
-Fish names use Indonesian names, mainly Sulawesi species and local Manado names
-such as Tude, Bobara and Alu-Alu.
+Fish names follow the updated asset list (`docs/Ican_Asset_List.docx`) and are
+configured in `scripts/world/fish_spawner.gd`. Fourteen fish illustrations in
+`assets/fish/` are cropped, oriented to face right and wired through
+`FISH_TEXTURES` in `scripts/world/fish.gd` using processed copies in
+`assets/fish/processed/` (`sardine`, `rabbitfish`, `mackerel`, `red_snapper`,
+`small_grouper`, `yellowfin_tuna`, `tiger_grouper`, `barracuda`,
+`giant_trevally`, `hollow_fish`, `ghost_fish`, `abyssal_angler`, `coelacanth`,
+`ghost_shark`). The Abyssal Angler and Ghost Shark source art was rotated
+upright before cropping. Lantern fish has no illustration yet and still uses the
+placeholder rectangle.
 
 ## Monster
 
