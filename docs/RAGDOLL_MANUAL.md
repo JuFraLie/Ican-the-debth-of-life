@@ -1,13 +1,16 @@
-# Ragdoll & Barotrauma-Style Swimming Manual
+# Ragdoll & Swimming Movement Manual
 
 This manual explains, from scratch, how Raka's cutout diver is built and
 animated in the current game:
 
 - a **Happy Wheels-style 2D ragdoll** made of 11 rigid bodies and 10
   angle-limited revolute joints, plus two extra grip constraints for the hands;
-- **Barotrauma-style target-driven swimming** where the torso steers toward a
-  swim target, the limbs follow IK targets through soft PD "muscles", and the
-  legs flutter-kick in alternating phases;
+- **target-driven thrust-and-drag swimming**: the torso steers toward a swim
+  target with a spring-damper, strokes drive a surge-timed target velocity
+  with acceleration throttled against the body heading, and idle movement
+  glides out on water drag; the limbs follow IK targets through soft PD
+  "muscles", the chest and pelvis carry separate leans, and the legs
+  flutter-kick in alternating phases;
 - a **spear gun that is always visibly held** by both hands in every state
   (aiming all 360 degrees, facing either way, sprinting, stunned, firing and
   reeling), with smooth roll when the aim crosses vertical;
@@ -19,9 +22,9 @@ The reference files are:
 | File | Responsibility |
 | --- | --- |
 | `scripts/player/ragdoll_2d.gd` | Small PBD rigid-body solver: bodies, joints, angle limits, grip joints, optional ground contact and breakable joints, plus the 11-body/10-joint Happy Wheels rig builder. |
-| `scripts/player/diver_visual.gd` | The `Visual` node: builds the rig, runs the fixed-step simulation, applies water/root forces, drives the muscles and flutter kick, places the gun, holds both hands on the gun, mirrors sprites and targets, and renders the 11 sprite parts. |
-| `scripts/player/swim_controller.gd` | The `Player` controller: `body_angle` steering toward the swim/aim target, two-stage velocity smoothing, sprint, oxygen, stun, firing, reeling and upgrades. |
-| `scripts/player/spear_gun.gd` | Aims at the mouse and rolls the gun sprite smoothly with hysteresis when aiming left. |
+| `scripts/player/diver_visual.gd` | The `Visual` node: builds the rig, runs the fixed-step simulation, applies layered chest/pelvis pose leads, split core/limb water drag and inertia, kick surge and recoil/tether bracing, drives the muscles and flutter kick, places the gun, holds both hands on the gun, mirrors sprites and targets, and renders the 11 sprite parts. |
+| `scripts/player/swim_controller.gd` | The `Player` controller: `body_angle` steering spring toward the swim/aim target, thrust-and-drag acceleration with stroke surge and counter-heading scaling, glide/stun/carry/tether/reel speed shaping, weapon recoil and tether feedback, oxygen, stun, firing, reeling and upgrades. |
+| `scripts/player/spear_gun.gd` | Aims at the mouse, initializes its roll sign from the spawn rotation, and rolls the gun sprite smoothly with hysteresis when aiming left. |
 | `scenes/player.tscn` | Node hierarchy and textures that wire the four scripts together. |
 | `assets/player/processed/*.png` | The 11 cut body-part sprites (`torso`, `pelvis`, `head`, `leg_upper_1/2`, `leg_lower_1/2`, `arm_upper_1/2`, `arm_lower_1/2`). |
 | `assets/speargun/processed/speargun.png` | The spear gun sprite. |
@@ -297,126 +300,275 @@ gives `origin_base`, which is then rotated by `_body_angle` and passed to
 
 Every body is then configured for water:
 
-- `gravity_scale = WATER_GRAVITY_SCALE = 0.05` (a slight downward bias; the
+- `gravity_scale = WATER_GRAVITY_SCALE = 0.055` (a slight downward bias; the
   solver's own gravity is always `Vector2(0, 10)` screen-down);
-- `linear_damp = 4.5`, `angular_damp = 5.0`;
+- `linear_damp = WATER_LINEAR_DAMP = 4.2`, `angular_damp = WATER_ANGULAR_DAMP = 4.8`;
 - root forces pull the rig toward its swim pose, not hard-set it.
 
-### 4.2 Root springs: the "torso floats, limbs lag" feel
+### 4.2 Root springs and layered chest/pelvis leads
 
-Every fixed step, `_apply_root_controls()` pulls the chest and pelvis toward
-targets rotated by `body_angle`:
+Every fixed step, `_update_pose_leads(dt)` feeds rotations and side offsets
+into `_apply_root_controls()`, which pulls the chest and pelvis toward targets
+rotated by `body_angle`:
 
 | Control | Position KP / KD | Orientation KP / KD | Notes |
 | --- | --- | --- | --- |
-| `chest` | `110 / 16` | `130 / 16` | Main torso spring. |
-| `pelvis` | `55 / 10` | `130 * 0.55 / 16 * 0.55` | Softer position and orientation than chest, so the hips visibly trail the torso. |
+| `chest` | `118 / 17` | `145 / 18` | Main torso spring. |
+| `pelvis` | `64 / 11` | `145 * 0.62 / 18 * 0.62` | Softer position and orientation than chest, so the hips visibly trail the torso. |
 
 Position is a PD spring (`mass * (kp * pos_err - kd * vel) * strength`) and
 orientation is a torque PD (`inertia * (kp * angle_err - kd * ang_vel) * strength`).
 Because this is a force/torque, the torso and pelvis have inertia and settle
 with a natural overshoot/lag instead of snapping to the rest pose.
 
-You can see this lag clearly when the character accelerates, turns, or gets
-hit: the chest catches up first, the pelvis follows, and the legs trail from
-the hips and knees.
+The pose leads add a second layer above those springs:
 
-### 4.3 Water drag, flow drag and inertia
+- `_update_pose_leads()` converts the aim error, `turn_rate` and lateral
+  controller acceleration into `_chest_lead` (clamped `-0.16 .. 0.22 rad`,
+  responded at `9 /s`) and `_pelvis_lead` (clamped `±0.10 rad`, responded at
+  `8 /s`). Gains: `AIM_LEAD_GAIN = 0.14`, `TURN_LEAD_GAIN = 0.045`,
+  `ACCEL_LEAD_GAIN = 0.022`. The chest leans into aim, turn and acceleration;
+  the pelvis counter-leans against the turn and adds a kick wave
+  (`sin(stroke_phase * 2) * wave_amp * drive`, with `WAIST_WAVE_TREAD = 0.018`,
+  `SLOW = 0.035`, `FAST = 0.055`).
+- The target positions add a side-to-side body wave:
+  `BODY_CHEST_WAVE_M = 0.012`, `BODY_PELVIS_WAVE_M = 0.018`, plus a small
+  idle-breath drift of `0.0008 m * sin(ambient_time * 1.6)` when effort is
+  low. The wave terms are scaled by `effort_gate = effort * muscle_scale`, so
+  an idle diver breathes quietly while a sprinting one visibly undulates.
+
+You can see this layering clearly when the character accelerates, turns, or
+gets hit: the chest catches up first with its lean, the pelvis follows and
+counter-leans, and the legs trail from the hips and knees.
+
+### 4.3 Split core/limb water drag, inertia, kick surge and bracing
 
 The root springs do not replace the water; they sit on top of:
 
-- **Linear/angular damping** on every body (`4.5`, `5.0`) so motion is
+- **Linear/angular damping** on every body (`4.2`, `4.8`) so motion is
   viscous rather than springy forever.
-- **Flow drag** (`_apply_flow_drag`): if the player is moving, every body gets
-  a small backward force `-player_velocity / PX_PER_M * FLOW_DRAG * mass`
-  (`FLOW_DRAG = 1.6`). This makes the rig trail slightly behind the Player
-  origin when swimming.
-- **Inertia** (`_apply_inertia`): when the Player's velocity changes between
-  steps, the rig receives an opposite acceleration force
-  `-delta_v / dt * mass * INERTIA_FORCE_SCALE` (`0.30`), with the acceleration
-  clamped to `MAX_ACCEL = 30 m/s²`. Starting and stopping therefore makes the
-  body sway in the water.
+- **Motion-relative flow drag** (`_apply_water_forces`): every body receives
+  `-_parent_velocity_m * flow_k * mass`. Core bodies (`chest`, `pelvis`,
+  `head`) use `FLOW_DRAG_CORE = 1.55`; limbs use the higher
+  `FLOW_DRAG_LIMB = 2.15`, so hands and feet visibly trail the torso while
+  swimming.
+- **Acceleration inertia** in the same pass: every body also receives
+  `-_controller_accel_m * inertia_k * mass`, with `INERTIA_CORE = 0.24` and
+  `INERTIA_LIMB = 0.42`. The controller publishes its actual per-step
+  acceleration (after `move_and_slide()` and world-bound clamping, capped at
+  `ACCEL_CAPTURE_LIMIT = 2600 px/s²`); the rig converts it to metres and caps
+  it at `MAX_ACCEL = 32 m/s²`. Starting, stopping and turning therefore pull
+  the limbs behind the core.
+- **Kick surge** (`_apply_kick_drive`): while `_effort > 0.001` and the diver
+  is not mostly stunned, a two-per-cycle pulse
+  (`0.5 - 0.5 * cos(2 * stroke_phase)`) drives the pelvis forward along
+  `body_angle` and pushes the shins back:
+  `pelvis += forward * drive * mass`, `shin -= forward * drive * 0.55 * mass`,
+  where `drive = effort * muscle_scale * (0.30 + 0.70 * pulse) * 1.35 * (1 + 0.35 * sprint_blend)`
+  (`KICK_SURGE_ACCEL = 1.35`, `KICK_SURGE_SHIN_SCALE = 0.55`). This is the
+  subtle forward lurch with every stroke that complements the controller's
+  `stroke_surge`.
+- **Recoil and tether bracing**: when `fire_recoil` or `reel_tension` is
+  active, the chest and pelvis receive
+  `pull_dir * 1.8 * tether - aim_dir * 4.6 * recoil` per unit mass
+  (`TETHER_BRACE_ACCEL = 1.8`, `RECOIL_BRACE_ACCEL = 4.6`). `pull_dir` is the
+  smoothed `tether_direction` from the controller (pointing at the hooked
+  fish, falling back to the aim direction), so a taut line leans Raka toward
+  the fish while firing kicks him back along the barrel.
 
 ### 4.4 Stun
 
 `swim_controller.stun_timer > 0` makes `_muscle_scale` blend toward
-`STUN_MUSCLE = 0.07` at `STUN_BLEND = 10.0 / s`. Root strength has a floor of
+`STUN_MUSCLE = 0.06` at `STUN_BLEND = 9.0 / s`. Root strength has a floor of
 `STUN_ROOT_FLOOR = 0.10`, and muscle strength scales down with
 `_muscle_scale`, so limbs go limp and the body droops while still floating.
-The hand grip joints remain active, so Raka still visibly holds the gun while
-stunned.
+The controller also zeroes effort, stops advancing `stroke_phase` while
+stunned, and lets the heading angular velocity decay with `stun_turn_damp`
+while air drag slows the knockback (section 5). The hand grip joints remain
+active, so Raka still visibly holds the gun while stunned.
 
 ---
 
-## 5. Barotrauma-style steering in `swim_controller.gd`
+## 5. Swimming control in `swim_controller.gd`
 
-Two independent things create the Barotrauma feel: the body heading follows a
-spring, and velocity follows a slow two-stage filter that is especially slow
-when you try to move against your current body heading.
+The movement model is thrust-and-drag with a steering spring: the body heading
+follows a PD spring, the feet drive a target velocity with a stroke-rate surge,
+acceleration is throttled when input opposes the body heading, and releasing
+input lets the diver glide out on brake plus exponential drag. Every motion
+detail is published as a signal for the rig and audio.
 
 ### 5.1 Torso heading (`body_angle`)
 
 `_update_body_heading(delta, wish)`:
 
-1. If a movement key is held (`wish.length() > 0.05`), target angle is
+1. If the diver is stunned, `_body_angular_velocity` decays exponentially at
+   `stun_turn_damp = 5.5 / s`; `body_angle` keeps coasting and `turn_rate` is
+   still published (the stance spring is off while stunned).
+2. If a movement key is held (`wish.length() > 0.05`), target angle is
    `wish.angle()`.
-2. Otherwise (idle/aiming), `_aim_stance_angle()` picks `aim_angle ± 45°`,
-   whichever is closer to the current `body_angle` (ties pick the lower one).
-   So the diver idles at a diagonal, gun-ready stance instead of rotating
-   rigidly with the mouse.
-3. Apply a PD spring:
+3. Otherwise (idle/aiming), `_aim_stance_angle()` picks `aim_angle ± 45°`
+   (`idle_stance_offset = PI / 4`), whichever is closer to the current
+   `body_angle` (ties pick the lower one). So the diver idles at a diagonal,
+   gun-ready stance instead of rotating rigidly with the mouse.
+4. Apply a PD spring:
 
 ```gdscript
 var error := wrapf(target_angle - body_angle, -PI, PI)
 var strength := body_turn_strength_fast if sprinting else body_turn_strength
 strength *= speed_scale()
+if not wants_to_swim:
+    strength *= idle_turn_scale
 var torque := strength * error - body_turn_damping * _body_angular_velocity
 _body_angular_velocity = clampf(
-    _body_angular_velocity + torque * delta, -12.0, 12.0
+    _body_angular_velocity + torque * delta, -max_turn_rate, max_turn_rate
 )
 body_angle = wrapf(body_angle + _body_angular_velocity * delta, -PI, PI)
+turn_rate = _body_angular_velocity
 ```
 
-Defaults: `body_turn_strength = 30`, sprint `42`, damping `9`. `speed_scale()`
-is the ratio of the current upgraded swim/sprint speed to the base speed,
-clamped to `[0.5, 3.0]`, so faster fins also strengthen the swimming muscles.
-The angular velocity clamp (`±12 rad/s`) prevents instantaneous spins even
-under extreme input changes.
+Defaults: `body_turn_strength = 40`, sprint `body_turn_strength_fast = 56`,
+damping `12`, `max_turn_rate = 9.5 rad/s`, idle `idle_turn_scale = 0.82`.
+`speed_scale()` is the ratio of the current upgraded swim/sprint speed to the
+base speed, clamped to `[0.5, 3.0]`, so faster fins also strengthen the
+swimming muscles and steering. The angular velocity clamp prevents
+instantaneous spins even under extreme input changes.
 
-### 5.2 Two-stage velocity smoothing
+### 5.2 Thrust-and-drag acceleration
 
-In `_physics_process()` the movement code is:
+`_integrate_swimming(delta, wish)` replaces the old two-stage filter:
 
 ```gdscript
-_intended_velocity = _intended_velocity.lerp(target, _close_fraction(move_intent_close, delta))
-var close := velocity_close
-if moving:
-    var align := wish.normalized().dot(Vector2.from_angle(body_angle))
-    if align < off_heading_dot:
-        if align >= 0.0:
-            close = lerpf(reverse_close_max, velocity_close, align / off_heading_dot)
-        else:
-            close = lerpf(reverse_close_min, reverse_close_max, align + 1.0)
-velocity = velocity.lerp(_intended_velocity, _close_fraction(close, delta))
+if stun_timer > 0.0:
+    velocity = velocity.move_toward(Vector2.ZERO, water_brake * 0.7 * delta)
+    velocity *= exp(-stun_drag * delta)
+    target_velocity = Vector2.ZERO
+else:
+    var speed := _current_swim_speed()
+    var desired := wish * speed
+    if wish.length() > 0.05:
+        desired = _apply_stroke_surge(desired)
+        var align := wish.normalized().dot(Vector2.from_angle(body_angle))
+        var steer_gain := lerpf(counter_accel_scale, 1.0, smoothstep(-0.35, 0.55, align))
+        var accel := swim_accel * steer_gain
+        if sprinting:
+            accel *= 1.0 + sprint_accel_bonus
+        accel *= clampf(speed_scale(), 0.75, 1.35)
+        velocity = velocity.move_toward(desired, accel * delta)
+    else:
+        velocity = velocity.move_toward(Vector2.ZERO, water_brake * delta)
+        velocity *= exp(-glide_drag * delta)
+    target_velocity = desired
+move_and_slide()
+# clamp position to world_bounds and zero blocked velocity components
+acceleration = (velocity - previous_velocity) / maxf(delta, 0.0001)
+# capped at ACCEL_CAPTURE_LIMIT = 2600 px/s²
 ```
 
-with `move_intent_close = 0.216`, `velocity_close = 0.40`,
-`reverse_close_max = 0.10`, `reverse_close_min = 0.01`, and
-`off_heading_dot = 0.35`. `_close_fraction(per_tick, delta)` turns a per-tick
-blend factor into a frame-rate independent one:
-`1 - pow(1 - clamp(per_tick, 0.0001, 0.9999), delta * 60)`.
+Defaults: `swim_speed = 132`, `sprint_speed = 225`, `swim_accel = 520`,
+`counter_accel_scale = 0.34`, `sprint_accel_bonus = 0.24`,
+`water_brake = 255`, `glide_drag = 1.65`, `stun_drag = 2.35`. The alignment
+term runs from `counter_accel_scale` (34% acceleration when pushing against
+the body heading) up to full acceleration once the input is aligned with the
+torso, so turnarounds feel heavy and the body leads into the new direction.
+Sprinting adds thrust acceleration as well as top speed. Releasing input
+first brakes at `water_brake` then exponentially drags to rest, giving a
+smooth glide. After `move_and_slide()` the actual velocity change is saved in
+`acceleration` (including collisions and world-bound clamps) so the rig's
+inertia force reflects real motion, not intent.
 
-The result: pressing a new direction changes your *intention* first, then the
-actual velocity catches up; if the new direction is far from where the body is
-facing, the velocity closes only 1–10% of the gap per tick, so turnarounds are
-heavy and floaty like Barotrauma. Sprinting uses the faster `swim_speed` /
-`sprint_speed` and a stronger heading spring, while `moving`, `sprinting`,
-`stun_timer` and `speed_scale()` are read by `diver_visual.gd` to choose kick
-tempo, amplitude and muscle strength.
+`_current_swim_speed()` composes every speed modifier:
 
-The controller also handles carry-weight slowdown, oxygen drain, the spear
-fire/reel states, flashlight battery and camera behavior; those do not change
-the ragdoll architecture.
+```gdscript
+var speed := sprint_speed if sprinting else swim_speed
+speed *= clampf(1.0 - carry_weight * 0.06, 0.55, 1.0)
+if move_input.y < -0.05 and carry_weight > 0.0:
+    speed *= 0.85
+var tension := _current_tether_tension()
+if tension > 0.0:
+    speed *= 1.0 - tension * 0.34
+if reeling and spear_state == SpearState.HOOKED and hooked_fish != null:
+    speed *= 0.88
+```
+
+Carry weight (`carry_weight_slowdown = 0.06` per kg, floor `0.55`) slows
+swimming and slows upward swimming an extra 15% when loaded; taut tether
+(`tether_slowdown = 0.34`) slows proportionally to tension; reeling a hooked
+fish costs another 12% (`reel_move_scale = 0.88`). During stun, input is
+ignored, braking is `0.7 * water_brake`, and `stun_drag` bleeds off knockback
+from `bump()`.
+
+Stroke surge multiplies the target velocity twice per kick cycle:
+
+```gdscript
+var power := 0.5 - 0.5 * cos(2.0 * stroke_phase)
+var effort_gate := 0.35 + 0.65 * clampf(_effort_smooth, 0.0, 1.0)
+var factor := 1.0 + stroke_surge * (2.0 * power - 1.0) * effort_gate
+return desired * factor
+```
+
+With `stroke_surge = 0.16`, the target oscillates ±16% at full effort around
+the nominal speed (mean factor 1), giving a visible pulse on top of the
+average speed.
+
+### 5.3 Stroke cycle and published signals
+
+`_update_stroke(delta, moving, sprinting)` owns the kick cadence:
+
+- **Kick rates** (`kick_rate_tread = 0.50`, `kick_rate_swim = 1.15`,
+  `kick_rate_sprint = 1.85` Hz) blend at `stroke_rate_response = 6 /s`.
+- **Effort** blends at `effort_attack = 8 /s` when rising and
+  `effort_release = 4.5 /s` when falling: target is `0` while stunned or
+  idle, `0.55` while moving, `1.0` while sprinting, and `0.22` while reeling
+  a hooked fish without movement input.
+- `stroke_phase` advances by `TAU * stroke_rate * delta`, wrapped to
+  `[0, TAU)`; it freezes while stunned.
+- `bump()`, `_locked_tick()` and `_integrate_swimming()` keep the published
+  `move_input`, `target_velocity`, `acceleration` and movement flags in sync
+  with the actual state.
+
+Fields exposed by `SwimController` for the rig, audio and HUD:
+
+| Field | Meaning |
+| --- | --- |
+| `body_angle`, `turn_rate` | Torso heading (rad) and angular velocity (rad/s). |
+| `move_input`, `target_velocity`, `acceleration` | Current wish vector, desired velocity and measured acceleration (px/s²); consumed by `diver_visual.gd`. |
+| `stroke_phase`, `stroke_rate`, `swim_effort` | Kick cycle phase (rad), smoothed cadence (Hz) and effort `0..1`. |
+| `fire_recoil` | `1.0` at firing, decays exponentially at `recoil_decay = 12 /s`. |
+| `reel_tension` | Smoothed `0..1` tether tension readout (`8 /s` response). |
+| `tether_direction` | Unit vector from gun muzzle toward the hooked fish, or zero when not hooked. |
+| `moving`, `sprinting`, `reeling`, `stun_timer`, `locked` | State flags read externally (fish/monster AI, HUD, rig). |
+| `velocity`, `depth`, `zone`, `oxygen`, `oxygen_max`, `light_battery` | Movement/run state used by world systems and HUD. |
+
+### 5.4 Weapon feel, tether feedback and camera
+
+- **Firing:** `_shoot_spear()` is blocked while locked, stunned, while the
+  spear is not `READY`, or when the muzzle is above the water surface. On a
+  valid shot it sets `spear_state = FLYING`, pushes the player back with
+  `velocity -= aim * recoil_impulse` (`42 px/s`), and sets
+  `fire_recoil = 1.0`; `_decay_feedback()` relaxes it to zero every physics
+  step. The rig reads `fire_recoil` for its recoil brace and arm stiffening.
+- **Tether:** `_update_hooked()` grows `line_length` by the fish's
+  `line_pull * pull_multiplier`, lets reeling shorten it at `reel_speed`, and
+  clamps the fish to the line. `_update_tether_readout()` computes raw
+  tension `(distance / line_length - 0.72) / 0.28` clamped to `0..1`, adds the
+  `0.25` base and a `0.88` floor while reeling, smooths at `8 /s`, and points
+  `tether_direction` from the muzzle at the fish. The rig uses this for its
+  tether brace and lean.
+- **Camera:** `_update_camera()` looks ahead along actual velocity:
+  `look = (clamp(vx / base_sprint, -1, 1) * camera_look_ahead_x,
+  clamp(vy / base_sprint, -1, 1) * camera_look_ahead_y)` with `34 px` and
+  `18 px` defaults, smoothed at `3.2 /s` horizontally and `2.6 /s`
+  vertically. Near the surface the vertical offset blends from
+  `camera_offset_y = -46` to `camera_lookup_offset_y = -320` across
+  `camera_lookup_distance = 190`. Sprinting zooms toward
+  `camera_zoom_sprint = 0.82` from the base `0.85` at
+  `camera_zoom_response = 2.4 /s`.
+- `locked` stops movement, input, firing and bump, brakes velocity quickly in
+  `_locked_tick()`, and keeps rig signals updated so the pose still settles.
+- Carry weight, oxygen drain/refill/depth multipliers, zones, flashlight
+  battery/flicker, spear flight/hook/return/landing, audio cues and upgrades
+  keep their existing gameplay contracts; only the motion model and feedback
+  signals were redesigned.
 
 ---
 
@@ -435,7 +587,7 @@ Instead it computes target joint angles with IK and drives the joints with PD
 2. Computes relative angle and relative angular velocity
    `b.ang_vel - a.ang_vel`.
 3. Computes a PD torque `strength * i_eff * (kp * err - kd * rel_vel)` and
-   clamps it to `i_eff * MAX_JOINT_ACCEL` (`180 rad/s²` equivalent).
+   clamps it to `i_eff * MAX_JOINT_ACCEL` (`190 rad/s²` equivalent).
 4. Applies equal and opposite torques to bodies A and B.
 
 Important detail: when `joint.limit_enabled` is true, the code does **not**
@@ -445,21 +597,28 @@ Only unlimited joints wrap the error.
 
 ### 6.2 Flutter kick
 
-`_update_kick_cycle()` advances `_leg_cycle` at a rate selected by state:
+The controller owns the cadence: `stroke_phase` advances at `stroke_rate`
+(`0.50 / 1.15 / 1.85 Hz` for tread/swim/sprint, section 5.3) and
+`diver_visual.gd` only chooses the shape from `swim_effort` and
+`_sprint_blend`:
 
-| State | `KICK_RATE` (Hz) | Sway (m) | Reach fraction | Retract (m) | Waist wave (rad) |
+| State | Sway `KICK_SWAY_*` (m) | Reach `KICK_REACH_*` | Retract `KICK_RETRACT_*` (m) | Extend `KICK_EXTEND_*` (m) | Waist wave `WAIST_WAVE_*` (rad) |
 | --- | --- | --- | --- | --- | --- |
-| Idle / tread | `0.47` | `0.10` | `0.965` | `0.045` | `0.02` |
-| Moving (slow) | `1.17` | `0.16` | `0.975` | `0.04` | `0.04` |
-| Sprinting | `1.85` | `0.22` | `0.972` | `0.085` | `0.06` |
+| Idle / tread | `0.10` | `0.93` | `0.07` | `0.005` | `0.018` |
+| Moving (slow) | `0.16` | `0.942` | `0.05` | `0.012` | `0.035` |
+| Sprinting | `0.22` | `0.932` | `0.095` | `0.02` | `0.055` |
 
-For each leg with `phase = _leg_cycle + (PI if side == 0 else 0)`:
+`_apply_muscles()` interpolates those rows with `swim_blend =
+smoothstep(0.0, 0.55, drive)` and then `_sprint_blend`. For each leg with
+`phase = stroke_phase + (PI if side == 0 else 0)`:
 
 ```gdscript
 var swing := sin(phase)
+var power := maxf(swing, 0.0)
+var recovery := maxf(-swing, 0.0)
 var sway := swing * sway_amp
-var lift := maxf(0.0, -swing)
-var reach := (LEG_UPPER_LEN + LEG_LOWER_LEN) * (reach_frac - retract * lift)
+var reach := LEG_TOTAL_LEN * (reach_frac + extend * power - retract * recovery)
+reach -= LEG_TOTAL_LEN * 0.018 * _tether * recovery
 var leg_angles := _leg_ik(Vector2(sway, reach))
 ```
 
@@ -477,11 +636,14 @@ var knee_rel := wrapf(shin_rel - hip_rel, -PI, PI)
 ```
 
 Those two angles are fed to `_muscle_joint` for `hip_side` and `knee_side`
-with `LEG_KP = 90`, `LEG_KD = 10`, and strength multiplied by
-`clamp(speed_mult, 0.6, 1.7) * muscle`. Opposite phases on the two sides give
-an alternating flutter kick; the retract term pulls the foot in during the
-power stroke, which bends the knee naturally instead of swinging a straight
-leg. The `waist` target adds a small body wave synced to `_leg_cycle`.
+with `LEG_KP = 98`, `LEG_KD = 11`. Leg strength is
+`muscle * clamp(_controller_speed_scale, 0.6, 1.7) * (0.62 + 0.38 * max(drive, 0.25)) * (1 + 0.20 * sprint_blend + 0.10 * tether)`.
+Opposite phases on the two sides give an alternating flutter kick; the
+`power` term stretches the reach on the downstroke, the `recovery` term
+retracts the foot to bend the knee on the upstroke, and a taut tether
+shortens the recovery reach by a further 1.8% for a braced, less splashy
+kick. The controller's surge and the visual's kick drive (section 4.3) add
+the matching body pulse.
 
 ### 6.3 Arms and hands
 
@@ -496,19 +658,26 @@ target, chest.angle, shoulder_j, elbow_j)`:
   total limit violation with `_joint_limit_violation()`, and picks the
   solution with the least violation. If both are equally feasible, it picks
   the one whose elbow points more toward the belly.
-- The shoulder and elbow joint targets are then driven by `ARM_KP = 120`,
-  `ARM_KD = 12`.
+- The shoulder and elbow joint targets are then driven by `ARM_KP = 132`,
+  `ARM_KD = 13`, with strength boosted by
+  `1.0 + 0.32 * recoil + 0.16 * tether + 0.08 * sprint_blend` so the arms
+  visibly brace on recoil and tether tension and tighten slightly in a sprint.
 
 The same `_arm_ik` result is also used for the instant "re-pose" on flip or
 very fast aim jumps described in the next section.
 
-### 6.4 Neck and head
+### 6.4 Waist, neck and head
+
+The waist muscle target is `_chest_lead - _pelvis_lead` clamped to
+`±0.34 rad`, driven with `WAIST_KP = 104`, `WAIST_KD = 13`. This links the
+layered chest/pelvis leads into the actual waist joint so the torso bend is
+visible in the body, not only in root springs.
 
 The head keeps looking along the aim direction. With `aim_angle =
 _aim_angle()`, the chest-to-head target is `aim_angle + BASE_TORSO_ANGLE`
 when facing right, or mirrored as `2 * _body_angle + BASE_TORSO_ANGLE -
 aim_angle` when flipped. The difference from the current chest angle becomes
-the `neck` muscle target with `NECK_KP = 55`, `NECK_KD = 9`, so the head lags
+the `neck` muscle target with `NECK_KP = 62`, `NECK_KD = 10`, so the head lags
 softly behind the cursor instead of snapping.
 
 ---
@@ -544,10 +713,11 @@ _chest_mid_local = shoulder_anchor + Vector2(0.0, -HOLD_FORWARD_PX / PX_PER_M)
 The arm length (`0.30 + 0.32 = 0.62 m`) and shoulder placement were chosen so
 that both hand points remain reachable from this fixed midpoint for every
 360° aim angle and both mirror signs. The pose study found a worst-case
-feasibility margin of about `17.8°`, and the integration and stress tests
-stayed above `14°` even under instant 180° aim jumps. If you move the hold
-midpoint farther forward, shorten the arms, or widen the hand separation,
-check reachability over a full aim circle again.
+feasibility margin of about `17.8°`; the current stress and mixed-state
+harnesses stay above `12.6°` even under instant 180° aim jumps, rapid flips,
+stun, firing and reeling. If you move the hold midpoint farther forward,
+shorten the arms, or widen the hand separation, check reachability over a
+full aim circle again.
 
 ### 7.2 The per-step hand-hold sequence
 
@@ -608,10 +778,11 @@ arms follow the gun without the gun being pulled around by the torso.
 One timing consequence is intentional: the gun midpoint uses the chest pose
 from before `_doll.step()`, while the rendered chest uses the post-step pose.
 In calm motion the difference is under a pixel; during the fastest tested turns
-it peaked at about `2.06 px`. The hand gap stays at `0.000 px`. If you try to
-"fix" that by snapping the gun to the post-step chest without also moving the
-hand targets and re-solving the grips, the hands will trail the gun by the
-same amount. Keep the gun and targets computed from the same pose.
+it peaked at about `4.23 px` (and `3.17 px` across the 944-frame mixed run).
+The hand gap stays around `0.00008 px`. If you try to "fix" that by snapping
+the gun to the post-step chest without also moving the hand targets and
+re-solving the grips, the hands will trail the gun by the same amount. Keep
+the gun and targets computed from the same pose.
 
 ### 7.3 Why the closed-form 34 px midpoint is safe
 
@@ -624,12 +795,15 @@ with a worst-case joint margin of about `17.8°` in the pose study. The current
 headless integration and stress runs confirmed:
 
 - smooth aim up to `2880°/s` (48°/frame), full heading flips, sprint, slow and
-  idle: `0.000 px` hand gap, minimum arm margin about `16.8°`;
-- instant aim jumps of `10°` up to `180°` every `0.2 s` (and `90°/180°` every
-  `0.05 s`): `0.000 px` hand gap, minimum arm margin `14.8°`, no joint-limit
-  violations;
-- 888-frame real-player integration including stun, fire and reel:
-  `max_gap = 0.000`, `min_arm_margin = 14.9°`, `max_gun_mid_err = 2.058 px`.
+  idle: `0.00009 px` hand gap, minimum arm margin `12.63°`;
+- instant aim jumps of `10°` up to `180°` every `0.1 s`: `0.00008 px` hand
+  gap, minimum arm margin `17.20°`, no joint-limit violations;
+- rapid reversals with 38 flips over 480 frames while aiming all over:
+  `0.00008 px` hand gap, minimum arm margin `16.54°`;
+- 944-frame mixed-state real-player run (stun, instant jumps, sprint, idle,
+  fire/reel/tether, locked): `max_gap = 0.000084 px`,
+  `max_gap_phys = 0.000080 px`, `min_arm_margin = 13.777°`,
+  `min_joint_margin = -0.003°`, `max_gun_mid_err = 3.171 px`.
 
 ### 7.4 Smooth gun roll in `spear_gun.gd`
 
@@ -640,7 +814,9 @@ the gun at the exact frame you cross vertical, which makes the hand targets
 jump and can yank the arms.
 
 Instead `spear_gun.gd` keeps a sign with hysteresis and exponentially smooths
-`scale.y`:
+`scale.y`; `_update_roll(delta)` is split out so tests can drive it without
+mouse events, and `_ready()` initializes the sign from the spawn rotation so a
+gun spawned facing left does not spend its first frames rolling over:
 
 ```gdscript
 const ROLL_DEADZONE := 0.12   # about 6.9 degrees either side of vertical
@@ -648,10 +824,21 @@ const ROLL_RESPONSE := 24.0
 
 var _roll_sign := 1.0
 
+func _ready() -> void:
+    var c := cos(rotation)
+    if c < -0.001:
+        _roll_sign = -1.0
+    elif c > 0.001:
+        _roll_sign = 1.0
+    scale.y = _roll_sign
+
 func _process(delta: float) -> void:
     var to_mouse := get_global_mouse_position() - global_position
     if to_mouse.length() > 0.5:
         rotation = to_mouse.angle()
+    _update_roll(delta)
+
+func _update_roll(delta: float) -> void:
     var c := cos(rotation)
     if c > ROLL_DEADZONE:
         _roll_sign = 1.0
@@ -669,9 +856,14 @@ Behavior:
   does not chatter.
 - `scale.y` moves exponentially toward the sign (about 95% in 8 frames at
   60 fps); a full 180° cursor jump never snaps `scale.y` in a single frame.
-- A direct test of the real `_process()` produced exact per-frame step
-  `0.6594` (the theoretical bound `2 * (1 - exp(-24/60))` from +1 to -1),
-  zero aim error, and held valid sign through jitter at 87°/93°.
+- The direct `spear_gun.gd` harness drives both `_update_roll()` and real
+  mouse events through `_process()`: sweeping up in 2° steps flips once at
+  `98°`, holds the sign at exact vertical and through `87..93°` jitter, and
+  flips back once at `82°` on the way down; the maximum roll step equals the
+  theoretical bound `2 * (1 - exp(-24/60)) = 0.65936`; an instant 180° flick
+  steps `1.0 -> 0.34064 -> -0.10134` (exact exponential); real mouse motion
+  aims right/down/left/up within `0.01°`; and spawned left/right guns start
+  with signs `-1` and `+1` respectively.
 
 `aim_direction()` returns `Vector2.RIGHT.rotated(rotation)`. Because the gun
 is a sibling of `Visual` and placed by `Visual` each step, `swim_controller`
@@ -688,16 +880,22 @@ For one fixed `1 / 60 s` simulation substep in `Visual._process()`:
 1. Read body_angle from Player (fallback: gun rotation).
 2. _apply_flip(body_angle) -> update _flip_sign and _flip_xf.
 3. _control_step(FIXED_DT):
-   a. Read stun_timer, sprinting, moving, speed_scale from Player.
-   b. Blend _muscle_scale toward STUN_MUSCLE when stunned.
-   c. Set solver gravity screen-down; advance _leg_cycle by state.
-   d. Apply inertia and flow drag forces.
-   e. Apply chest/pelvis root springs toward rotated rest pose.
+   a. _read_controller(): read stun_timer, sprinting, moving, speed_scale,
+      velocity, turn_rate, fire_recoil, reel_tension, tether_direction,
+      stroke_phase, stroke_rate, swim_effort and acceleration; blend
+      _muscle_scale, _effort and _sprint_blend; smooth tether direction.
+   b. _update_pose_leads(): aim/turn/acceleration chest lead, counter-lean
+      pelvis lead and kick wave.
+   c. Set solver gravity screen-down; _apply_water_forces(): split core/limb
+      flow drag and inertia, plus recoil/tether brace.
+   d. _apply_kick_drive(): two-per-cycle pelvis/shins surge along body_angle.
+   e. _apply_root_controls(): chest/pelvis root springs toward rotated rest
+      pose plus side wave and idle breath, scaled by muscle/root floor.
    f. _update_gun_hold(): place gun from pre-step chest pose, compute hand targets.
    g. If flip changed or aim jumped > AIM_SNAP_ANGLE, _pose_physics_arms(targets).
    h. _update_grips(targets): pin forearm hand points to targets.
-   i. _apply_muscles(targets, sprinting, moving, speed_mult):
-      waist wave, neck/head aim, arm IK PD, alternating leg flutter IK PD.
+   i. _apply_muscles(targets): waist/neck lead, arm IK PD (boosted by
+      recoil/tether/sprint), alternating leg flutter IK PD with kick shape.
 4. _doll.step(FIXED_DT): PBD integrate + 24 joint/limit iterations + velocity update.
 5. _render_rig(): place all 11 sprites using body pose, rot_offset, BODY_SCALE,
    and _flip_xf.
@@ -709,7 +907,8 @@ once. This keeps the physics deterministic at 60 Hz even if a frame hitches.
 At normal 60 fps it runs exactly one substep per frame.
 
 `SwimController._physics_process()` runs separately at the physics rate and
-updates `body_angle`, `velocity`, `sprinting`, `moving`, `stun_timer` and
+updates `body_angle`, `turn_rate`, `velocity`, `acceleration`, stroke/effort
+state, recoil/tether feedback, `sprinting`, `moving`, `stun_timer` and
 upgrade effects. `Visual` reads those properties; it never writes back to the
 controller. The gun's `_process()` runs before `Visual` in the frame because
 of `process_priority = 1` on `Visual`.
@@ -730,16 +929,22 @@ This is the practical build order for a new character or a fresh project:
    `_build_sprites()`. Assign z-indices and `rot_offset` exactly as listed in
    section 3. Use `_render_rig()` with `PX_PER_M = 80`, `BODY_SCALE = 0.08`
    and `_flip_xf`; never set `scale.x = -1` on the rig root.
-4. **Add the water controls** to `_control_step()`: root chest/pelvis PD
-   springs, linear/angular damping, flow drag, velocity-change inertia, and
-   stun muscle/root scaling.
-5. **Add `SwimController` steering**: `body_angle` spring toward movement or
-   idle aim stance, then two-stage velocity smoothing with the off-heading
-   slow-down. Expose `sprinting`, `moving`, `stun_timer`, `speed_scale()` and
-   `velocity` for the visual script to read.
+4. **Add the water controls** to `_control_step()`: layered chest/pelvis leads,
+   root PD springs, linear/angular damping, split core/limb flow drag and
+   acceleration inertia, kick surge, recoil/tether bracing, and stun
+   muscle/root scaling.
+5. **Add `SwimController` movement**: `body_angle` steering spring toward
+   movement or idle aim stance, thrust-and-drag target velocity with
+   counter-heading acceleration scaling, stroke cadence/surge and glide drag,
+   stun/carry/tether/reel speed shaping, and recoil/tether feedback. Expose
+   `sprinting`, `moving`, `stun_timer`, `speed_scale()`, `velocity`,
+   `acceleration`, `turn_rate`, `stroke_phase`, `stroke_rate`, `swim_effort`,
+   `fire_recoil`, `reel_tension`, `tether_direction` and `body_angle` for the
+   visual script to read.
 6. **Add limb IK and muscles**: `_arm_ik` with limit-aware elbow choice,
    `_leg_ik` with knee on the belly side, `_muscle_joint` with clamped limits,
-   alternating kick phases, waist wave, and head tracking.
+   alternating kick phases and shape per effort/sprint, waist lead, and head
+   tracking.
 7. **Add the gun hold**: define the three gun points, compute
    `_chest_mid_local` from the shoulder anchor, implement `_update_gun_hold`,
    create grips with `add_grip_local` on the forearms, update those grips every
@@ -747,11 +952,13 @@ This is the practical build order for a new character or a fresh project:
    re-pose arms on flip changes or aim jumps over `0.85 rad`.
    Start with `HOLD_FORWARD_PX = 34` and verify the hand targets stay within
    arm reach for all 360°.
-8. **Add `spear_gun.gd`**: mouse aim, `scale.y` roll with deadzone `0.12` and
-   exponential response `24`, and `aim_direction()`.
+8. **Add `spear_gun.gd`**: mouse aim, spawn-rotation roll initialization,
+   `scale.y` roll with deadzone `0.12`, exponential response `24` and
+   `aim_direction()`.
 9. **Wire firing/reeling/upgrades** only through the controller; visual play
-   only needs the existing input/readiness states. Reeling and firing do not
-   need to detach the hands or change the rig.
+   only needs the published signals and read states. Reeling and firing do not
+   detach the hands or change the rig, but feed the recoil/tether braces and
+   arm stiffening.
 10. **Test with the checks in section 10** before tuning anything.
 
 ---
@@ -791,60 +998,92 @@ Useful numeric metrics to add to your own test scene or debug print:
   `distance(hand_visual, gun_point_visual)`, where
   `hand_visual = _flip_xf * ((fore.pos + Vector2(0, 0.15).rotated(fore.angle)) * 80)`
   and `gun_point_visual = gun.transform * (SUPPORT_POINT or GRIP_POINT)`.
-  Target: `< 0.05 px`, current build: `0.000 px`.
+  Target: `< 0.05 px`, current build: `~0.000084 px`.
 - **physical grip gap (px):** distance between the forearm hand point and
   `doll.joint_world_anchor(grip_joint)` times `80`. Target: `< 0.05 px`,
-  current: `0.000 px`.
+  current: `~0.000080 px`.
 - **arm joint margin (deg):** for both shoulders and elbows,
   `min(rel - lower, upper - rel)` in degrees. Target: never negative, and
-  comfortable if above about `5°`. Current build stays around `14–19°`.
+  comfortable if above about `5°`. Current build stays above `12.6°` in the
+  stress runs and `13.8°` in the mixed-state run.
 - **other joint margin (deg):** same formula for waist, neck, hips and knees.
-  Current tests show `~0.0°` at worst (touching limits briefly during deep
+  Current tests show `-0.006°` at worst (touching limits briefly during deep
   poses is fine; staying negative means a constraint is being violated).
 - **gun midpoint error (px):** distance between the gun midpoint
   (`gun.transform * GUN_MID_POINT`) and the post-step chest hold point.
-  Expect up to roughly `2 px` during violent turns and under `1 px` normally.
-  This is the expected one-substep lag; hand gap must remain zero.
+  Expect up to roughly `4.3 px` during violent turns and under `1 px`
+  normally. This is the expected one-substep lag; hand gap must remain zero.
 
 The exact test results from the current build:
 
 ```text
-Headless stress harness (fixed 60 fps):
-  smooth aim 90..2880 deg/s, flips, sprint: max_gap 0.000px, min_arm 16.8..18.9deg
-  instant 10..180deg jumps at 0.2s cadence: max_gap 0.000px, min_arm 17.2..24.8deg
-  instant 90/180deg jumps at 0.05s cadence: max_gap 0.000px, min_arm 14.8deg
+Headless stress harness (fixed 60 fps, 1500 frames over 3 scenarios, fails 0):
+  scenario 1 (720 frames: 48deg/frame continuous aim sweep, right/sprint/
+    left/up/down/idle state changes, 1 flip): max_gap 0.000088px,
+    min_arm 12.63deg, min_joint -0.0021deg, max_mid_err 4.233px
+  scenario 2 (300 frames: instant 10..180deg aim jumps every 0.1s):
+    max_gap 0.000083px, min_arm 17.20deg, min_joint -0.0039deg,
+    max_mid_err 2.136px
+  scenario 3 (480 frames: reversals every 0.2s + sweeping aim, 38 flips):
+    max_gap 0.000084px, min_arm 16.54deg, min_joint -0.0065deg,
+    max_mid_err 2.836px
 
-Headless real player scene + input steering + fire/reel integration:
-  888 frames, all heading flips: max_gap 0.000px, min_arm 14.9deg,
-  max_gun_mid_err 2.058px, gap_frames 0, fails 0
+Headless mixed-state rig integration (944 frames, 22 checks, fails 0):
+  continuous aim sweep, sprint/slow/idle, stun bump, instant 90/180deg jumps,
+  live shot + recoil + dummy-fish hook + tether + reel/land, locked state
+  4 facing flips; max_gap_vis 0.000084px, max_gap_phys 0.000080px,
+  min_arm 13.777deg, min_joint -0.0032deg, max_mid_err 3.171px,
+  max_body_speed 7.08, max_body_ang 26.70rad/s
 
-Final mixed scene check (875 frames: continuous aim sweep, all heading flips,
-sprint/slow/idle, stun, fire/reel, 90deg instant jumps):
-  max_gap 0.000px, max_gap_phys 0.000px, min_arm 14.3deg,
-  min_joint ~0.0deg, max_gun_mid_err 1.939px, fails 0
+Headless movement/controller test (79 checks, fails 0):
+  idle stance -44.9deg, tread 0.50Hz, effort 0; normal 85% speed in 13 frames,
+  avg 132.10 vs 132.00, effort 0.550, kick 1.15Hz; sprint avg 223.24 vs 225,
+  effort 1.000, kick 1.85Hz; glide 203.54 -> 89.79px/s in 15 frames and
+  settles to 0.00; reverse gain 23.6 vs same-direction 69.3px/s in 8 frames,
+  turnaround turn_rate -7.68rad/s, completes at -117.3px/s; stun knockback
+  -160 -> -84.0px/s after 10 frames then control resumes; shot recoil
+  vx=-42.0, fire_recoil 1.0 -> 0.301 after 6 frames; hooked tether target
+  85.54px/s, actual avg 78.01; carry 5kg speed 92.40, upward 78.54; oxygen,
+  zones, upgrades, flashlight, locked/bounds and Upgrades autoload all pass
 
-Direct SpearGun._process test (real mouse input events):
-  sweep up: 1 flip at 98deg, deadzone holds + at 90deg, max step 0.6594
-  sweep down: 1 flip at 82deg, sign@90=-1, sign@84=-1, sign@82=+1
-  deadzone jitter 87..93deg: sign unchanged
-  180deg instant flip: scale.y 1 -> 0.34063 -> -0.10135 exact exponential
+Headless smoke check:
+  bodies=11, joints=12 (10 revolute + 2 grip), initial gap 0.000078px;
+  after 60 frames swimming right: pos=(116.856, 0), vel=(141.194, 0),
+  body_angle=-0.0020, gap 0.000077px
+
+Direct SpearGun harness (22 checks, fails 0):
+  _update_roll 2deg sweeps: up flips once at 98deg, holds at 90deg and
+    87..93deg jitter, down flips once at 82deg; max step 0.65936 = bound;
+    180deg flick scale.y 1 -> 0.34064 -> -0.10134 exact exponential
+  real mouse events through _process: right/down/left/up aim within 0.01deg;
+    real mouse 180deg flick first frame scale.y 0.34064, second -0.10134
+  spawn rotation: left starts sign -1/scale -1, right starts sign +1/scale +1
 ```
 
 ### 10.2 Tuning table
 
 | Constant(s) | Where | Effect / guidance |
 | --- | --- | --- |
-| `CHEST_POS_KP/KD`, `PELVIS_POS_KP/KD`, `ORIENT_KP/KD`, `PELVIS_ORIENT_SCALE` | `diver_visual.gd` | Root spring stiffness and lag. Higher = tighter body, lower = floatier. Keep pelvis softer than chest for the Barotrauma torso/pelvis lag. |
-| `WATER_LINEAR_DAMP`, `WATER_ANGULAR_DAMP`, `FLOW_DRAG`, `INERTIA_FORCE_SCALE`, `MAX_ACCEL` | `diver_visual.gd` | Water drag and flow/inertia feel. More damping makes limbs stop sooner; larger drag/inertia makes the rig trail the Player more. |
+| `CHEST_POS_KP/KD`, `PELVIS_POS_KP/KD`, `ORIENT_KP/KD`, `PELVIS_ORIENT_SCALE` | `diver_visual.gd` | Root spring stiffness and lag. Higher = tighter body, lower = floatier. Keep the pelvis softer than the chest for torso/pelvis lag. |
+| `AIM_LEAD_GAIN`, `TURN_LEAD_GAIN`, `ACCEL_LEAD_GAIN`, `LEAD_RESPONSE`, `PELVIS_LEAD_RESPONSE`, `CHEST_LEAD_MIN/MAX`, `PELVIS_LEAD_LIMIT` | `diver_visual.gd` | Layered chest/pelvis lean from aim, turn rate and lateral acceleration. Raise gains for more expressive leaning; keep clamps so the waist stays inside its limits. |
+| `WATER_LINEAR_DAMP`, `WATER_ANGULAR_DAMP`, `FLOW_DRAG_CORE/LIMB`, `INERTIA_CORE/LIMB`, `MAX_ACCEL` | `diver_visual.gd` | Water drag and flow/inertia feel. More damping makes limbs stop sooner; larger flow drag/inertia makes the rig trail the player and exaggerates limb lag. |
+| `KICK_SURGE_ACCEL`, `KICK_SURGE_SHIN_SCALE` | `diver_visual.gd` | Per-stroke forward lurch: pelvis moves with the body direction, shins push back. Higher = stronger body pulse in sync with the controller's `stroke_surge`. |
+| `RECOIL_BRACE_ACCEL`, `TETHER_BRACE_ACCEL` | `diver_visual.gd` | Body brace per unit `fire_recoil` / `reel_tension`. Higher = more visible kickback and line lean. |
+| `BODY_CHEST_WAVE_M`, `BODY_PELVIS_WAVE_M`, `WAIST_WAVE_*` | `diver_visual.gd` | Kick wave and body undulation amplitude. Raising these makes swimming wigglier; the waist wave is scaled by effort. |
 | `WAIST_KP/KD`, `NECK_KP/KD`, `ARM_KP/KD`, `LEG_KP/KD`, `MAX_JOINT_ACCEL` | `diver_visual.gd` | Softness and top torque of each muscle group. Raise for tighter, snappier tracking; lower for floppier limbs. `MAX_JOINT_ACCEL` caps how violent a correction can be. |
-| `KICK_RATE_*`, `KICK_SWAY_*`, `KICK_REACH_*`, `KICK_RETRACT_*`, `WAIST_WAVE_*` | `diver_visual.gd` | Flutter speed and shape per state. Keep the reach target inside the leg length (`0.84 m`) minus the small clamp margin; excessive reach forces a straight knee and loses the kick shape. |
+| `KICK_SWAY_*`, `KICK_REACH_*`, `KICK_RETRACT_*`, `KICK_EXTEND_*` | `diver_visual.gd` | Flutter shape per state. Keep the reach target inside the leg length (`0.84 m`) minus the small clamp margin; excessive reach forces a straight knee and loses the kick shape. |
 | `AIM_SNAP_ANGLE` (`0.85 rad`) | `diver_visual.gd` | Single-step aim jump threshold that triggers arm re-pose. Lower = more snaps on quick flicks (more stable, less continuous); higher = more continuous until the IK target becomes unreachable. Test 90°/180° jumps after changing it. |
 | `HOLD_FORWARD_PX` (`34 px`) | `diver_visual.gd` | Distance of the gun midpoint ahead of the shoulder line. Moving it out requires re-checking full-circle reachability and arm margins (see 7.3). |
 | `FLIP_DEADZONE` (`0.12 rad`) | `diver_visual.gd` | Facing hysteresis around vertical. Too small = flickers when hovering near vertical; too large = stays facing the old side too long while turning. |
 | `JOINT_MARGIN` (`0.02 rad`) | `diver_visual.gd` | Keeps muscle targets slightly inside joint limits so they do not push on the stoppers. |
 | `STUN_MUSCLE`, `STUN_BLEND`, `STUN_ROOT_FLOOR` | `diver_visual.gd` | Limpness and floating support while stunned. `STUN_MUSCLE` near 0 = ragdoll limp; root floor stops the whole rig from sinking away. |
-| `move_intent_close`, `velocity_close`, `reverse_close_*`, `off_heading_dot` | `swim_controller.gd` | Two-stage Barotrauma movement smoothing. Lower `velocity_close` or `reverse_close_*` = heavier turnarounds; higher = more responsive. |
-| `body_turn_strength`, `body_turn_strength_fast`, `body_turn_damping` | `swim_controller.gd` | How quickly `body_angle` follows the swim target. Lower = slower, more deliberate turning. |
+| `swim_speed`, `sprint_speed`, `swim_accel`, `sprint_accel_bonus`, `water_brake`, `glide_drag`, `stun_drag` | `swim_controller.gd` | Top speeds, acceleration feel, braking/glide and stun damping. Higher `swim_accel` = snappier start; lower `water_brake`/`glide_drag` = longer floaty glide. |
+| `counter_accel_scale` | `swim_controller.gd` | Acceleration multiplier when pushing directly against the body heading (default `0.34`). Lower = heavier turnarounds; higher = quicker direction changes. |
+| `body_turn_strength`, `body_turn_strength_fast`, `body_turn_damping`, `max_turn_rate`, `idle_turn_scale`, `idle_stance_offset` | `swim_controller.gd` | How quickly `body_angle` follows the swim target and how stiffly the idle stance holds. Lower strength/damping = more deliberate turning; `idle_stance_offset` sets the idle diagonal angle. |
+| `kick_rate_tread/swim/sprint`, `effort_attack`, `effort_release`, `stroke_rate_response`, `stroke_surge` | `swim_controller.gd` | Kick cadence and effort dynamics, and the target-velocity pulse amplitude. Higher `stroke_surge` = stronger speed oscillation per stroke; keep the average factor at 1. |
+| `carry_weight_slowdown`, `carry_min_speed_multiplier`, `tether_slowdown`, `reel_move_scale` | `swim_controller.gd` | Load, tether tension and reeling speed penalties. |
+| `recoil_impulse`, `recoil_decay`, `stun_turn_damp` | `swim_controller.gd` | Shot knockback, how fast `fire_recoil` fades, and how fast stun bleeds off body spin. |
+| `camera_look_ahead_x/y`, `camera_zoom_sprint`, `camera_zoom_response` | `swim_controller.gd` | Movement look-ahead and sprint zoom. |
 | `ROLL_DEADZONE`, `ROLL_RESPONSE` | `spear_gun.gd` | Gun roll hysteresis and smoothing. Larger response = faster roll; larger deadzone = longer hold around vertical. Keep the deadzone wide enough to cover mouse jitter at vertical. |
 
 ### 10.3 Troubleshooting
@@ -874,24 +1113,42 @@ lerp from section 7.4. Also check that `Visual.process_priority = 1` so the
 hand targets use the gun's final roll for the frame.
 
 **The body rotates instantly or feels like a stiff plank.**
-Check that `body_angle` is produced by the spring-damper controller (not set
-directly every frame), and that the root springs and water damping are not
-cranked too high. Also check that you simulate in Player-local/world axes:
-rotating the `Visual` node with `body_angle` would rotate gravity and break
-the water feel.
+Check that `body_angle` is produced by the steered spring-damper (not set
+directly every frame), that `turn_rate` is published, and that the root
+springs, pose leads and water damping are not cranked too high. Also check
+that you simulate in Player-local/world axes: rotating the `Visual` node with
+`body_angle` would rotate gravity and break the water feel.
+
+**Movement feels either sluggish or weightless.**
+Inspect `_integrate_swimming()`: the old two-stage smoothing constants no
+longer exist. Acceleration comes from `swim_accel * steer_gain`, where
+`steer_gain` drops to `counter_accel_scale` against the heading, and stopping
+comes from `water_brake` plus exponential `glide_drag`. Check
+`_current_swim_speed()` for accidental tether, reel or carry-weight penalties,
+and check that `acceleration` is recorded after `move_and_slide()` so the
+rig's inertia forces match the real motion.
 
 **Missing body-part lag or limbs curl up strangely during flutter kick.**
 Check that the limb targets are computed by IK and driven through PD muscles,
 not hard-set; that the kick target distance stays within the clamped leg
-reach; and that hip/knee limits are respected. The body wiggle from kick
-reaction is expected; if it is excessive, raise the pelvis orientation spring
-or lower `KICK_SWAY`/sprint amplitude.
+reach; that `stroke_phase` is being published by the controller (otherwise
+the visual advances its own fallback phase); and that hip/knee limits are
+respected. The body wiggle from kick reaction and kick surge is expected; if
+it is excessive, raise the pelvis orientation spring or lower
+`KICK_SWAY_*`, `BODY_*_WAVE_M` or `KICK_SURGE_ACCEL`.
+
+**Recoil kick or tether lean is not visible on the rig.**
+Verify `SwimController` is publishing `fire_recoil`, `reel_tension` and
+`tether_direction` (hook the fish and reel so `reel_tension` rises), and that
+`diver_visual._read_controller()` reads them by those exact names. The brace
+uses `RECOIL_BRACE_ACCEL` / `TETHER_BRACE_ACCEL`, while arm stiffening uses
+the same recoil/tether values; both should react within one fixed step.
 
 **Gun midpoint looks slightly behind the chest during a violent turn.**
 That is the intentional pre-step placement in section 7.2 (max observed
-`2.06 px`). The hands are pinned to the gun so the gap remains zero. If you
-change this order, move the gun and hand targets together and re-test both
-the gap and chest stability.
+`4.23 px`, `3.17 px` in the mixed-state run). The hands are pinned to the gun
+so the gap remains zero. If you change this order, move the gun and hand
+targets together and re-test both the gap and chest stability.
 
 **Facing left makes the gun upside down or switches which hand is which.**
 Use `_flip_xf` for rendered sprites and for converting gun points into
@@ -914,12 +1171,16 @@ flag when comparing test runs.
 - `scripts/player/diver_visual.gd`: constants at the top, `_ready`, `_process`,
   `_apply_flip`, `_build_rig`, `_update_gun_hold`, `_solve_arm_pose`,
   `_pose_physics_arms`, `_add_grips`, `_update_grips`, `_build_sprites`,
-  `_control_step`, `_apply_root_controls`, `_apply_muscles`, `_arm_ik`,
-  `_leg_ik`, `_muscle_joint`, `_render_rig`.
-- `scripts/player/swim_controller.gd`: `_physics_process`,
-  `_update_body_heading`, `_aim_stance_angle`, `_close_fraction`,
-  `aim_direction`, `bump`, `_shoot_spear`, `_update_spear`.
-- `scripts/player/spear_gun.gd`: `_process` (mouse rotation + roll smoothing),
-  `aim_direction`.
+  `_control_step`, `_read_controller`, `_update_pose_leads`,
+  `_apply_water_forces`, `_apply_kick_drive`, `_apply_root_controls`,
+  `_apply_muscles`, `_arm_ik`, `_leg_ik`, `_muscle_joint`, `_render_rig`.
+- `scripts/player/swim_controller.gd`: `_physics_process`, `_locked_tick`,
+  `_update_body_heading`, `_aim_stance_angle`, `speed_scale`,
+  `_integrate_swimming`, `_current_swim_speed`, `_apply_stroke_surge`,
+  `_update_stroke`, `_decay_feedback`, `_update_tether_readout`,
+  `_update_camera`, `aim_direction`, `bump`, `_shoot_spear`, `_update_spear`,
+  `upgrade_*`, `reset_oxygen`.
+- `scripts/player/spear_gun.gd`: `_ready` (spawn roll initialization),
+  `_process` (mouse rotation + `_update_roll`), `_update_roll`, `aim_direction`.
 - `scenes/player.tscn`: Player / Collision / Visual / SpearGun / SpearCable /
   Camera hierarchy and texture references.

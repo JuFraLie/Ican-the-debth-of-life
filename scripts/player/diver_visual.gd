@@ -1,13 +1,13 @@
 extends Node2D
-## Rig cutout Raka ala ragdoll Happy Wheels + renang target-driven Barotrauma.
+## Rig cutout Raka: 11 badan / 10 sendi (Ragdoll2D) + kontrol renang lengkap.
 ##
-## Fisika 11 badan / 10 sendi (Ragdoll2D) disimulasikan langsung di frame lokal
-## Player (x kanan, y bawah). Akar badan ditarik ke pose renang yang mengikuti
-## body_angle, torso/panggul dibiarkan telat oleh pegas, arus, dan inersia.
-## Tangan di-pin ke grip & penopang spear gun pakai grip joint; posisi gun
-## dihitung tiap langkah supaya kedua tangan selalu bisa meraihnya. Waktu badan
-## menghadap kiri, sprite dicerminkan lewat _flip_xf dan target tangan fisik
-## dibalik lewat transform yang sama, jadi pegangan gun tetap pas di layar.
+## Fisika disimulasikan di frame lokal Player (x kanan, y bawah). Semua badan
+## digerakkan oleh isyarat SwimController (arah, akselerasi, belok, fase kaki,
+## usaha, recoil, ketegangan tali), lalu otot PD + IK mengikuti target pose:
+## dada/panggul punya lean terpisah, kepala ngikutin bidik, kaki flutter-kick
+## bergantian, dan kedua tangan selalu di-pin ke grip + penopang spear gun.
+## Waktu badan menghadap kiri, sprite dicerminkan lewat _flip_xf dan target
+## tangan fisik dibalik lewat transform yang sama, jadi pegangan tetap pas.
 
 const RagdollScript := preload("res://scripts/player/ragdoll_2d.gd")
 
@@ -35,53 +35,76 @@ const ARM_UPPER_LEN := 0.30
 const ARM_HAND_LEN := 0.32
 const LEG_UPPER_LEN := 0.40
 const LEG_LOWER_LEN := 0.44
+const LEG_TOTAL_LEN := LEG_UPPER_LEN + LEG_LOWER_LEN
 
 ## Air: gravitasi netral, drag kental, arus relatif gerak pemain, pegas akar.
-const WATER_GRAVITY_SCALE := 0.05
-const WATER_LINEAR_DAMP := 4.5
-const WATER_ANGULAR_DAMP := 5.0
-const FLOW_DRAG := 1.6
-const CHEST_POS_KP := 110.0
-const CHEST_POS_KD := 16.0
-const PELVIS_POS_KP := 55.0
-const PELVIS_POS_KD := 10.0
-const ORIENT_KP := 130.0
-const ORIENT_KD := 16.0
-const PELVIS_ORIENT_SCALE := 0.55
-const WAIST_KP := 95.0
-const WAIST_KD := 12.0
-const NECK_KP := 55.0
-const NECK_KD := 9.0
-const ARM_KP := 120.0
-const ARM_KD := 12.0
-const LEG_KP := 90.0
-const LEG_KD := 10.0
-const MAX_JOINT_ACCEL := 180.0
-const STUN_MUSCLE := 0.07
-const STUN_BLEND := 10.0
+const WATER_GRAVITY_SCALE := 0.055
+const WATER_LINEAR_DAMP := 4.2
+const WATER_ANGULAR_DAMP := 4.8
+const FLOW_DRAG_CORE := 1.55
+const FLOW_DRAG_LIMB := 2.15
+const INERTIA_CORE := 0.24
+const INERTIA_LIMB := 0.42
+const MAX_ACCEL := 32.0
+## Dorongan kecil tiap kayuhan: pelvis maju, betis tertinggal di air.
+const KICK_SURGE_ACCEL := 1.35
+const KICK_SURGE_SHIN_SCALE := 0.55
+const RECOIL_BRACE_ACCEL := 4.6
+const TETHER_BRACE_ACCEL := 1.8
+
+const CHEST_POS_KP := 118.0
+const CHEST_POS_KD := 17.0
+const PELVIS_POS_KP := 64.0
+const PELVIS_POS_KD := 11.0
+const ORIENT_KP := 145.0
+const ORIENT_KD := 18.0
+const PELVIS_ORIENT_SCALE := 0.62
+const WAIST_KP := 104.0
+const WAIST_KD := 13.0
+const NECK_KP := 62.0
+const NECK_KD := 10.0
+const ARM_KP := 132.0
+const ARM_KD := 13.0
+const LEG_KP := 98.0
+const LEG_KD := 11.0
+const MAX_JOINT_ACCEL := 190.0
+const STUN_MUSCLE := 0.06
+const STUN_BLEND := 9.0
 const STUN_ROOT_FLOOR := 0.10
-const INERTIA_FORCE_SCALE := 0.30
-const MAX_ACCEL := 30.0
 const JOINT_MARGIN := 0.02
 
-## Flutter-kick ala Barotrauma: target titik kaki di frame lokal panggul.
+## Pose atas/bawah badan ngikutin controller tanpa ngilangin lag pegas.
+const LEAD_RESPONSE := 9.0
+const PELVIS_LEAD_RESPONSE := 8.0
+const SPRINT_BLEND_RESPONSE := 7.0
+const EFFORT_VISUAL_RESPONSE := 10.0
+const CHEST_LEAD_MIN := -0.16
+const CHEST_LEAD_MAX := 0.22
+const PELVIS_LEAD_LIMIT := 0.10
+const TURN_LEAD_GAIN := 0.045
+const AIM_LEAD_GAIN := 0.14
+const ACCEL_LEAD_GAIN := 0.022
+const BODY_CHEST_WAVE_M := 0.012
+const BODY_PELVIS_WAVE_M := 0.018
+
+## Flutter-kick: target titik kaki di frame lokal panggul.
 ## x = arah perut (turun saat badan lurus), y = ke belakang. Sudut sendi
 ## didapat dari IK 2 tulang supaya lutut menekuk alami saat fase angkat.
-const KICK_RATE_FAST := 1.85
-const KICK_RATE_SLOW := 1.17
-const KICK_RATE_TREAD := 0.47
 const KICK_SWAY_TREAD := 0.10
 const KICK_SWAY_SLOW := 0.16
 const KICK_SWAY_FAST := 0.22
-const KICK_REACH_TREAD := 0.965
-const KICK_REACH_SLOW := 0.975
-const KICK_REACH_FAST := 0.972
-const KICK_RETRACT_TREAD := 0.045
-const KICK_RETRACT_SLOW := 0.04
-const KICK_RETRACT_FAST := 0.085
-const WAIST_WAVE_TREAD := 0.02
-const WAIST_WAVE_SLOW := 0.04
-const WAIST_WAVE_FAST := 0.06
+const KICK_REACH_TREAD := 0.93
+const KICK_REACH_SLOW := 0.942
+const KICK_REACH_FAST := 0.932
+const KICK_RETRACT_TREAD := 0.07
+const KICK_RETRACT_SLOW := 0.05
+const KICK_RETRACT_FAST := 0.095
+const KICK_EXTEND_TREAD := 0.005
+const KICK_EXTEND_SLOW := 0.012
+const KICK_EXTEND_FAST := 0.02
+const WAIST_WAVE_TREAD := 0.018
+const WAIST_WAVE_SLOW := 0.035
+const WAIST_WAVE_FAST := 0.055
 
 const TORSO_TEX := preload("res://assets/player/processed/torso.png")
 const PELVIS_TEX := preload("res://assets/player/processed/pelvis.png")
@@ -112,11 +135,28 @@ var _arm_flip_sign := 1.0
 var _hold_aim_angle := 0.0
 var _flip_xf := Transform2D.IDENTITY
 var _accum := 0.0
-var _leg_cycle := PI * 0.5
 var _muscle_scale := 1.0
-var _prev_player_vel := Vector2.ZERO
+var _prev_player_vel_m := Vector2.ZERO
 var _has_prev_vel := false
 var _filter_group := -1
+
+## Isyarat SwimController yang udah dihalusin buat rig.
+var _stroke_phase := PI * 0.5
+var _stroke_rate := 0.50
+var _effort := 0.0
+var _sprint_blend := 0.0
+var _recoil := 0.0
+var _tether := 0.0
+var _tether_direction := Vector2.ZERO
+var _turn_rate := 0.0
+var _controller_accel_m := Vector2.ZERO
+var _controller_speed_scale := 1.0
+var _controller_sprinting := false
+var _controller_moving := false
+var _parent_velocity_m := Vector2.ZERO
+var _ambient_time := 0.0
+var _chest_lead := 0.0
+var _pelvis_lead := 0.0
 
 
 func _ready() -> void:
@@ -151,6 +191,19 @@ func get_ragdoll():
 	return _doll
 
 
+## Jarak maksimum titik tangan fisik ke grip (px); harusnya selalu nol.
+func get_hand_gap_px() -> float:
+	if _doll == null or _grip_joints.size() < 2:
+		return INF
+	var worst := 0.0
+	for side in 2:
+		var fore = _doll.bodies[int(_ids["forearm"][side])]
+		var hand: Vector2 = fore.pos + Vector2(0.0, HAND_LOCAL_Y).rotated(fore.angle)
+		var target: Vector2 = _doll.joint_world_anchor(_grip_joints[side])
+		worst = maxf(worst, hand.distance_to(target) * PX_PER_M)
+	return worst
+
+
 func _torso_angle() -> float:
 	if _parent != null:
 		var angle: Variant = _parent.get("body_angle")
@@ -169,6 +222,16 @@ func _aim_angle() -> float:
 	if _gun != null:
 		return _gun.rotation
 	return _body_angle
+
+
+func _aim_vector() -> Vector2:
+	if _parent != null and _parent.has_method("aim_direction"):
+		var dir: Variant = _parent.call("aim_direction")
+		if dir is Vector2:
+			return dir as Vector2
+	if _gun != null:
+		return Vector2.from_angle(_gun.rotation)
+	return Vector2.from_angle(_body_angle)
 
 
 func _apply_flip(torso_angle: float) -> void:
@@ -198,7 +261,7 @@ func _build_rig() -> void:
 		body.gravity_scale = WATER_GRAVITY_SCALE
 		body.linear_damp = WATER_LINEAR_DAMP
 		body.angular_damp = WATER_ANGULAR_DAMP
-	# Titik tengah gun nempel di dada: 34 px ke depan dari sendi bahu.
+	# Jarak titik tengah gun nempel di dada: 34 px ke depan dari sendi bahu.
 	var shoulder_anchor: Vector2 = _doll.joints[int(_ids["shoulder"][0])].local_a
 	_chest_mid_local = shoulder_anchor + Vector2(0.0, -HOLD_FORWARD_PX / PX_PER_M)
 	var targets := _update_gun_hold()
@@ -343,27 +406,14 @@ func _add_part(body_index: int, tex: Texture2D, rot_offset: float, z: int) -> vo
 
 
 func _control_step(dt: float) -> void:
-	var stun := 0.0
-	var sprinting := false
-	var moving := false
-	var speed_mult := 1.0
-	if _parent != null:
-		var stun_val: Variant = _parent.get("stun_timer")
-		if stun_val != null:
-			stun = float(stun_val)
-		sprinting = bool(_parent.get("sprinting"))
-		moving = bool(_parent.get("moving"))
-		if _parent.has_method("speed_scale"):
-			speed_mult = maxf(float(_parent.call("speed_scale")), 0.5)
-
-	var target_muscle := STUN_MUSCLE if stun > 0.0 else 1.0
-	_muscle_scale = lerpf(_muscle_scale, target_muscle, 1.0 - exp(-STUN_BLEND * dt))
+	_read_controller(dt)
+	_ambient_time += dt
 
 	# Fisika badan langsung di layar lokal Player: gravitasi selalu ke bawah.
 	_doll.gravity = Vector2(0.0, 10.0)
-	_update_kick_cycle(dt, sprinting, moving)
-	_apply_inertia(dt)
-	_apply_flow_drag()
+	_update_pose_leads(dt)
+	_apply_water_forces()
+	_apply_kick_drive()
 	_apply_root_controls()
 	var targets := _update_gun_hold()
 	# Waktu sprite dibalik (badan lewat vertikal) atau mouse nge-flick jauh dalam
@@ -376,65 +426,220 @@ func _control_step(dt: float) -> void:
 		_arm_flip_sign = _flip_sign
 	_hold_aim_angle = aim
 	_update_grips(targets)
-	_apply_muscles(targets, sprinting, moving, speed_mult)
+	_apply_muscles(targets)
 
 
-func _update_kick_cycle(dt: float, sprinting: bool, moving: bool) -> void:
-	var rate := KICK_RATE_TREAD
-	if sprinting:
-		rate = KICK_RATE_FAST
-	elif moving:
-		rate = KICK_RATE_SLOW
-	_leg_cycle = wrapf(_leg_cycle + TAU * rate * dt, 0.0, TAU)
+func _read_controller(dt: float) -> void:
+	var stun := 0.0
+	var effort_target := 0.0
+	var recoil_target := 0.0
+	var tether_target := 0.0
+	var tether_dir := Vector2.ZERO
+	var vel_px := Vector2.ZERO
+	var have_accel := false
+	_controller_sprinting = false
+	_controller_moving = false
+	_controller_speed_scale = 1.0
+	_turn_rate = 0.0
+	_controller_accel_m = Vector2.ZERO
+
+	if _parent != null:
+		var stun_value: Variant = _parent.get("stun_timer")
+		if stun_value != null:
+			stun = float(stun_value)
+		var sprint_value: Variant = _parent.get("sprinting")
+		if sprint_value != null:
+			_controller_sprinting = bool(sprint_value)
+		var moving_value: Variant = _parent.get("moving")
+		if moving_value != null:
+			_controller_moving = bool(moving_value)
+		if _parent.has_method("speed_scale"):
+			_controller_speed_scale = maxf(float(_parent.call("speed_scale")), 0.5)
+		var vel_value: Variant = _parent.get("velocity")
+		if vel_value is Vector2:
+			vel_px = vel_value as Vector2
+		var turn_value: Variant = _parent.get("turn_rate")
+		if turn_value != null:
+			_turn_rate = float(turn_value)
+		var recoil_value: Variant = _parent.get("fire_recoil")
+		if recoil_value != null:
+			recoil_target = float(recoil_value)
+		var tension_value: Variant = _parent.get("reel_tension")
+		if tension_value != null:
+			tether_target = float(tension_value)
+		var tether_dir_value: Variant = _parent.get("tether_direction")
+		if tether_dir_value is Vector2:
+			tether_dir = tether_dir_value as Vector2
+		var phase_value: Variant = _parent.get("stroke_phase")
+		if phase_value != null:
+			_stroke_phase = float(phase_value)
+		var rate_value: Variant = _parent.get("stroke_rate")
+		if rate_value != null:
+			_stroke_rate = float(rate_value)
+		var effort_value: Variant = _parent.get("swim_effort")
+		if effort_value != null:
+			effort_target = float(effort_value)
+		else:
+			effort_target = 1.0 if _controller_sprinting else (0.55 if _controller_moving else 0.0)
+		var accel_value: Variant = _parent.get("acceleration")
+		if accel_value is Vector2:
+			_controller_accel_m = (accel_value as Vector2) / PX_PER_M
+			have_accel = true
+
+	if not _has_parent_phase():
+		_stroke_phase = wrapf(_stroke_phase + TAU * _stroke_rate * dt, 0.0, TAU)
+
+	_parent_velocity_m = vel_px / PX_PER_M
+	if not have_accel:
+		if _has_prev_vel and dt > 0.0:
+			_controller_accel_m = (_parent_velocity_m - _prev_player_vel_m) / dt
+		_prev_player_vel_m = _parent_velocity_m
+		_has_prev_vel = true
+	if _controller_accel_m.length() > MAX_ACCEL:
+		_controller_accel_m = _controller_accel_m.normalized() * MAX_ACCEL
+
+	if stun > 0.0:
+		effort_target = 0.0
+		_controller_sprinting = false
+		_controller_moving = false
+
+	var target_muscle := STUN_MUSCLE if stun > 0.0 else 1.0
+	_muscle_scale = lerpf(
+		_muscle_scale, target_muscle, 1.0 - exp(-STUN_BLEND * dt)
+	)
+	_effort = lerpf(
+		_effort, clampf(effort_target, 0.0, 1.0), 1.0 - exp(-EFFORT_VISUAL_RESPONSE * dt)
+	)
+	var sprint_target := 1.0 if _controller_sprinting else 0.0
+	_sprint_blend = lerpf(
+		_sprint_blend, sprint_target, 1.0 - exp(-SPRINT_BLEND_RESPONSE * dt)
+	)
+	_recoil = clampf(recoil_target, 0.0, 1.0)
+	_tether = clampf(tether_target, 0.0, 1.0)
+	_tether_direction = _tether_direction.lerp(
+		tether_dir, 1.0 - exp(-8.0 * dt)
+	)
+	if tether_dir == Vector2.ZERO and _tether_direction.length() < 0.01:
+		_tether_direction = Vector2.ZERO
+	elif _tether_direction.length_squared() > 0.0001:
+		_tether_direction = _tether_direction.normalized()
 
 
-func _apply_inertia(dt: float) -> void:
-	if _parent == null or dt <= 0.0:
-		return
-	var pvel: Variant = _parent.get("velocity")
-	if pvel == null:
-		return
-	var pvel_m: Vector2 = (pvel as Vector2) / PX_PER_M
-	if _has_prev_vel:
-		var accel := (pvel_m - _prev_player_vel) / dt
-		if accel.length() > MAX_ACCEL:
-			accel = accel.normalized() * MAX_ACCEL
-		for i in _doll.bodies.size():
-			var body = _doll.bodies[i]
-			_doll.add_force(i, -accel * body.mass * INERTIA_FORCE_SCALE)
-	_prev_player_vel = pvel_m
-	_has_prev_vel = true
-
-
-func _apply_flow_drag() -> void:
+func _has_parent_phase() -> bool:
 	if _parent == null:
-		return
-	var pvel: Variant = _parent.get("velocity")
-	if pvel == null:
-		return
-	var pvel_m: Vector2 = (pvel as Vector2) / PX_PER_M
-	if pvel_m.length_squared() <= 0.0001:
-		return
-	# Arus air relatif pemain mendorong badan sedikit tertinggal/terseret.
-	var flow := -pvel_m * FLOW_DRAG
+		return false
+	return _parent.get("stroke_phase") != null
+
+
+func _update_pose_leads(dt: float) -> void:
+	var body_dir := Vector2.from_angle(_body_angle)
+	var side := Vector2(-body_dir.y, body_dir.x)
+	var aim_err := wrapf(_aim_angle() - _body_angle, -PI, PI)
+	var aim_lead := clampf(sin(aim_err) * AIM_LEAD_GAIN, -0.14, 0.14)
+	var turn_lead := clampf(_turn_rate * TURN_LEAD_GAIN, -0.15, 0.15)
+	var lateral_accel := _controller_accel_m.dot(side)
+	var accel_lead := clampf(lateral_accel * ACCEL_LEAD_GAIN, -0.10, 0.10)
+	var chest_target := clampf(
+		turn_lead + aim_lead + accel_lead, CHEST_LEAD_MIN, CHEST_LEAD_MAX
+	)
+
+	var drive := clampf(_effort, 0.0, 1.0)
+	var wave_amp := lerpf(WAIST_WAVE_TREAD, WAIST_WAVE_SLOW, smoothstep(0.0, 0.55, drive))
+	wave_amp = lerpf(wave_amp, WAIST_WAVE_FAST, _sprint_blend)
+	var wave := sin(_stroke_phase * 2.0) * wave_amp * drive
+	var pelvis_target := clampf(
+		-turn_lead * 0.45 + wave, -PELVIS_LEAD_LIMIT, PELVIS_LEAD_LIMIT
+	)
+	_chest_lead = lerpf(
+		_chest_lead, chest_target, 1.0 - exp(-LEAD_RESPONSE * dt)
+	)
+	_pelvis_lead = lerpf(
+		_pelvis_lead, pelvis_target, 1.0 - exp(-PELVIS_LEAD_RESPONSE * dt)
+	)
+
+
+func _is_core_body(index: int) -> bool:
+	return (
+		index == int(_ids["chest"])
+		or index == int(_ids["pelvis"])
+		or index == int(_ids["head"])
+	)
+
+
+func _apply_water_forces() -> void:
+	# Arus + inersia relatif gerak Player. Badan inti lebih berat/tenang,
+	# lengan-betis lebih ketinggalan waktu mulai/berhenti/belok.
 	for i in _doll.bodies.size():
 		var body = _doll.bodies[i]
-		_doll.add_force(i, flow * body.mass)
+		var core := _is_core_body(i)
+		var flow_k := FLOW_DRAG_CORE if core else FLOW_DRAG_LIMB
+		var inertia_k := INERTIA_CORE if core else INERTIA_LIMB
+		var flow_force: Vector2 = -_parent_velocity_m * flow_k * body.mass
+		var inertia_force: Vector2 = -_controller_accel_m * inertia_k * body.mass
+		_doll.add_force(i, flow_force + inertia_force)
+
+	if _recoil > 0.001 or _tether > 0.001:
+		var aim_dir := _aim_vector()
+		var pull_dir := _tether_direction
+		if pull_dir == Vector2.ZERO:
+			pull_dir = aim_dir
+		var brace := (
+			pull_dir * (TETHER_BRACE_ACCEL * _tether)
+			- aim_dir * (RECOIL_BRACE_ACCEL * _recoil)
+		)
+		var chest_i := int(_ids["chest"])
+		var pelvis_i := int(_ids["pelvis"])
+		_doll.add_force(chest_i, brace * _doll.bodies[chest_i].mass)
+		_doll.add_force(pelvis_i, brace * _doll.bodies[pelvis_i].mass)
+
+
+func _apply_kick_drive() -> void:
+	if _effort <= 0.001 or _muscle_scale < 0.2:
+		return
+	var pulse := 0.5 - 0.5 * cos(2.0 * _stroke_phase)
+	var drive := (
+		_effort * _muscle_scale * (0.30 + 0.70 * pulse)
+		* KICK_SURGE_ACCEL * (1.0 + 0.35 * _sprint_blend)
+	)
+	var forward := Vector2.from_angle(_body_angle)
+	var pelvis_i := int(_ids["pelvis"])
+	_doll.add_force(pelvis_i, forward * drive * _doll.bodies[pelvis_i].mass)
+	for side in 2:
+		var shin_i := int(_ids["shin"][side])
+		_doll.add_force(
+			shin_i, -forward * drive * KICK_SURGE_SHIN_SCALE * _doll.bodies[shin_i].mass
+		)
 
 
 func _apply_root_controls() -> void:
 	var root_strength := maxf(_muscle_scale, STUN_ROOT_FLOOR)
-	var chest_target: Vector2 = REST_CHEST_PX.rotated(_body_angle) / PX_PER_M
-	var pelvis_target: Vector2 = REST_PELVIS_PX.rotated(_body_angle) / PX_PER_M
-	var target_angle := wrapf(_body_angle + BASE_TORSO_ANGLE, -PI, PI)
+	var body_dir := Vector2.from_angle(_body_angle)
+	var side := Vector2(-body_dir.y, body_dir.x)
+	var effort_gate := clampf(_effort, 0.0, 1.0) * _muscle_scale
+	var wave := sin(_stroke_phase * 2.0)
+	var idle_breath := sin(_ambient_time * 1.6) * 0.0008 * (1.0 - effort_gate)
+	var chest_offset := (
+		side * (BODY_CHEST_WAVE_M * wave * effort_gate + idle_breath)
+	)
+	var pelvis_offset := (
+		side * (-BODY_PELVIS_WAVE_M * wave * effort_gate - idle_breath)
+	)
+	var chest_target: Vector2 = REST_CHEST_PX.rotated(_body_angle) / PX_PER_M + chest_offset
+	var pelvis_target: Vector2 = REST_PELVIS_PX.rotated(_body_angle) / PX_PER_M + pelvis_offset
+	var chest_angle := wrapf(
+		_body_angle + BASE_TORSO_ANGLE + _chest_lead, -PI, PI
+	)
+	var pelvis_angle := wrapf(
+		_body_angle + BASE_TORSO_ANGLE + _pelvis_lead, -PI, PI
+	)
 	var chest_i := int(_ids["chest"])
 	var pelvis_i := int(_ids["pelvis"])
 	_apply_root_spring(
-		chest_i, chest_target, target_angle,
+		chest_i, chest_target, chest_angle,
 		CHEST_POS_KP, CHEST_POS_KD, ORIENT_KP, ORIENT_KD, root_strength
 	)
 	_apply_root_spring(
-		pelvis_i, pelvis_target, target_angle,
+		pelvis_i, pelvis_target, pelvis_angle,
 		PELVIS_POS_KP, PELVIS_POS_KD,
 		ORIENT_KP * PELVIS_ORIENT_SCALE, ORIENT_KD * PELVIS_ORIENT_SCALE,
 		root_strength
@@ -461,18 +666,14 @@ func _apply_root_spring(
 	)
 
 
-func _apply_muscles(
-	targets: Array[Vector2], sprinting: bool, moving: bool, speed_mult: float
-) -> void:
+func _apply_muscles(targets: Array[Vector2]) -> void:
 	var muscle := _muscle_scale
-	var waist_wave := WAIST_WAVE_TREAD
-	if sprinting:
-		waist_wave = WAIST_WAVE_FAST
-	elif moving:
-		waist_wave = WAIST_WAVE_SLOW
-	var waist_target := sin(_leg_cycle) * waist_wave
+
+	# Pinggang: dada memimpin belok/bidik, panggul ngikut dengan gelombang tendangan.
+	var waist_target := clampf(_chest_lead - _pelvis_lead, -0.34, 0.34)
 	_muscle_joint(int(_ids["waist"]), waist_target, WAIST_KP, WAIST_KD, muscle)
 
+	# Leher: kepala jaga bidikan, dengan cermin waktu badan menghadap kiri.
 	var chest = _doll.bodies[int(_ids["chest"])]
 	var aim_angle := _aim_angle()
 	var head_target_angle := aim_angle + BASE_TORSO_ANGLE
@@ -481,6 +682,10 @@ func _apply_muscles(
 	var neck_target := wrapf(head_target_angle - chest.angle, -PI, PI)
 	_muscle_joint(int(_ids["neck"]), neck_target, NECK_KP, NECK_KD, muscle)
 
+	# Lengan: dua tangan di-pin ke gun; otot bahu/siku nahan recoil & tarikan tali.
+	var arm_strength := muscle * (
+		1.0 + 0.32 * _recoil + 0.16 * _tether + 0.08 * _sprint_blend
+	)
 	for side in 2:
 		var shoulder_j := int(_ids["shoulder"][side])
 		var elbow_j := int(_ids["elbow"][side])
@@ -491,27 +696,32 @@ func _apply_muscles(
 			shoulder_j,
 			elbow_j
 		)
-		_muscle_joint(shoulder_j, arm.x, ARM_KP, ARM_KD, muscle)
-		_muscle_joint(elbow_j, arm.y, ARM_KP, ARM_KD, muscle)
+		_muscle_joint(shoulder_j, arm.x, ARM_KP, ARM_KD, arm_strength)
+		_muscle_joint(elbow_j, arm.y, ARM_KP, ARM_KD, arm_strength)
 
-	var sway_amp := KICK_SWAY_TREAD
-	var reach_frac := KICK_REACH_TREAD
-	var retract := KICK_RETRACT_TREAD
-	if sprinting:
-		sway_amp = KICK_SWAY_FAST
-		reach_frac = KICK_REACH_FAST
-		retract = KICK_RETRACT_FAST
-	elif moving:
-		sway_amp = KICK_SWAY_SLOW
-		reach_frac = KICK_REACH_SLOW
-		retract = KICK_RETRACT_SLOW
-	var leg_strength := clampf(speed_mult, 0.6, 1.7) * muscle
+	# Gaya kaki: lembut waktu ngambang, panjang waktu renang, dalam waktu sprint.
+	var drive := clampf(_effort, 0.0, 1.0)
+	var swim_blend := smoothstep(0.0, 0.55, drive)
+	var sway_amp := lerpf(KICK_SWAY_TREAD, KICK_SWAY_SLOW, swim_blend)
+	sway_amp = lerpf(sway_amp, KICK_SWAY_FAST, _sprint_blend)
+	var reach_frac := lerpf(KICK_REACH_TREAD, KICK_REACH_SLOW, swim_blend)
+	reach_frac = lerpf(reach_frac, KICK_REACH_FAST, _sprint_blend)
+	var retract := lerpf(KICK_RETRACT_TREAD, KICK_RETRACT_SLOW, swim_blend)
+	retract = lerpf(retract, KICK_RETRACT_FAST, _sprint_blend)
+	var extend := lerpf(KICK_EXTEND_TREAD, KICK_EXTEND_SLOW, swim_blend)
+	extend = lerpf(extend, KICK_EXTEND_FAST, _sprint_blend)
+
+	var leg_strength := muscle * clampf(_controller_speed_scale, 0.6, 1.7)
+	leg_strength *= 0.62 + 0.38 * maxf(drive, 0.25)
+	leg_strength *= 1.0 + 0.20 * _sprint_blend + 0.10 * _tether
 	for side in 2:
-		var phase := _leg_cycle + (PI if side == 0 else 0.0)
+		var phase := _stroke_phase + (PI if side == 0 else 0.0)
 		var swing := sin(phase)
+		var power := maxf(swing, 0.0)
+		var recovery := maxf(-swing, 0.0)
 		var sway := swing * sway_amp
-		var lift := maxf(0.0, -swing)
-		var reach := (LEG_UPPER_LEN + LEG_LOWER_LEN) * (reach_frac - retract * lift)
+		var reach := LEG_TOTAL_LEN * (reach_frac + extend * power - retract * recovery)
+		reach -= LEG_TOTAL_LEN * 0.018 * _tether * recovery
 		var leg_angles := _leg_ik(Vector2(sway, reach))
 		_muscle_joint(int(_ids["hip"][side]), leg_angles.x, LEG_KP, LEG_KD, leg_strength)
 		_muscle_joint(int(_ids["knee"][side]), leg_angles.y, LEG_KP, LEG_KD, leg_strength)

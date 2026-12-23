@@ -17,10 +17,13 @@
 > (`scripts/world/fish.gd`), and the cutout diver ragdoll rig
 > (`scripts/player/ragdoll_2d.gd`, `scripts/player/diver_visual.gd`) built from
 > 11 rigid bodies and 10 angle-limited revolute joints with both hands IK-pinned
-> to the spear gun. Swimming follows Barotrauma's target-driven model: steering
-> torso, alternating flutter kick, cursor-tracking head, idle aim stance off the
-> cursor line, stun droop, and two-stage movement smoothing that is sluggish
-> against the body heading (`scripts/player/swim_controller.gd`).
+> to the spear gun. Swimming uses a target-driven thrust-and-drag model: a
+> steering torso spring, stroke-timed surge and acceleration throttled against
+> the body heading, glide/stun/tether/reel speed shaping, layered chest and
+> pelvis lean with core/limb water drag and inertia, alternating flutter-kick IK,
+> kick surge and recoil/tether bracing, cursor-tracking head, idle aim stance off
+> the cursor line and stun droop (`scripts/player/swim_controller.gd`,
+> `scripts/player/diver_visual.gd`).
 > The palette pairs a smooth sunset sky gradient
 > (dusk blue through mauve into a warm peach horizon) with a cooler teal-blue
 > sea that deepens into indigo; a pale waterline and soft horizon haze keep

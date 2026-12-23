@@ -9,10 +9,25 @@ const ROLL_RESPONSE := 24.0
 var _roll_sign := 1.0
 
 
+func _ready() -> void:
+	# Mulai dari sisi roll yang benar kalau gun di-spawn menghadap kiri.
+	var c := cos(rotation)
+	if c < -0.001:
+		_roll_sign = -1.0
+	elif c > 0.001:
+		_roll_sign = 1.0
+	scale.y = _roll_sign
+
+
 func _process(delta: float) -> void:
 	var to_mouse := get_global_mouse_position() - global_position
 	if to_mouse.length() > 0.5:
 		rotation = to_mouse.angle()
+	_update_roll(delta)
+
+
+## Dipisah biar roll bisa dites langsung tanpa mouse event.
+func _update_roll(delta: float) -> void:
 	# Jaga grip tetap di bawah waktu ngarah ke kiri, tanpa jitter di vertikal.
 	var c := cos(rotation)
 	if c > ROLL_DEADZONE:

@@ -1,30 +1,64 @@
 extends CharacterBody2D
 class_name SwimController
-## Swimming 2D: tombak ditarik pake reel, oksigen habis di bawah = Ending 3.
+## Kontrol renang Raka: thrust kaki + drag air, heading yang berbelok halus,
+## dan isyarat gerak lengkap buat rig (irama kayuhan, usaha, lean, recoil).
+## Tombak ditarik pake reel, oksigen habis di bawah = Ending 3.
 
 signal oxygen_depleted
 
 const PIXELS_PER_METER := 32.0
+const ACCEL_CAPTURE_LIMIT := 2600.0
 
 enum SpearState { READY, FLYING, HOOKED, RETURNING }
 
 @export_group("Swimming")
 @export var swim_speed := 132.0
 @export var sprint_speed := 225.0
-## Barotrauma-style smoothing: bagian gap yang ditutup tiap tick 60 Hz.
-@export var move_intent_close := 0.216
-@export var velocity_close := 0.40
-## Kalau arah renang nggak searah badan, velocity ngejar lebih pelan (1-10%).
-@export var reverse_close_min := 0.01
-@export var reverse_close_max := 0.10
-@export var off_heading_dot := 0.35
-## Torso ditarik ke arah renang; sprint nambah kekuatan (TorsoTorque 20/40).
-@export var body_turn_strength := 30.0
-@export var body_turn_strength_fast := 42.0
-@export var body_turn_damping := 9.0
-@export var drag := 2.6
+## Akselerasi kayuhan maju (px/s^2) waktu ngejar velocity target.
+@export var swim_accel := 520.0
+## Pengali akselerasi waktu input berlawanan arah badan: berbelok dulu, baru melesat.
+@export_range(0.05, 1.0) var counter_accel_scale := 0.34
+## Sprint nambah tenaga kayuhan, bukan cuma ganti angka speed.
+@export var sprint_accel_bonus := 0.24
+## Rem air waktu semua tombol renang dilepas (px/s^2).
+@export var water_brake := 255.0
+## Drag sisa waktu ngambang; bikin berhenti terasa licin, bukan nge-rem mendadak.
+@export var glide_drag := 1.65
+## Redaman waktu kena stun; knockback ikan tetap kebawa dulu.
+@export var stun_drag := 2.35
+@export var stun_turn_damp := 5.5
 @export var carry_weight_slowdown := 0.06
 @export var carry_min_speed_multiplier := 0.55
+
+@export_group("Steering")
+## Torso ngejar arah renang; sprint nambah kekuatan belok.
+@export var body_turn_strength := 40.0
+@export var body_turn_strength_fast := 56.0
+@export var body_turn_damping := 12.0
+@export var max_turn_rate := 9.5
+## Waktu idle, badan condong 45 derajat dari garis bidik biar siap nembak.
+@export var idle_stance_offset := PI * 0.25
+@export var idle_turn_scale := 0.82
+
+@export_group("Stroke")
+## Kecepatan siklus kaki (Hz): ngambang, renang santai, sprint.
+@export var kick_rate_tread := 0.50
+@export var kick_rate_swim := 1.15
+@export var kick_rate_sprint := 1.85
+## Daya dorong naik-turun mengikuti fase kayuhan (0 = rata, 0.16 = 16%).
+@export_range(0.0, 0.5) var stroke_surge := 0.16
+@export var effort_attack := 8.0
+@export var effort_release := 4.5
+@export var stroke_rate_response := 6.0
+
+@export_group("Weapon Feel")
+## Tendangan balik kecil waktu nembak; rig ikut meregang menahan recoil.
+@export var recoil_impulse := 42.0
+@export var recoil_decay := 12.0
+## Tali kencang memperlambat renang; makin kencang makin berat.
+@export_range(0.0, 0.8) var tether_slowdown := 0.34
+## Waktu nge-reel ikan, kayuhan sedikit dikorbankan buat narik tali.
+@export_range(0.3, 1.0) var reel_move_scale := 0.88
 
 @export_group("Harpoon")
 @export var spear_range := 520.0
@@ -82,6 +116,11 @@ enum SpearState { READY, FLYING, HOOKED, RETURNING }
 @export var camera_lookup_offset_y := -320.0
 ## Jarak dari permukaan tempat kamera mulai naik.
 @export var camera_lookup_distance := 190.0
+## Kamera ngintip ke arah renang, horizontal dan vertikal.
+@export var camera_look_ahead_x := 34.0
+@export var camera_look_ahead_y := 18.0
+@export var camera_zoom_sprint := 0.82
+@export var camera_zoom_response := 2.4
 
 @export_group("World")
 @export var world_bounds := Rect2(-6200.0, -70.0, 12400.0, 5000.0)
@@ -94,10 +133,28 @@ var moving := false
 var locked := false
 ## Arah badan (torso) dalam radian; dikejar pakai spring-damper.
 var body_angle := 0.0
+## Kecepatan sudut badan sekarang (rad/s); dibaca rig buat lean belok.
+var turn_rate := 0.0
+## Isyarat gerak buat rig/audio; semuanya dihitung di controller.
+var move_input := Vector2.ZERO
+var target_velocity := Vector2.ZERO
+var acceleration := Vector2.ZERO
+var stroke_phase := PI * 0.5
+var stroke_rate := 0.50
+var swim_effort := 0.0
+var fire_recoil := 0.0
+var reel_tension := 0.0
+## Arah tarikan tali ke ikan yang kena, buat lean badan di rig.
+var tether_direction := Vector2.ZERO
+
 var _body_angular_velocity := 0.0
-var _intended_velocity := Vector2.ZERO
 var _base_swim_speed := 132.0
 var _base_sprint_speed := 225.0
+var _base_camera_zoom := 0.85
+var _stroke_rate_smooth := 0.50
+var _effort_smooth := 0.0
+var _recoil_smooth := 0.0
+var _reel_tension_smooth := 0.0
 var carry_weight := 0.0
 ## Noise 1.0 itu normal; gear senyap ngurangin threat.
 var stealth_multiplier := 1.0
@@ -133,6 +190,8 @@ func _ready() -> void:
 	add_to_group("player")
 	_base_swim_speed = swim_speed
 	_base_sprint_speed = sprint_speed
+	if camera != null:
+		_base_camera_zoom = camera.zoom.x
 	oxygen = oxygen_max
 	flashlight.visible = false
 	flashlight.energy = flashlight_energy
@@ -147,6 +206,11 @@ func bump(direction: Vector2, force: float, stun: float) -> void:
 	if direction.length() > 0.001:
 		velocity += direction.normalized() * force
 	stun_timer = maxf(stun_timer, stun)
+	moving = false
+	sprinting = false
+	reeling = false
+	move_input = Vector2.ZERO
+	target_velocity = Vector2.ZERO
 	Sfx.play(&"player_hurt", randf_range(0.96, 1.04), -2.0)
 
 
@@ -163,11 +227,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if locked:
-		moving = false
-		sprinting = false
-		_intended_velocity = Vector2.ZERO
-		velocity = velocity.move_toward(Vector2.ZERO, drag * 24.0 * delta)
-		_update_body_heading(delta, Vector2.ZERO)
+		_locked_tick(delta)
 		return
 
 	if stun_timer > 0.0:
@@ -175,7 +235,7 @@ func _physics_process(delta: float) -> void:
 
 	depth = maxf(0.0, global_position.y / PIXELS_PER_METER)
 	carry_weight = Economy.carried_weight()
-	reeling = Input.is_action_pressed("reel")
+	reeling = Input.is_action_pressed("reel") and stun_timer <= 0.0
 	_update_spear(delta)
 	_update_zone()
 	_update_flashlight(delta)
@@ -185,47 +245,16 @@ func _physics_process(delta: float) -> void:
 		wish = wish.normalized()
 	if stun_timer > 0.0:
 		wish = Vector2.ZERO
+	move_input = wish
 
 	moving = wish.length() > 0.05
 	sprinting = moving and Input.is_action_pressed("sprint")
 
-	var speed := swim_speed
-	if sprinting:
-		speed = sprint_speed
-	speed *= clampf(1.0 - carry_weight * carry_weight_slowdown, carry_min_speed_multiplier, 1.0)
-
-	# Tali kencang narik Raka.
-	var tug := 0.0
-	if spear_state == SpearState.HOOKED and hooked_fish != null:
-		if global_position.distance_to(hooked_fish.global_position) > line_length * 0.9:
-			tug = 0.22
-	if tug > 0.0:
-		speed *= 1.0 - tug
-
-	if wish.y < -0.05 and carry_weight > 0.0:
-		speed *= 0.85
-
-	var target := wish * speed
+	_update_stroke(delta, moving, sprinting)
 	_update_body_heading(delta, wish)
-	if stun_timer > 0.0:
-		_intended_velocity = Vector2.ZERO
-		velocity = velocity.lerp(Vector2.ZERO, 1.0 - exp(-drag * delta))
-	else:
-		# Dua tahap ala Barotrauma: niat dulu, baru velocity ngejar niat.
-		_intended_velocity = _intended_velocity.lerp(target, _close_fraction(move_intent_close, delta))
-		var close := velocity_close
-		if moving:
-			var align := wish.normalized().dot(Vector2.from_angle(body_angle))
-			if align < off_heading_dot:
-				if align >= 0.0:
-					close = lerpf(reverse_close_max, velocity_close, align / off_heading_dot)
-				else:
-					close = lerpf(reverse_close_min, reverse_close_max, align + 1.0)
-		velocity = velocity.lerp(_intended_velocity, _close_fraction(close, delta))
-	move_and_slide()
-
-	global_position.x = clampf(global_position.x, world_bounds.position.x, world_bounds.end.x)
-	global_position.y = clampf(global_position.y, world_bounds.position.y, world_bounds.end.y)
+	_integrate_swimming(delta, wish)
+	_update_tether_readout(delta)
+	_decay_feedback(delta)
 
 	_update_oxygen(delta)
 	_update_swim_audio(delta)
@@ -237,29 +266,153 @@ func _physics_process(delta: float) -> void:
 	Threat.report_player(zone, depth, sprint_noise, stealth_multiplier)
 
 
-func _close_fraction(per_tick: float, delta: float) -> float:
-	return 1.0 - pow(1.0 - clampf(per_tick, 0.0001, 0.9999), delta * 60.0)
+func _locked_tick(delta: float) -> void:
+	moving = false
+	sprinting = false
+	reeling = false
+	move_input = Vector2.ZERO
+	target_velocity = Vector2.ZERO
+	var previous_velocity := velocity
+	velocity = velocity.move_toward(Vector2.ZERO, water_brake * 2.0 * delta)
+	acceleration = (velocity - previous_velocity) / maxf(delta, 0.0001)
+	_update_stroke(delta, false, false)
+	_update_body_heading(delta, Vector2.ZERO)
+	_update_tether_readout(delta)
+	_decay_feedback(delta)
+
+
+func _integrate_swimming(delta: float, wish: Vector2) -> void:
+	var previous_velocity := velocity
+	var desired := Vector2.ZERO
+
+	if stun_timer > 0.0:
+		# Lemparan ikan tetap kebawa, lalu air ngademin badan yang lemas.
+		velocity = velocity.move_toward(Vector2.ZERO, water_brake * 0.7 * delta)
+		velocity *= exp(-stun_drag * delta)
+		target_velocity = Vector2.ZERO
+	else:
+		var speed := _current_swim_speed()
+		desired = wish * speed
+		if wish.length() > 0.05:
+			desired = _apply_stroke_surge(desired)
+			var heading := Vector2.from_angle(body_angle)
+			var align := wish.normalized().dot(heading)
+			var steer_gain := lerpf(counter_accel_scale, 1.0, smoothstep(-0.35, 0.55, align))
+			var accel := swim_accel * steer_gain
+			if sprinting:
+				accel *= 1.0 + sprint_accel_bonus
+			accel *= clampf(speed_scale(), 0.75, 1.35)
+			velocity = velocity.move_toward(desired, accel * delta)
+		else:
+			# Glide: rem air halus + drag eksponensial biar ujungnya licin.
+			velocity = velocity.move_toward(Vector2.ZERO, water_brake * delta)
+			velocity *= exp(-glide_drag * delta)
+		target_velocity = desired
+
+	move_and_slide()
+
+	var clamped_x := clampf(global_position.x, world_bounds.position.x, world_bounds.end.x)
+	var clamped_y := clampf(global_position.y, world_bounds.position.y, world_bounds.end.y)
+	if not is_equal_approx(clamped_x, global_position.x):
+		global_position.x = clamped_x
+		velocity.x = 0.0
+	if not is_equal_approx(clamped_y, global_position.y):
+		global_position.y = clamped_y
+		velocity.y = 0.0
+
+	# Simpan akselerasi aktual (termasuk tabrakan/batas dunia) buat inersia rig.
+	acceleration = (velocity - previous_velocity) / maxf(delta, 0.0001)
+	if acceleration.length() > ACCEL_CAPTURE_LIMIT:
+		acceleration = acceleration.normalized() * ACCEL_CAPTURE_LIMIT
+
+
+func _current_swim_speed() -> float:
+	if stun_timer > 0.0:
+		return 0.0
+	var speed := sprint_speed if sprinting else swim_speed
+	speed *= clampf(1.0 - carry_weight * carry_weight_slowdown, carry_min_speed_multiplier, 1.0)
+	if move_input.y < -0.05 and carry_weight > 0.0:
+		speed *= 0.85
+	var tension := _current_tether_tension()
+	if tension > 0.0:
+		speed *= 1.0 - tension * tether_slowdown
+	if reeling and spear_state == SpearState.HOOKED and hooked_fish != null:
+		speed *= reel_move_scale
+	return speed
+
+
+func _apply_stroke_surge(desired: Vector2) -> Vector2:
+	# Dua tendangan bergantian per siklus; rata-rata tetap = speed.
+	var power := 0.5 - 0.5 * cos(2.0 * stroke_phase)
+	var effort_gate := 0.35 + 0.65 * clampf(_effort_smooth, 0.0, 1.0)
+	var factor := 1.0 + stroke_surge * (2.0 * power - 1.0) * effort_gate
+	return desired * factor
+
+
+func _update_stroke(delta: float, moving_now: bool, sprinting_now: bool) -> void:
+	var effort_target := 0.0
+	var rate_target := kick_rate_tread
+	if stun_timer > 0.0:
+		effort_target = 0.0
+	elif moving_now:
+		effort_target = 1.0 if sprinting_now else 0.55
+		rate_target = kick_rate_sprint if sprinting_now else kick_rate_swim
+	elif reeling and spear_state == SpearState.HOOKED:
+		effort_target = 0.22
+
+	var effort_response := effort_attack if effort_target > _effort_smooth else effort_release
+	_effort_smooth = lerpf(
+		_effort_smooth, effort_target, 1.0 - exp(-effort_response * delta)
+	)
+	_stroke_rate_smooth = lerpf(
+		_stroke_rate_smooth, rate_target, 1.0 - exp(-stroke_rate_response * delta)
+	)
+	if stun_timer <= 0.0:
+		stroke_phase = wrapf(
+			stroke_phase + TAU * _stroke_rate_smooth * delta, 0.0, TAU
+		)
+	swim_effort = _effort_smooth
+	stroke_rate = _stroke_rate_smooth
+
+
+func _decay_feedback(delta: float) -> void:
+	_recoil_smooth = lerpf(_recoil_smooth, 0.0, 1.0 - exp(-recoil_decay * delta))
+	if _recoil_smooth < 0.001:
+		_recoil_smooth = 0.0
+	fire_recoil = clampf(_recoil_smooth, 0.0, 1.0)
 
 
 ## Torso ngejar arah renang; waktu idle condong 45 derajat dari garis bidik.
 func _update_body_heading(delta: float, wish: Vector2) -> void:
+	if stun_timer > 0.0:
+		_body_angular_velocity *= exp(-stun_turn_damp * delta)
+		turn_rate = _body_angular_velocity
+		body_angle = wrapf(body_angle + _body_angular_velocity * delta, -PI, PI)
+		return
+
 	var target_angle := body_angle
-	if wish.length() > 0.05:
+	var wants_to_swim := wish.length() > 0.05
+	if wants_to_swim:
 		target_angle = wish.angle()
 	else:
 		target_angle = _aim_stance_angle()
 	var error := wrapf(target_angle - body_angle, -PI, PI)
 	var strength := body_turn_strength_fast if sprinting else body_turn_strength
 	strength *= speed_scale()
+	if not wants_to_swim:
+		strength *= idle_turn_scale
 	var torque := strength * error - body_turn_damping * _body_angular_velocity
-	_body_angular_velocity = clampf(_body_angular_velocity + torque * delta, -12.0, 12.0)
+	_body_angular_velocity = clampf(
+		_body_angular_velocity + torque * delta, -max_turn_rate, max_turn_rate
+	)
 	body_angle = wrapf(body_angle + _body_angular_velocity * delta, -PI, PI)
+	turn_rate = _body_angular_velocity
 
 
 func _aim_stance_angle() -> float:
 	var aim_angle := aim_direction().angle()
-	var a := wrapf(aim_angle + PI * 0.25, -PI, PI)
-	var b := wrapf(aim_angle - PI * 0.25, -PI, PI)
+	var a := wrapf(aim_angle + idle_stance_offset, -PI, PI)
+	var b := wrapf(aim_angle - idle_stance_offset, -PI, PI)
 	var da := absf(wrapf(a - body_angle, -PI, PI))
 	var db := absf(wrapf(b - body_angle, -PI, PI))
 	if absf(da - db) <= 0.05:
@@ -369,6 +522,33 @@ func _update_hooked(delta: float) -> void:
 		_land_fish()
 
 
+func _current_tether_tension() -> float:
+	if spear_state != SpearState.HOOKED:
+		return 0.0
+	if hooked_fish == null or not is_instance_valid(hooked_fish):
+		return 0.0
+	var dist := _gun_tip().distance_to(hooked_fish.global_position)
+	return clampf((dist / maxf(line_length, 1.0) - 0.72) / 0.28, 0.0, 1.0)
+
+
+func _update_tether_readout(delta: float) -> void:
+	var tension_target := 0.0
+	tether_direction = Vector2.ZERO
+	if spear_state == SpearState.HOOKED and hooked_fish != null and is_instance_valid(hooked_fish):
+		var to_fish: Vector2 = hooked_fish.global_position - _gun_tip()
+		if to_fish.length_squared() > 0.0001:
+			tether_direction = to_fish.normalized()
+		tension_target = 0.25 + _current_tether_tension() * 0.75
+		if reeling:
+			tension_target = maxf(tension_target, 0.88)
+	_reel_tension_smooth = lerpf(
+		_reel_tension_smooth, tension_target, 1.0 - exp(-8.0 * delta)
+	)
+	if _reel_tension_smooth < 0.001:
+		_reel_tension_smooth = 0.0
+	reel_tension = clampf(_reel_tension_smooth, 0.0, 1.0)
+
+
 func _update_flying(delta: float) -> void:
 	var anchor := _gun_tip()
 	var from := _spear_pos
@@ -431,6 +611,11 @@ func _shoot_spear() -> void:
 	_fly_target = origin
 	spear_state = SpearState.FLYING
 	cable.attach(origin, origin, 1.0)
+
+	# Tendangan balik kecil: pemain/rig berasa nembak, arah bidik tetap.
+	velocity -= aim * recoil_impulse
+	_recoil_smooth = 1.0
+	fire_recoil = 1.0
 
 	Threat.pulse_threat(1.5)
 	_scare_fish(origin, scare_radius)
@@ -591,7 +776,7 @@ func oxygen_depth_multiplier() -> float:
 
 
 func _update_swim_audio(delta: float) -> void:
-	if not moving:
+	if not moving or stun_timer > 0.0:
 		_stroke_timer = minf(_stroke_timer, 0.12)
 		return
 	_stroke_timer -= delta
@@ -600,11 +785,13 @@ func _update_swim_audio(delta: float) -> void:
 	# Makin dalam, kibasan air makin pelan dan sayup.
 	var depth_quiet := clampf((depth - 8.0) / 82.0, 0.0, 1.0)
 	var stroke_db := lerpf(-16.0, -21.0, depth_quiet)
+	# Bunyi kayuhan ngikutin fase kaki: satu kibasan tiap setengah siklus.
+	var beat := clampf(1.0 / maxf(stroke_rate * 2.0, 0.6), 0.25, 0.58)
 	if sprinting:
-		_stroke_timer = 0.42
+		_stroke_timer = beat
 		Sfx.play(&"swim_stroke", randf_range(0.98, 1.1), stroke_db + 4.5)
 	else:
-		_stroke_timer = 0.64
+		_stroke_timer = beat
 		Sfx.play(&"swim_stroke", randf_range(0.9, 1.04), stroke_db)
 
 
@@ -659,12 +846,19 @@ func _update_flashlight(delta: float) -> void:
 
 
 func _update_camera(delta: float) -> void:
-	var look_ahead := signf(velocity.x) * 34.0
-	camera.position.x = lerpf(camera.position.x, look_ahead, 1.0 - exp(-2.0 * delta))
+	var speed_norm := maxf(_base_sprint_speed, 1.0)
+	var vx := clampf(velocity.x / speed_norm, -1.0, 1.0)
+	var vy := clampf(velocity.y / speed_norm, -1.0, 1.0)
+	var look := Vector2(vx * camera_look_ahead_x, vy * camera_look_ahead_y)
+	camera.position.x = lerpf(camera.position.x, look.x, 1.0 - exp(-3.2 * delta))
 	var below_top := maxf(0.0, global_position.y - world_bounds.position.y)
 	var near_surface := 1.0 - clampf(below_top / maxf(camera_lookup_distance, 0.001), 0.0, 1.0)
-	var target_y := lerpf(camera_offset_y, camera_lookup_offset_y, smoothstep(0.0, 1.0, near_surface))
-	camera.position.y = lerpf(camera.position.y, target_y, 1.0 - exp(-2.0 * delta))
+	var base_y := lerpf(camera_offset_y, camera_lookup_offset_y, smoothstep(0.0, 1.0, near_surface))
+	camera.position.y = lerpf(camera.position.y, base_y + look.y, 1.0 - exp(-2.6 * delta))
+
+	var zoom_target := camera_zoom_sprint if sprinting else _base_camera_zoom
+	var zoom := lerpf(camera.zoom.x, zoom_target, 1.0 - exp(-camera_zoom_response * delta))
+	camera.zoom = Vector2(zoom, zoom)
 
 
 func _anchor_flashlight_beam() -> void:

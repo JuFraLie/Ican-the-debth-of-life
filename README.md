@@ -26,4 +26,4 @@ Audio is procedural SFX only, synthesized at runtime: swim strokes, bubbles, spe
 
 - [docs/STORY.md](docs/STORY.md) — story layer, dialogue intro, endings and their triggers in the current build.
 - [docs/ASSETS.md](docs/ASSETS.md) — the art still needed and the procedural SFX currently in the build.
-- [docs/RAGDOLL_MANUAL.md](docs/RAGDOLL_MANUAL.md) — beginner-friendly, step-by-step guide to rebuilding Raka's cutout ragdoll, Barotrauma-style swimming, hand/gun holds, mirroring and testing.
+- [docs/RAGDOLL_MANUAL.md](docs/RAGDOLL_MANUAL.md) — beginner-friendly, step-by-step guide to rebuilding Raka's cutout ragdoll, thrust-and-drag swimming control, hand/gun holds, mirroring and testing.
