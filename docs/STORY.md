@@ -14,12 +14,13 @@
 > the rock and seaweed seabed decor (`scripts/world/seabed_decor.gd`), the
 > spear gun and Ikan Raja Laut art (`scenes/player.tscn`,
 > `scenes/world/monster.tscn`), fourteen fish illustrations
-> (`scripts/world/fish.gd`), and the cutout diver rig
-> (`scripts/player/diver_visual.gd`) with Barotrauma-style target-driven
-> swimming: steering torso, alternating flutter kick with joint limits, cursor-
-> tracking head, idle aim stance off the cursor line, and two-stage movement
-> smoothing that is sluggish against the body heading
-> (`scripts/player/swim_controller.gd`).
+> (`scripts/world/fish.gd`), and the cutout diver ragdoll rig
+> (`scripts/player/ragdoll_2d.gd`, `scripts/player/diver_visual.gd`) built from
+> 11 rigid bodies and 10 angle-limited revolute joints with both hands IK-pinned
+> to the spear gun. Swimming follows Barotrauma's target-driven model: steering
+> torso, alternating flutter kick, cursor-tracking head, idle aim stance off the
+> cursor line, stun droop, and two-stage movement smoothing that is sluggish
+> against the body heading (`scripts/player/swim_controller.gd`).
 > The palette pairs a smooth sunset sky gradient
 > (dusk blue through mauve into a warm peach horizon) with a cooler teal-blue
 > sea that deepens into indigo; a pale waterline and soft horizon haze keep
