@@ -1,8 +1,13 @@
 extends Node2D
-## Rig cutout Raka ala ragdoll Happy Wheels: 11 badan kaku + 10 sendi revolute
-## ber-limit, disimulasikan oleh Ragdoll2D (meter, +y ke bawah). Otot PD ngejar
-## pose renang, kaki flutter-kick, kepala ngikutin kursor, dan dua tangan
-## di-pin ke grip & penopang spear gun biar gun selalu kelihatan dipegang.
+## Rig cutout Raka ala ragdoll Happy Wheels + renang target-driven Barotrauma.
+##
+## Fisika 11 badan / 10 sendi (Ragdoll2D) disimulasikan langsung di frame lokal
+## Player (x kanan, y bawah). Akar badan ditarik ke pose renang yang mengikuti
+## body_angle, torso/panggul dibiarkan telat oleh pegas, arus, dan inersia.
+## Tangan di-pin ke grip & penopang spear gun pakai grip joint; posisi gun
+## dihitung tiap langkah supaya kedua tangan selalu bisa meraihnya. Waktu badan
+## menghadap kiri, sprite dicerminkan lewat _flip_xf dan target tangan fisik
+## dibalik lewat transform yang sama, jadi pegangan gun tetap pas di layar.
 
 const RagdollScript := preload("res://scripts/player/ragdoll_2d.gd")
 
@@ -14,51 +19,69 @@ const HAND_LOCAL_Y := 0.15
 
 const GRIP_POINT := Vector2(10.5, 0.0)
 const SUPPORT_POINT := Vector2(30.0, -4.5)
+const GUN_MID_POINT := Vector2(20.25, -2.25)
 
-## Posisi chest/pelvis canonical (menghadap kanan) yang diputar mengikuti body_angle.
-const REST_CHEST_PX := Vector2(-12.0, -9.0)
-const REST_PELVIS_PX := Vector2(-36.8, -9.0)
+## Posisi chest/pelvis di frame badan (px, origin Player), sejajar sumbu renang.
+const REST_CHEST_PX := Vector2(-12.0, 0.0)
+const REST_PELVIS_PX := Vector2(-36.8, 0.0)
+const BASE_TORSO_ANGLE := PI * 0.5
+## Jarak titik tengah pegangan di depan sendi bahu (px, frame dada).
+const HOLD_FORWARD_PX := 34.0
 const FLIP_DEADZONE := 0.12
+## Lompatan bidik lebih dari ini dalam satu langkah (flick mouse sangat cepat)
+## bikin pose tangan di-snap ke IK baru, biar sendi nggak nyangkut di limit.
+const AIM_SNAP_ANGLE := 0.85
 const ARM_UPPER_LEN := 0.30
 const ARM_HAND_LEN := 0.32
+const LEG_UPPER_LEN := 0.40
+const LEG_LOWER_LEN := 0.44
 
-## Air: gravitasi netral, drag kental, pegas akar menjaga badan di sekitar Player.
-const WATER_GRAVITY_SCALE := 0.12
+## Air: gravitasi netral, drag kental, arus relatif gerak pemain, pegas akar.
+const WATER_GRAVITY_SCALE := 0.05
 const WATER_LINEAR_DAMP := 4.5
 const WATER_ANGULAR_DAMP := 5.0
-const CHEST_POS_KP := 180.0
-const CHEST_POS_KD := 22.0
-const PELVIS_POS_KP := 140.0
-const PELVIS_POS_KD := 20.0
-const ORIENT_KP := 240.0
-const ORIENT_KD := 24.0
-const WAIST_KP := 110.0
-const WAIST_KD := 14.0
-const NECK_KP := 120.0
-const NECK_KD := 14.0
-const ARM_KP := 280.0
-const ARM_KD := 22.0
-const LEG_KP := 120.0
-const LEG_KD := 12.0
-const MAX_JOINT_ACCEL := 280.0
+const FLOW_DRAG := 1.6
+const CHEST_POS_KP := 110.0
+const CHEST_POS_KD := 16.0
+const PELVIS_POS_KP := 55.0
+const PELVIS_POS_KD := 10.0
+const ORIENT_KP := 130.0
+const ORIENT_KD := 16.0
+const PELVIS_ORIENT_SCALE := 0.55
+const WAIST_KP := 95.0
+const WAIST_KD := 12.0
+const NECK_KP := 55.0
+const NECK_KD := 9.0
+const ARM_KP := 120.0
+const ARM_KD := 12.0
+const LEG_KP := 90.0
+const LEG_KD := 10.0
+const MAX_JOINT_ACCEL := 180.0
 const STUN_MUSCLE := 0.07
 const STUN_BLEND := 10.0
-const INERTIA_FORCE_SCALE := 0.25
+const STUN_ROOT_FLOOR := 0.10
+const INERTIA_FORCE_SCALE := 0.30
 const MAX_ACCEL := 30.0
 const JOINT_MARGIN := 0.02
 
-## Flutter-kick: hip/knee target dalam radian relatif terhadap pose lurus.
+## Flutter-kick ala Barotrauma: target titik kaki di frame lokal panggul.
+## x = arah perut (turun saat badan lurus), y = ke belakang. Sudut sendi
+## didapat dari IK 2 tulang supaya lutut menekuk alami saat fase angkat.
 const KICK_RATE_FAST := 1.85
 const KICK_RATE_SLOW := 1.17
 const KICK_RATE_TREAD := 0.47
-const KICK_HIP_BASE := -0.18
-const KICK_HIP_AMP_SLOW := 0.34
-const KICK_HIP_AMP_FAST := 0.60
-const KICK_HIP_AMP_TREAD := 0.13
-const KICK_KNEE_BASE := 0.18
-const KICK_KNEE_AMP_SLOW := 0.55
-const KICK_KNEE_AMP_FAST := 0.95
-const KICK_KNEE_AMP_TREAD := 0.25
+const KICK_SWAY_TREAD := 0.10
+const KICK_SWAY_SLOW := 0.16
+const KICK_SWAY_FAST := 0.22
+const KICK_REACH_TREAD := 0.965
+const KICK_REACH_SLOW := 0.975
+const KICK_REACH_FAST := 0.972
+const KICK_RETRACT_TREAD := 0.045
+const KICK_RETRACT_SLOW := 0.04
+const KICK_RETRACT_FAST := 0.085
+const WAIST_WAVE_TREAD := 0.02
+const WAIST_WAVE_SLOW := 0.04
+const WAIST_WAVE_FAST := 0.06
 
 const TORSO_TEX := preload("res://assets/player/processed/torso.png")
 const PELVIS_TEX := preload("res://assets/player/processed/pelvis.png")
@@ -76,10 +99,17 @@ var _gun: Node2D = null
 var _parent: Node = null
 var _doll = null
 var _ids: Dictionary = {}
+var _grip_joints: Array[int] = []
 var _parts: Array[Dictionary] = []
-var _arm_overrides: Dictionary = {}
+var _aim_targets: Array[Vector2] = []
+## Titik tengah pegangan di frame dada (meter, local dada).
+var _chest_mid_local := Vector2.ZERO
+## Offset titik tangan fisik dari titik tengah gun (meter, global).
+var _hold_offsets: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _body_angle := 0.0
 var _flip_sign := 1.0
+var _arm_flip_sign := 1.0
+var _hold_aim_angle := 0.0
 var _flip_xf := Transform2D.IDENTITY
 var _accum := 0.0
 var _leg_cycle := PI * 0.5
@@ -92,11 +122,13 @@ var _filter_group := -1
 func _ready() -> void:
 	_parent = get_parent()
 	_gun = get_node_or_null("../SpearGun")
-	# Jalan setelah SpearGun biar rotasi gun frame ini udah final.
+	# Jalan setelah SpearGun biar rotasi/roll gun frame ini udah final.
 	process_priority = 1
 	_filter_group = -1 - (abs(get_instance_id()) % 1000)
 	_body_angle = _torso_angle()
 	_apply_flip(_body_angle)
+	_arm_flip_sign = _flip_sign
+	_hold_aim_angle = _aim_angle()
 	_build_rig()
 	_render_rig()
 
@@ -146,7 +178,7 @@ func _apply_flip(torso_angle: float) -> void:
 	elif c < -FLIP_DEADZONE:
 		_flip_sign = -1.0
 	if _flip_sign < 0.0:
-		# Cermin horizontal relatif arah badan, sama seperti root Visual lama.
+		# Cermin relatif arah badan, sama seperti root Visual lama.
 		var rot := Transform2D(torso_angle, Vector2.ZERO)
 		var rot_inv := Transform2D(-torso_angle, Vector2.ZERO)
 		var refl := Transform2D(0.0, Vector2(1.0, -1.0), 0.0, Vector2.ZERO)
@@ -157,34 +189,64 @@ func _apply_flip(torso_angle: float) -> void:
 
 func _build_rig() -> void:
 	_doll = RagdollScript.new()
-	var origin_base := REST_CHEST_PX - Vector2(0.0, 0.48 * PX_PER_M).rotated(PI * 0.5)
+	var origin_base := REST_CHEST_PX - Vector2(0.0, 0.48 * PX_PER_M).rotated(BASE_TORSO_ANGLE)
 	var origin_px := origin_base.rotated(_body_angle)
 	_ids = _doll.build_happy_wheels(
-		origin_px / PX_PER_M, PI * 0.5 + _body_angle, _filter_group, 0.0
+		origin_px / PX_PER_M, BASE_TORSO_ANGLE + _body_angle, _filter_group, 0.0
 	)
 	for body in _doll.bodies:
 		body.gravity_scale = WATER_GRAVITY_SCALE
 		body.linear_damp = WATER_LINEAR_DAMP
 		body.angular_damp = WATER_ANGULAR_DAMP
-	_pose_physics_arms()
+	# Titik tengah gun nempel di dada: 34 px ke depan dari sendi bahu.
+	var shoulder_anchor: Vector2 = _doll.joints[int(_ids["shoulder"][0])].local_a
+	_chest_mid_local = shoulder_anchor + Vector2(0.0, -HOLD_FORWARD_PX / PX_PER_M)
+	var targets := _update_gun_hold()
+	_pose_physics_arms(targets)
+	_add_grips(targets)
 	_build_sprites()
 
 
-func _gun_targets_canon() -> Array[Vector2]:
-	var grip_px := GRIP_POINT
-	var support_px := SUPPORT_POINT
-	if _gun != null:
-		grip_px = _gun.transform * GRIP_POINT
-		support_px = _gun.transform * SUPPORT_POINT
+## Titik tengah pegangan selalu 34 px di depan bahu searah dada. Posisi gun
+## digeser supaya titik grip & penopang hasil transform gun (termasuk cermin
+## saat menghadap kiri) jatuh pas di target tangan fisik. Offset tangan
+## disimpan di frame dunia; sendi grip mengikat tangan ke titik tengah dada
+## plus offset ini, jadi tangan ikut dada tanpa menahan gerakan badan.
+func _update_gun_hold() -> Array[Vector2]:
+	var chest = _doll.bodies[int(_ids["chest"])]
+	var mid_phys_px: Vector2 = (
+		chest.pos + _chest_mid_local.rotated(chest.angle)
+	) * PX_PER_M
 	var targets: Array[Vector2] = []
-	targets.append(_flip_xf.basis_xform(support_px) / PX_PER_M)
-	targets.append(_flip_xf.basis_xform(grip_px) / PX_PER_M)
+	targets.resize(2)
+	if _gun != null:
+		var mid_vis_px := _flip_xf.basis_xform(mid_phys_px)
+		_gun.position = mid_vis_px - _gun.transform.basis_xform(GUN_MID_POINT)
+		# Urutan tetap: side 0 (jauh) pegang penopang, side 1 (dekat) pegang grip.
+		_hold_offsets[0] = (
+			_flip_xf.basis_xform(_gun.transform.basis_xform(SUPPORT_POINT - GUN_MID_POINT))
+			/ PX_PER_M
+		)
+		_hold_offsets[1] = (
+			_flip_xf.basis_xform(_gun.transform.basis_xform(GRIP_POINT - GUN_MID_POINT))
+			/ PX_PER_M
+		)
+		targets[0] = mid_phys_px / PX_PER_M + _hold_offsets[0]
+		targets[1] = mid_phys_px / PX_PER_M + _hold_offsets[1]
+	else:
+		var aim := _aim_angle()
+		var dir := Vector2.from_angle(aim)
+		var side := Vector2(-dir.y, dir.x)
+		var half_sep := side * (9.75 / PX_PER_M) - dir * (2.25 / PX_PER_M)
+		_hold_offsets[0] = half_sep
+		_hold_offsets[1] = -half_sep
+		targets[0] = mid_phys_px / PX_PER_M + _hold_offsets[0]
+		targets[1] = mid_phys_px / PX_PER_M + _hold_offsets[1]
+	_aim_targets = targets
 	return targets
 
 
-func _solve_arm_pose(
-	side: int, target: Vector2, chest_angle: float, shift_hand: bool
-) -> Dictionary:
+func _solve_arm_pose(side: int, target: Vector2, chest_angle: float) -> Dictionary:
 	var shoulder_j := int(_ids["shoulder"][side])
 	var elbow_j := int(_ids["elbow"][side])
 	var upper_i := int(_ids["upper_arm"][side])
@@ -203,9 +265,6 @@ func _solve_arm_pose(
 	var fore_angle := wrapf(upper_angle + elbow_rel, -PI, PI)
 	var fore_local: Vector2 = elbow_joint.local_b
 	var fore_pos: Vector2 = elbow_pivot - fore_local.rotated(fore_angle)
-	if shift_hand:
-		var hand_point: Vector2 = fore_pos + Vector2(0.0, HAND_LOCAL_Y).rotated(fore_angle)
-		fore_pos += target - hand_point
 	return {
 		"upper": upper_i,
 		"upper_pos": upper_pos,
@@ -216,11 +275,10 @@ func _solve_arm_pose(
 	}
 
 
-func _pose_physics_arms() -> void:
-	var targets := _gun_targets_canon()
+func _pose_physics_arms(targets: Array[Vector2]) -> void:
 	var chest = _doll.bodies[int(_ids["chest"])]
 	for side in 2:
-		var pose := _solve_arm_pose(side, targets[side], chest.angle, false)
+		var pose := _solve_arm_pose(side, targets[side], chest.angle)
 		_set_physics_pose(int(pose["upper"]), pose["upper_pos"], pose["upper_angle"])
 		_set_physics_pose(int(pose["fore"]), pose["fore_pos"], pose["fore_angle"])
 
@@ -235,20 +293,18 @@ func _set_physics_pose(body_index: int, pos: Vector2, angle: float) -> void:
 	body.ang_vel = 0.0
 
 
-func _update_arm_overrides() -> void:
-	_arm_overrides.clear()
-	var targets := _gun_targets_canon()
-	var chest = _doll.bodies[int(_ids["chest"])]
+func _add_grips(targets: Array[Vector2]) -> void:
+	_grip_joints.clear()
 	for side in 2:
-		var pose := _solve_arm_pose(side, targets[side], chest.angle, true)
-		_arm_overrides[int(pose["upper"])] = {
-			"pos": pose["upper_pos"],
-			"angle": pose["upper_angle"],
-		}
-		_arm_overrides[int(pose["fore"])] = {
-			"pos": pose["fore_pos"],
-			"angle": pose["fore_angle"],
-		}
+		var fore_i := int(_ids["forearm"][side])
+		_grip_joints.append(_doll.add_grip_local(
+			fore_i, Vector2(0.0, HAND_LOCAL_Y), targets[side], 0.0
+		))
+
+
+func _update_grips(targets: Array[Vector2]) -> void:
+	for side in 2:
+		_doll.update_grip(_grip_joints[side], targets[side])
 
 
 func _clamp_joint_target(joint_index: int, target: float) -> float:
@@ -303,14 +359,24 @@ func _control_step(dt: float) -> void:
 	var target_muscle := STUN_MUSCLE if stun > 0.0 else 1.0
 	_muscle_scale = lerpf(_muscle_scale, target_muscle, 1.0 - exp(-STUN_BLEND * dt))
 
-	# Gravitasi dunia lama dipetakan ke ruang canonical (kalau badan dicerminkan).
-	_doll.gravity = _flip_xf.basis_xform(Vector2(0.0, 10.0))
-
-	var targets := _gun_targets_canon()
+	# Fisika badan langsung di layar lokal Player: gravitasi selalu ke bawah.
+	_doll.gravity = Vector2(0.0, 10.0)
 	_update_kick_cycle(dt, sprinting, moving)
 	_apply_inertia(dt)
+	_apply_flow_drag()
 	_apply_root_controls()
-	_apply_muscles(targets, speed_mult)
+	var targets := _update_gun_hold()
+	# Waktu sprite dibalik (badan lewat vertikal) atau mouse nge-flick jauh dalam
+	# satu langkah, pose tangan di-snap ke solusi IK baru biar sendi nggak
+	# nyangkut di limit dan badan nggak ikut kesentak grip.
+	var aim := _aim_angle()
+	var aim_jump := absf(wrapf(aim - _hold_aim_angle, -PI, PI))
+	if _flip_sign != _arm_flip_sign or aim_jump > AIM_SNAP_ANGLE:
+		_pose_physics_arms(targets)
+		_arm_flip_sign = _flip_sign
+	_hold_aim_angle = aim
+	_update_grips(targets)
+	_apply_muscles(targets, sprinting, moving, speed_mult)
 
 
 func _update_kick_cycle(dt: float, sprinting: bool, moving: bool) -> void:
@@ -333,19 +399,34 @@ func _apply_inertia(dt: float) -> void:
 		var accel := (pvel_m - _prev_player_vel) / dt
 		if accel.length() > MAX_ACCEL:
 			accel = accel.normalized() * MAX_ACCEL
-		var accel_canon: Vector2 = _flip_xf.basis_xform(accel)
 		for i in _doll.bodies.size():
 			var body = _doll.bodies[i]
-			_doll.add_force(i, -accel_canon * body.mass * INERTIA_FORCE_SCALE)
+			_doll.add_force(i, -accel * body.mass * INERTIA_FORCE_SCALE)
 	_prev_player_vel = pvel_m
 	_has_prev_vel = true
 
 
+func _apply_flow_drag() -> void:
+	if _parent == null:
+		return
+	var pvel: Variant = _parent.get("velocity")
+	if pvel == null:
+		return
+	var pvel_m: Vector2 = (pvel as Vector2) / PX_PER_M
+	if pvel_m.length_squared() <= 0.0001:
+		return
+	# Arus air relatif pemain mendorong badan sedikit tertinggal/terseret.
+	var flow := -pvel_m * FLOW_DRAG
+	for i in _doll.bodies.size():
+		var body = _doll.bodies[i]
+		_doll.add_force(i, flow * body.mass)
+
+
 func _apply_root_controls() -> void:
-	var root_strength := maxf(_muscle_scale, 0.06)
+	var root_strength := maxf(_muscle_scale, STUN_ROOT_FLOOR)
 	var chest_target: Vector2 = REST_CHEST_PX.rotated(_body_angle) / PX_PER_M
 	var pelvis_target: Vector2 = REST_PELVIS_PX.rotated(_body_angle) / PX_PER_M
-	var target_angle := wrapf(_body_angle + PI * 0.5, -PI, PI)
+	var target_angle := wrapf(_body_angle + BASE_TORSO_ANGLE, -PI, PI)
 	var chest_i := int(_ids["chest"])
 	var pelvis_i := int(_ids["pelvis"])
 	_apply_root_spring(
@@ -354,7 +435,9 @@ func _apply_root_controls() -> void:
 	)
 	_apply_root_spring(
 		pelvis_i, pelvis_target, target_angle,
-		PELVIS_POS_KP, PELVIS_POS_KD, ORIENT_KP * 0.8, ORIENT_KD, root_strength
+		PELVIS_POS_KP, PELVIS_POS_KD,
+		ORIENT_KP * PELVIS_ORIENT_SCALE, ORIENT_KD * PELVIS_ORIENT_SCALE,
+		root_strength
 	)
 
 
@@ -378,46 +461,84 @@ func _apply_root_spring(
 	)
 
 
-func _apply_muscles(targets: Array[Vector2], speed_mult: float) -> void:
+func _apply_muscles(
+	targets: Array[Vector2], sprinting: bool, moving: bool, speed_mult: float
+) -> void:
 	var muscle := _muscle_scale
-	_muscle_joint(int(_ids["waist"]), 0.0, WAIST_KP, WAIST_KD, muscle)
-
-	var aim_angle := _aim_angle()
-	var neck_target := wrapf(aim_angle - _body_angle, -PI, PI)
-	if _flip_sign < 0.0:
-		neck_target = wrapf(_body_angle - aim_angle, -PI, PI)
-	_muscle_joint(int(_ids["neck"]), neck_target, NECK_KP, NECK_KD, muscle)
+	var waist_wave := WAIST_WAVE_TREAD
+	if sprinting:
+		waist_wave = WAIST_WAVE_FAST
+	elif moving:
+		waist_wave = WAIST_WAVE_SLOW
+	var waist_target := sin(_leg_cycle) * waist_wave
+	_muscle_joint(int(_ids["waist"]), waist_target, WAIST_KP, WAIST_KD, muscle)
 
 	var chest = _doll.bodies[int(_ids["chest"])]
+	var aim_angle := _aim_angle()
+	var head_target_angle := aim_angle + BASE_TORSO_ANGLE
+	if _flip_sign < 0.0:
+		head_target_angle = 2.0 * _body_angle + BASE_TORSO_ANGLE - aim_angle
+	var neck_target := wrapf(head_target_angle - chest.angle, -PI, PI)
+	_muscle_joint(int(_ids["neck"]), neck_target, NECK_KP, NECK_KD, muscle)
+
 	for side in 2:
+		var shoulder_j := int(_ids["shoulder"][side])
+		var elbow_j := int(_ids["elbow"][side])
 		var arm := _arm_ik(
-			_doll.joint_world_anchor(int(_ids["shoulder"][side])),
+			_doll.joint_world_anchor(shoulder_j),
 			targets[side],
 			chest.angle,
-			int(_ids["shoulder"][side]),
-			int(_ids["elbow"][side])
+			shoulder_j,
+			elbow_j
 		)
-		_muscle_joint(int(_ids["shoulder"][side]), arm.x, ARM_KP, ARM_KD, muscle)
-		_muscle_joint(int(_ids["elbow"][side]), arm.y, ARM_KP, ARM_KD, muscle)
+		_muscle_joint(shoulder_j, arm.x, ARM_KP, ARM_KD, muscle)
+		_muscle_joint(elbow_j, arm.y, ARM_KP, ARM_KD, muscle)
 
-	var hip_amp := KICK_HIP_AMP_TREAD
-	var knee_amp := KICK_KNEE_AMP_TREAD
-	var hip_base := -0.06
-	if _parent != null and bool(_parent.get("sprinting")):
-		hip_amp = KICK_HIP_AMP_FAST
-		knee_amp = KICK_KNEE_AMP_FAST
-		hip_base = KICK_HIP_BASE
-	elif _parent != null and bool(_parent.get("moving")):
-		hip_amp = KICK_HIP_AMP_SLOW
-		knee_amp = KICK_KNEE_AMP_SLOW
-		hip_base = KICK_HIP_BASE
+	var sway_amp := KICK_SWAY_TREAD
+	var reach_frac := KICK_REACH_TREAD
+	var retract := KICK_RETRACT_TREAD
+	if sprinting:
+		sway_amp = KICK_SWAY_FAST
+		reach_frac = KICK_REACH_FAST
+		retract = KICK_RETRACT_FAST
+	elif moving:
+		sway_amp = KICK_SWAY_SLOW
+		reach_frac = KICK_REACH_SLOW
+		retract = KICK_RETRACT_SLOW
 	var leg_strength := clampf(speed_mult, 0.6, 1.7) * muscle
 	for side in 2:
 		var phase := _leg_cycle + (PI if side == 0 else 0.0)
-		var hip_target := hip_base + sin(phase) * hip_amp
-		var knee_target := KICK_KNEE_BASE + (0.5 - 0.5 * cos(phase)) * knee_amp
-		_muscle_joint(int(_ids["hip"][side]), hip_target, LEG_KP, LEG_KD, leg_strength)
-		_muscle_joint(int(_ids["knee"][side]), knee_target, LEG_KP, LEG_KD, leg_strength)
+		var swing := sin(phase)
+		var sway := swing * sway_amp
+		var lift := maxf(0.0, -swing)
+		var reach := (LEG_UPPER_LEN + LEG_LOWER_LEN) * (reach_frac - retract * lift)
+		var leg_angles := _leg_ik(Vector2(sway, reach))
+		_muscle_joint(int(_ids["hip"][side]), leg_angles.x, LEG_KP, LEG_KD, leg_strength)
+		_muscle_joint(int(_ids["knee"][side]), leg_angles.y, LEG_KP, LEG_KD, leg_strength)
+
+
+func _leg_ik(target_local: Vector2) -> Vector2:
+	# target_local: x = sisi perut (bawah saat lurus), y = ke belakang.
+	var dist := clampf(
+		target_local.length(),
+		absf(LEG_UPPER_LEN - LEG_LOWER_LEN) + 0.005,
+		LEG_UPPER_LEN + LEG_LOWER_LEN - 0.005
+	)
+	var dir := target_local.normalized() if target_local.length() > 0.0001 else Vector2(0.0, 1.0)
+	var along := (
+		LEG_UPPER_LEN * LEG_UPPER_LEN - LEG_LOWER_LEN * LEG_LOWER_LEN + dist * dist
+	) / (2.0 * dist)
+	var height := sqrt(maxf(0.0, LEG_UPPER_LEN * LEG_UPPER_LEN - along * along))
+	var perp := Vector2(-dir.y, dir.x)
+	# Lutut menekuk ke sisi perut (x positif) supaya sudut knee 0..140 derajat.
+	var knee_local := dir * along - perp * height
+	var foot_local := dir * dist
+	var thigh_dir := knee_local.normalized()
+	var shin_dir := (foot_local - knee_local).normalized()
+	var hip_rel := atan2(-thigh_dir.x, thigh_dir.y)
+	var shin_rel := atan2(-shin_dir.x, shin_dir.y)
+	var knee_rel := wrapf(shin_rel - hip_rel, -PI, PI)
+	return Vector2(hip_rel, knee_rel)
 
 
 func _muscle_joint(
@@ -432,14 +553,16 @@ func _muscle_joint(
 	var joint = _doll.joints[joint_index]
 	if not joint.enabled or joint.b < 0:
 		return
-	var wanted := target
-	if joint.limit_enabled:
-		wanted = clampf(wanted, joint.lower + JOINT_MARGIN, joint.upper - JOINT_MARGIN)
+	var wanted := _clamp_joint_target(joint_index, target)
 	var a = _doll.bodies[joint.a]
 	var b = _doll.bodies[joint.b]
 	var rel: float = _doll.relative_angle(joint_index)
 	var rel_vel: float = b.ang_vel - a.ang_vel
-	var err := wrapf(wanted - rel, -PI, PI)
+	# Sendhi ber-limit nggak boleh muter lewat jalur luar limit; kalau error
+	# di-wrap bisa dorongan otot malah nyangkut di batas sendi.
+	var err := wanted - rel
+	if not joint.limit_enabled:
+		err = wrapf(err, -PI, PI)
 	var inv_i: float = a.inv_inertia + b.inv_inertia
 	if inv_i <= 0.0:
 		return
@@ -470,7 +593,7 @@ func _arm_ik(
 		1.0
 	)
 	var alpha := acos(cos_alpha)
-	var belly := Vector2(-sin(_body_angle), cos(_body_angle))
+	var belly := Vector2.from_angle(chest_angle)
 	var clamped_target := shoulder + dir * dist
 	var best_shoulder := 0.0
 	var best_elbow := 0.0
@@ -512,21 +635,14 @@ func _joint_limit_violation(joint_index: int, angle: float) -> float:
 func _render_rig() -> void:
 	if _doll == null:
 		return
-	_update_arm_overrides()
 	for part in _parts:
 		var body_index := int(part["body"])
 		var body = _doll.bodies[body_index]
-		var body_angle: float = body.angle
-		var body_pos: Vector2 = body.pos
-		if _arm_overrides.has(body_index):
-			var override: Dictionary = _arm_overrides[body_index]
-			body_angle = float(override["angle"])
-			body_pos = override["pos"]
-		var xf := Transform2D(
-			body_angle + float(part["rot_offset"]),
-			body_pos * PX_PER_M
+		var local_xf := Transform2D(
+			body.angle + float(part["rot_offset"]),
+			body.pos * PX_PER_M
 		)
-		xf.x *= BODY_SCALE
-		xf.y *= BODY_SCALE
+		local_xf.x *= BODY_SCALE
+		local_xf.y *= BODY_SCALE
 		var sprite: Sprite2D = part["sprite"]
-		sprite.transform = _flip_xf * xf
+		sprite.transform = _flip_xf * local_xf

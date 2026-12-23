@@ -194,6 +194,19 @@ func add_grip(
 	return joints.size() - 1
 
 
+## Grip ke titik lokal tertentu di badan (mis. titik tangan di lengan bawah).
+func add_grip_local(
+	body_a: int,
+	local_anchor: Vector2,
+	world_anchor: Vector2,
+	break_force: float = 0.0,
+	anchor_vel: Vector2 = Vector2.ZERO
+) -> int:
+	var joint_index := add_grip(body_a, world_anchor, break_force, anchor_vel)
+	joints[joint_index].local_a = local_anchor
+	return joint_index
+
+
 func update_grip(joint_index: int, world_anchor: Vector2, anchor_vel: Vector2 = Vector2.ZERO) -> void:
 	if joint_index < 0 or joint_index >= joints.size():
 		return
